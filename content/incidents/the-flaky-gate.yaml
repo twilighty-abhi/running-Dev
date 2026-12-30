@@ -37,7 +37,7 @@ options:
     why: The test was noisy, so muting it feels like housekeeping. It was also the only check on refunds. You traded a bug that customers notice today for one they find on their statement next week.
     set: { ci: { s: off, sub: test skipped }, app: { s: hot, sub: wrong refunds } }
     links: [[dev, ci], [ci, app]]
-    metrics: { over: "0", know: Nothing new, fix: Yes, with a bug }
+    metrics: { over: "0", know: Nothing new, fix: "Yes, with a bug" }
   - text: Revert yesterday's fee change, then look at the test
     verdict: ok
     title: The overcharging stops, and yesterday's feature goes with it
