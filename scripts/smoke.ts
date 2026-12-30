@@ -26,10 +26,10 @@ async function visit(p: Page, path: string, w: number) {
   const on = (e: Error) => errs.push(e.message), con = (m: { type(): string; text(): string }) => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()) }
   p.on('pageerror', on); p.on('console', con)
   await p.goto(base + path); await p.waitForSelector('main h1, main .prose h1', { timeout: 3000 }).catch(() => errs.push('no heading appeared'))
-  const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('main h1').length, raw: ((document.querySelector('main') as HTMLElement).innerText.replace(/\n/g, ' ').match(/<\/?(p|strong|em|code|a|li|ul)\b[^>]*>|&(#\d+|amp|lt|gt|quot);/) ?? [''])[0], small: [...document.querySelectorAll('main button')].filter(b => (b as HTMLElement).offsetParent && (b as HTMLElement).offsetHeight < 40).length }))
+  const r = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll('main h1').length, raw: (() => { const m = document.querySelector('main')!.cloneNode(true) as HTMLElement; m.querySelectorAll('code, pre, style').forEach(x => x.remove()); return (m.textContent!.match(/<\/?(p|strong|em|code|a|li|ul|span)\b[^>]*>|&(#\d+|amp|lt|gt|quot);/) ?? [''])[0] })(), small: [...document.querySelectorAll('main button')].filter(b => (b as HTMLElement).offsetParent && (b as HTMLElement).offsetHeight < 40).length }))
   if (r.over > 1) errs.push(`scrolls sideways by ${r.over}px at ${w}px`)
   if (r.h1 !== 1) errs.push(`${r.h1} level 1 headings`)
-  if (r.raw && !/^\/(learn|toolkit)/.test(path)) errs.push(`shows a raw tag: ${r.raw}`)
+  if (r.raw) errs.push(`shows a raw tag: ${r.raw}`)
   if (r.small) errs.push(`${r.small} buttons shorter than 40px`)
   if (path !== '/nowhere' && await p.getByRole('heading', { name: 'There is nothing here' }).count()) errs.push('page not found')
   if (shots) { await p.waitForTimeout(400); await p.screenshot({ path: join(shots, `${path.replace(/\W+/g, '-') || 'home'}-${w}.png`), fullPage: true }) }
