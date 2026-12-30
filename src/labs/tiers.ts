@@ -5,7 +5,7 @@ export const GOALS: Record<Goal, string> = {
 }
 export interface Tier { id: number; name: string; usd: number; inr: number; watts: number; noise: string; teaches: Goal[]; gap: string; buy: string; slug: string }
 export const TIERS: Tier[] = [
-  { id: 0, name: 'The laptop you have', usd: 0, inr: 0, watts: 0, noise: 'Silent', teaches: ['k8s'], gap: 'Real failure: everything shares one machine', buy: 'Nothing. kind or k3d, and Docker', slug: 'start-with-your-laptop' },
+  { id: 0, name: 'The laptop you have', usd: 0, inr: 0, watts: 0, noise: 'Silent', teaches: ['k8s'], gap: 'Real failure: everything shares one machine', buy: 'Nothing to buy. Run kind or k3d on Docker', slug: 'start-with-your-laptop' },
   { id: 1, name: 'An old laptop or PC', usd: 40, inr: 3000, watts: 20, noise: 'Low', teaches: ['k8s', 'linux'], gap: 'More than one machine', buy: 'An SSD and memory for something in a drawer', slug: 'an-old-machine' },
   { id: 2, name: 'One used mini PC', usd: 150, inr: 15000, watts: 15, noise: 'Very low', teaches: ['k8s', 'linux'], gap: 'Losing a whole machine', buy: 'A used one-litre office PC with 16 GB or more already fitted', slug: 'one-mini-pc' },
   { id: 3, name: 'Three small machines', usd: 450, inr: 50000, watts: 40, noise: 'Low', teaches: ['k8s', 'linux', 'ha'], gap: 'Losing the network or the site', buy: 'Three used mini PCs and a small switch', slug: 'three-nodes' },
