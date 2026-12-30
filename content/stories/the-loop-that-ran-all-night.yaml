@@ -57,17 +57,17 @@ steps:
   - short: Budget
     title: The budget is looking at yesterday
     ask:
-      q: Tiffin has a $2,000 monthly budget with an alert at 80%. Why has nothing arrived after six hours?
+      q: Tiffin has a $2,000 monthly budget with an alert at 80%. Why has nothing arrived after eight hours?
       options: ["The alert is for the wrong account", "Billing data lags by hours", "Budgets ignore serverless"]
       answer: 1
       why: AWS says budget information updates up to three times a day, usually 8 to 12 hours apart, and that charges can arrive after you have passed a threshold.
     text: |
-      Month to date was $600. The alert needs $1,600. Even once the loop has spent that much, the billing data has to catch up.
+      Month to date was $600. The alert needs $1,600. The loop has now spent enough to pass that, and the billing data still has to catch up.
 
       The budget is working as designed. It was never a brake.
     set: { bill: { s: slow, tag: hours behind } }
     links: [[table, fn], [fn, table], [fn, bill, dash]]
-    metrics: { spent: about $750, told: "No" }
+    metrics: { spent: "about $1,050", told: "No" }
   - short: Morning
     title: Nine hours later, Meera sees the graph
     text: |
