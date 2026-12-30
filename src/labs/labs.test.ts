@@ -69,3 +69,27 @@ test('schema: exactly one of the 720 orders works', () => {
 test('fit: 70 billion parameters at 16 bits need several big GPUs, and 4 bits need one', () => { assert.ok(!fit(MODELS.l, 16, 80, 1, 2000).fits); assert.ok(fit(MODELS.l, 16, 80, 4, 2000).fits); assert.ok(fit(MODELS.l, 4, 80, 1, 2000).fits) })
 test('fit: key-value memory of an 8 billion model is about 131 kB a token', () => assert.equal(Math.round(fit(MODELS.s, 16, 24, 1, 1).chat * 1e9), 131072))
 test('fit: half the use doubles the price', () => assert.equal(perMillion(2, 1000, 0.25) / perMillion(2, 1000, 0.5), 2))
+
+import { bestPlan, LINES, WEEK } from './bill.ts'
+import { CUSTOMERS, hand, hurt } from './cells.ts'
+import { plan } from './commit.ts'
+import { compare } from './metal.ts'
+import { outcome, price } from './recover.ts'
+test('bill: the best plan leaves the traps and the two databases alone', () => { const b = bestPlan(); for (const x of ['standby', 'bak', 'db']) assert.ok(!b.ids.includes(x)); assert.ok(LINES.filter(l => b.ids.includes(l.id)).reduce((a, l) => a + l.hours, 0) <= WEEK); assert.ok(b.saves > 12000) })
+test('commitments: promising everything for three years loses in a bad future, and a modest promise does not', () => {
+  assert.ok(plan(1, 3, 'fall', false).saved < plan(0.6, 3, 'fall', false).saved); assert.ok(plan(1, 3, 'fall', false).saved < 0); assert.ok(plan(0.5, 3, 'fall', false).saved > 0.15)
+  assert.ok(plan(1, 3, 'fall', false).wasted > 300); assert.equal(plan(0, 3, 'flat', false).saved, 0)
+})
+test('recovery: two live regions do not survive a stolen key, plain backups elsewhere do', () => {
+  assert.equal(outcome('active', 'thief', false, false)[0], Infinity); assert.ok(outcome('restore', 'thief', false, false)[0] < Infinity)
+  assert.ok(price('restore', false, true) < price('pilot', false, false)); assert.ok(outcome('active', 'region', false, false)[0] < outcome('restore', 'region', false, false)[0])
+})
+test('cells: smaller groups hurt fewer, and shuffling hurts fewest', () => {
+  assert.equal(hurt('shared', 2).down, CUSTOMERS); assert.equal(hurt('cells', 2).down, 200); assert.equal(hurt('shuffle', 2).groups, 66); assert.equal(hurt('shuffle', 4).groups, 495)
+  assert.ok(hurt('shuffle', 2).down < 20); const h = hand(5, 4); assert.equal(new Set(h).size, 4); assert.deepEqual(h, hand(5, 4))
+})
+test('metal: small loads favour the cloud, big steady ones do not, and spikes change the answer', () => {
+  const l = { cores: 8, tb: 1, egress: 0.5, busy: 50, hours: 30, rate: 60 }, c = compare(l); assert.ok(c.cloud.total < c.own.total && c.cloud.total < c.rent.total)
+  const b = compare({ ...l, cores: 512, tb: 300, egress: 200 }); assert.ok(b.own.total < b.cloud.total && b.rent.total < b.cloud.total)
+  assert.ok(compare({ ...l, cores: 128, busy: 5 }).own.machines > compare({ ...l, cores: 128, busy: 50 }).own.machines * 5)
+})
