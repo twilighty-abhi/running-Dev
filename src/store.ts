@@ -40,11 +40,14 @@ export const undo = (path: string) => { const done = { ...S.done }; delete done[
 
 export const GAPS = [1, 3, 7, 16, 35, 90]
 /** Right answers push a question further away. Wrong ones bring it back tomorrow. */
+/** conf is 50, 70 or 90, or 0 where the learner was not asked. Only lesson questions come back for review. */
 export function answer(id: string, conf: number, right: boolean) {
+  const answers = [...S.answers, { id, conf, right, t: Date.now() }].slice(-2000)
+  if (/^(story|incident|replay|sim)\//.test(id)) { set({ answers, ...touch() }); return }
   const c = S.cards[id], due = (b: number) => Date.now() + GAPS[b] * DAY
   const early = c && c.due > Date.now() + DAY / 2
   const box = right ? (early ? c.box : Math.min(GAPS.length - 1, c ? c.box + 1 : 0)) : 0
-  set({ answers: [...S.answers, { id, conf, right, t: Date.now() }].slice(-2000), cards: { ...S.cards, [id]: { box, due: due(box) } }, ...touch() })
+  set({ answers, cards: { ...S.cards, [id]: { box, due: due(box) } }, ...touch() })
 }
 export function saveRun(r: Omit<Run, 't'>, title: string) {
   set({ runs: [...S.runs, { ...r, t: Date.now() }].slice(-300), answers: [...S.answers, { id: `sim/${r.sim}`, conf: r.conf, right: r.right, t: Date.now() }],
