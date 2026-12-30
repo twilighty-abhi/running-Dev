@@ -50,3 +50,22 @@ test('packing: more requested means more nodes, less used; too little means trou
   assert.ok([1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4].some(f => { const r = pack(f, true); return !r.hot && !r.slow && !lose(r).pending && r.cpu > 0.3 }), 'a good fit exists')
   assert.equal(lose(pack(2, true)).pending, 0)
 })
+
+import { judge as failover, type Setup } from './failover.ts'
+import { fit, MODELS, perMillion } from './fit.ts'
+import { play as change, RIGHT, type Step } from './schema.ts'
+const F = (p: Partial<Setup> = {}): Setup => ({ mode: 'async', far: 'zone', wait: 30, fence: true, ...p })
+test('failover: async loses writes, sync does not, and sync with one copy can stop', () => {
+  assert.ok(failover(F(), 'dies').lost > 0); assert.equal(failover(F({ mode: 'sync' }), 'dies').lost, 0)
+  assert.ok(failover(F({ mode: 'sync' }), 'copy').down > 0); assert.equal(failover(F({ mode: 'quorum' }), 'copy').down, 0)
+})
+test('failover: a hasty timeout fails over for a blip', () => { assert.ok(failover(F({ wait: 10 }), 'blip').down > failover(F({ wait: 30 }), 'blip').down) })
+test('failover: two primaries only without fencing and with async copies', () => { assert.ok(failover(F({ fence: false }), 'split').conflict > 0); assert.equal(failover(F(), 'split').conflict, 0); assert.equal(failover(F({ fence: false, mode: 'quorum' }), 'split').conflict, 0) })
+test('schema: exactly one of the 720 orders works', () => {
+  const all = (a: Step[]): Step[][] => (a.length < 2 ? [a] : a.flatMap((x, i) => all([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r])))
+  const good = all(RIGHT).filter(o => change(o).every(r => !r.bad))
+  assert.deepEqual(good, [RIGHT])
+})
+test('fit: 70 billion parameters at 16 bits need several big GPUs, and 4 bits need one', () => { assert.ok(!fit(MODELS.l, 16, 80, 1, 2000).fits); assert.ok(fit(MODELS.l, 16, 80, 4, 2000).fits); assert.ok(fit(MODELS.l, 4, 80, 1, 2000).fits) })
+test('fit: key-value memory of an 8 billion model is about 131 kB a token', () => assert.equal(Math.round(fit(MODELS.s, 16, 24, 1, 1).chat * 1e9), 131072))
+test('fit: half the use doubles the price', () => assert.equal(perMillion(2, 1000, 0.25) / perMillion(2, 1000, 0.5), 2))

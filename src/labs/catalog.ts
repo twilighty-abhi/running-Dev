@@ -19,6 +19,15 @@ export const labs: LabEntry[] = [
   { id: 'packing', part: 'kubernetes', title: 'Paid for and empty', summary: 'Requests decide how pods pack and what you pay. Find the level that survives lunch.',
     intro: 'Thirty pods from four teams share a cluster. Nodes have 8 cores and 32 GiB.',
     assumes: 'Pods are placed largest first on the first node with room, which is tidier than a real scheduler. System pods and reserved capacity are left out. Lunch means 1.6 times the CPU and 1.25 times the memory. The node price is a round number.' },
+  { id: 'failover', part: 'databases', title: 'Choose what you can lose', summary: 'Set up a database and its copy, then see what four bad moments do to it.',
+    intro: 'Tiffin takes 200 orders a second. Decide when an order counts as saved, and how fast you give up on a silent primary.',
+    assumes: 'Constant write rate, fixed replication delay, and 15 seconds to promote a copy and reconnect. In the third case the primary stays reachable for four in ten orders for ten minutes. "Either of two copies" assumes a third machine.' },
+  { id: 'schema-change', part: 'databases', title: 'Rename a column, live', summary: 'Put six steps in an order that no customer notices.',
+    intro: 'The profile table has a column called phone, and it should be called mobile. The app is running, and people are saving their details.',
+    assumes: 'Each deploy replaces servers gradually, so two versions of the code run at the same time. Locking is a separate problem that this lab leaves out.' },
+  { id: 'model-fit', part: 'model-serving', title: 'Will it fit, and what will it cost?', summary: 'Weights, conversations and GPU memory, then the price of a million tokens.',
+    intro: 'A language model has to fit in GPU memory, and so does everything it is currently talking about.',
+    assumes: 'Memory for weights is parameters times bits. Each token of a conversation keeps its keys and values at 16 bits, for models with 8 key-value heads of 128 numbers per layer. A tenth of the memory and 1.5 GB per GPU are kept free. Prefix sharing would fit more. Prices and token rates are yours to set: measure the rate on your own prompts.' },
 ]
 export const views: Record<string, ReturnType<typeof lazy>> = {
   'size-this-system': lazy(() => import('./SizeLab.tsx')),
@@ -27,4 +36,7 @@ export const views: Record<string, ReturnType<typeof lazy>> = {
   'burn-rate': lazy(() => import('./BurnLab.tsx')),
   queueing: lazy(() => import('./QueueLab.tsx')),
   packing: lazy(() => import('./PackLab.tsx')),
+  failover: lazy(() => import('./FailoverLab.tsx')),
+  'schema-change': lazy(() => import('./SchemaLab.tsx')),
+  'model-fit': lazy(() => import('./FitLab.tsx')),
 }
