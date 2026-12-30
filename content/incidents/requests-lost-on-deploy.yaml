@@ -1,0 +1,48 @@
+title: A few requests fail at every deploy
+summary: Error rate spikes for a few seconds each time pods are replaced, and everyone has learned to ignore it.
+part: linux
+minutes: 5
+level: diagnose
+brief: |
+  Each rolling update of the orders API produces a short burst of 502 errors, about 40 requests. The new pods are healthy and have readiness probes. The team deploys ten times a day.
+
+  The server receives SIGTERM, closes its listener at once, finishes what it had and exits within a second. There is no preStop hook. The grace period is 30 seconds.
+ask: What do you change?
+metrics: [{ id: err, label: Failed requests per deploy, v: "40", bad: true }, { id: dep, label: Time to replace a pod, v: 10 s }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 6], n: Customers }
+    lb: { k: lb, at: [5, 6], n: Ingress, sub: slow to update }
+    old: { k: pod, at: [10, 3], n: Old pod, s: hot, tag: closed at once }
+    new: { k: pod, at: [10, 11], n: New pod, s: ok }
+  links: [[users, lb], [lb, old, bad], [lb, new]]
+options:
+  - text: Raise the grace period to 120 seconds
+    verdict: bad
+    title: The same 40 errors
+    why: The process exits in a second. The grace period is only an upper bound on how long it may take, so nothing waits longer. It is tempting because the setting has the right words in it.
+    metrics: { err: "40", dep: 10 s }
+  - text: Add a preStop sleep of about 10 seconds, then drain
+    verdict: best
+    title: The router stops sending before the pod stops listening
+    why: Signal and endpoint removal start at the same time. The sleep keeps the old pod serving while the ingress learns it is leaving, and then SIGTERM starts a normal drain. Keep the sleep plus your longest request inside the grace period.
+    set: { old: { s: ok, tag: serves then drains }, lb: { sub: list updated } }
+    links: [[users, lb], [lb, new], [lb, old, idle]]
+    metrics: { err: "0", dep: 20 s }
+  - text: Make clients retry failed requests
+    verdict: ok
+    title: Users stop seeing it, the fault stays
+    why: Retries hide refused connections for requests that are safe to repeat. Placing an order twice is not one of them without an idempotency key, and every client has to do it. Worth having, but it is not the fix.
+    metrics: { err: A few orders, dep: 10 s }
+  - text: Slow the rollout to one pod every five minutes
+    verdict: bad
+    title: The same errors, spread thinner
+    why: Each replaced pod still refuses the requests routed to it during the gap. The total is unchanged and the deploy now takes all afternoon.
+    set: { old: { tag: still closes early } }
+    metrics: { err: "40, spread out", dep: 5 min apart }
+thinking:
+  - What happens between the decision to delete a pod and the last router hearing about it?
+  - Who is still sending to a pod that has stopped listening?
+  - Which requests are safe to retry?
+takeaway: Stopping a pod and removing it from routing are two independent processes. Give the second one time before the first closes the door.
+lessons: [linux/pid-1-and-graceful-shutdown, safe-delivery/way-back]
