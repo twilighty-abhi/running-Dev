@@ -1,0 +1,48 @@
+- term: Attack chain
+  def: A series of small weaknesses used one after another to get from a first foothold to something valuable.
+- term: Threat model
+  def: A short written view of what could go wrong in a system, what you will do about it and what you accept.
+- term: Lateral movement
+  def: An intruder's steps from the thing first compromised to other systems and identities.
+- term: SAST
+  def: Static analysis of source code for flaws, without running it.
+- term: Software composition analysis
+  def: Checking third-party dependencies against known flaws and licence rules.
+- term: Script injection
+  def: Text from outside being pasted into a script and run as part of it.
+- term: Pwn request
+  def: A privileged workflow that runs code from a stranger's pull request, handing that code its secrets and permissions.
+- term: Cache poisoning
+  def: Planting content in a build cache that a more trusted job later restores and runs.
+- term: Dependency confusion
+  def: A public package with the same name as a private one being installed in its place.
+- term: Cooldown
+  def: A minimum age a new package version must reach before it may be installed.
+- term: OIDC federation
+  def: Trusting another system's signed identity tokens, so a workload gets temporary credentials without a stored secret.
+- term: Workload identity
+  def: An identity given to a running program based on what and where it is, instead of a secret planted in it.
+- term: Dynamic secret
+  def: A credential created for one client on request, which expires or can be revoked by itself.
+- term: SBOM
+  def: A software bill of materials, a machine-readable list of the components in a build.
+- term: VEX
+  def: A supplier's statement of whether a known vulnerability affects a product, and why not if it does not.
+- term: Provenance
+  def: A signed record of where an artifact was built, from which source and by what process.
+- term: SLSA
+  def: A graded framework for how well a build or source process resists tampering.
+- term: Least privilege
+  def: Giving each identity only the permissions its job needs.
+- term: Just-in-time access
+  def: Permissions granted only when asked for, for a limited time, instead of held all the time.
+- term: Data perimeter
+  def: Organisation-wide limits so that only trusted identities reach trusted resources from expected networks.
+- term: RBAC
+  def: Role-based access control, where permissions are collected into roles that are bound to users or service accounts.
+- term: Default deny
+  def: Refusing every connection or action that no rule explicitly allows.
+- term: Sandboxed runtime
+  def: A container runtime that puts a second kernel or a virtual machine between a workload and the host.
+- term: Session theft
+  def: Copying the token or cookie of a signed-in session, so that no password or second factor is asked for.
