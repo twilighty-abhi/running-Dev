@@ -44,7 +44,8 @@ for (const [k, list] of Object.entries(sets) as [Kind, Map<string, string>][]) {
   if (!local && !docker) { console.log(`skipped ${names.length} ${k} blocks: no ${t.bin} and no Docker`); if (need) bad++; continue }
   const args = t.args(t.dir, names), r = local
     ? spawnSync(t.bin, args[0] === t.bin ? args.slice(1) : [...args], { cwd: tmp, encoding: 'utf8' })
-    : spawnSync('docker', ['run', '--rm', '-v', `${tmp}:/w:ro`, '-w', '/w', ...(k === 'prometheus-rules' ? ['--entrypoint', 'promtool'] : []), t.image, ...args], { encoding: 'utf8' })
+    // As the current user: some images run as another one, which cannot read a private temporary folder on Linux.
+    : spawnSync('docker', ['run', '--rm', '--quiet', '--user', `${process.getuid!()}:${process.getgid!()}`, '-v', `${tmp}:/w:ro`, '-w', '/w', ...(k === 'prometheus-rules' ? ['--entrypoint', 'promtool'] : []), t.image, ...args], { encoding: 'utf8' })
   let out = (r.stdout + r.stderr).trim(); for (const [n, w] of list) out = out.replaceAll(n, w)
   if (r.status) { bad++; console.log(`error  ${k}:\n${out.split('\n').slice(0, 40).join('\n')}`) } else console.log(`${names.length} ${k} blocks pass ${t.bin}`)
 }
