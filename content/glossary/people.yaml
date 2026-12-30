@@ -1,0 +1,36 @@
+- term: DevOps
+  def: Practices and habits that join building and running software, aimed at fast flow and fast feedback. It has no official specification.
+- term: Value stream
+  def: Every step a change passes through from being wanted to being used, including the waits.
+- term: Lead time and process time
+  def: Lead time is the clock time a step takes, waiting included. Process time is the part someone spends working on it.
+- term: Work in progress (WIP)
+  def: Work that has been started and not finished. More of it means each item takes longer.
+- term: DORA
+  def: DevOps Research and Assessment, a research programme that studies how software delivery practices go with team and organisation results.
+- term: Toil
+  def: Manual, repetitive, automatable work to keep a service running that leaves it no better and grows as it grows.
+- term: Production readiness review
+  def: A check of a service's design, monitoring, capacity and emergency handling before a team agrees to run it.
+- term: Conway's law
+  def: The observation that a system's design tends to copy the communication structure of the organisation that built it.
+- term: Cognitive load
+  def: How much a team has to hold in its heads to do its work. Past a point, decisions get slower and worse.
+- term: Stream-aligned team
+  def: A team that builds and runs one slice of the business from end to end.
+- term: Enabling team
+  def: A team that helps others gain a skill for a while and then steps away.
+- term: Change advisory board
+  def: A group outside the team that approves production changes before release.
+- term: Segregation of duties
+  def: A control under which no single person can both make a change and put it into production unchecked.
+- term: Westrum typology
+  def: Three organisation types by how information flows, called pathological, bureaucratic and generative.
+- term: Just culture
+  def: A way of responding to mistakes that treats honest slips, risky shortcuts and knowing disregard differently.
+- term: Second story
+  def: The account of an incident that explains why people's actions made sense to them at the time.
+- term: Work as imagined and work as done
+  def: The difference between how procedures say a job goes and how people actually get it done.
+- term: Safety-II
+  def: A view of safety that studies how work usually goes right under changing conditions, as well as how it fails.

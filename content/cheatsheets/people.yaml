@@ -1,0 +1,61 @@
+title: People and delivery on one page
+sections:
+  - title: Sums
+    numbers:
+      - { n: WIP / throughput, what: average lead time (Little's law) }
+      - { n: process time / lead time, what: share of time anyone is working on it }
+      - { n: "0.9^5 = 59%", what: clean through five steps at 90% each }
+      - { n: "u / (1 - u)", what: "relative wait in a simple queue: 1 at 50%, 9 at 90%" }
+      - { n: "2 / N", what: share of time in on-call weeks with primary and secondary }
+  - title: Value stream in an hour
+    items:
+      - Pick one recent change and the people who touched it
+      - Write process time and lead time for each step
+      - Mark handovers and rework
+      - Fix the longest wait that you can change
+      - Repeat, because the constraint moves
+  - title: Change tiers
+    table:
+      head: [Tier, Needs]
+      cells:
+        - ["Reversible, one service", Peer review and automated checks]
+        - ["Shared part, permissions, network", "Second reviewer who knows it, staged rollout"]
+        - [Cannot be undone, "Written plan, rehearsal, named time"]
+  - title: Before a team takes a pager
+    items:
+      - Can it roll back and read production without a ticket?
+      - Are the failures mostly its own?
+      - Are there enough people for the rota?
+      - Is there time planned to remove causes?
+      - Was last month's noise deleted first?
+  - title: After a mistake
+    items:
+      - Thank the reporter
+      - Ask how it looked at the time
+      - Avoid "should have"
+      - Remove the hazard or limit its reach
+      - Keep conduct questions out of the review
+  - title: Team types and modes
+    table:
+      head: [Term, Meaning]
+      cells:
+        - [Stream-aligned, Builds and runs one slice of the business]
+        - [Platform, Internal product for stream teams]
+        - [Enabling, "Teaches a skill, then leaves"]
+        - [Complicated subsystem, Deep specialist part]
+        - [Collaboration, "Together, for a defined period"]
+        - [X-as-a-Service, One provides and one consumes]
+        - [Facilitation, One coaches the other]
+  - title: Before quoting research
+    items:
+      - Which year and how many people?
+      - Measured or reported?
+      - Association or experiment?
+      - Does the setting look like ours?
+      - What would we watch to see if it works here?
+  - title: Before copying a company
+    items:
+      - What problem did it solve for them?
+      - What is our evidence that we have it?
+      - What did it depend on?
+      - What is the smallest test, and when do we decide?
