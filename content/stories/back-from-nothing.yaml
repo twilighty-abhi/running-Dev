@@ -1,0 +1,117 @@
+title: Back from nothing
+summary: A small company loses its cloud account and has to start again in the right order.
+part: recovery
+minutes: 9
+level: expert
+metrics: [{ id: up, label: Orders being taken }, { id: clock, label: Since the account was lost }]
+scene:
+  nodes:
+    ops: { k: person, at: [1, 8], n: Meera }
+    acct: { k: area, at: [8, 8], size: [8, 15], n: Production account }
+    app: { k: server, at: [6, 4], n: App }
+    db: { k: db, at: [10, 4], n: Database }
+    vault: { k: key, at: [6, 12], n: Secrets vault }
+    copy: { k: bucket, at: [13.5, 8], n: Backup copy, sub: other provider, s: ok }
+  links: [[ops, app, idle], [app, db], [app, vault], [db, copy, dash]]
+steps:
+  - short: Gone
+    title: The account stops answering
+    text: |
+      A small shop runs in one cloud account. On a Friday morning the provider suspends it. Sign-in fails, the app is down and support has opened a ticket.
+
+      Meera has one thing outside: a nightly copy of the database, with its transaction log, at a second provider.
+    set: { acct: { s: down }, app: { s: down }, db: { s: down }, vault: { s: down } }
+    links: [[ops, app, cut]]
+    metrics: { up: "No", clock: 0 h }
+  - short: Two tracks
+    title: Ask, and build, at the same time
+    ask:
+      q: Support says they are looking. What do you do?
+      options: ["Wait, since suspensions are usually lifted", "Chase support and start rebuilding elsewhere", "Open a new account with the same provider and wait", "Post an apology and go home"]
+      answer: 1
+      why: Nobody can say when the account returns, and lifting a suspension may not restore the resources. The two tracks do not block each other.
+    text: |
+      One person chases the provider. Meera starts a rebuild on the second provider. If access returns in an hour, the rebuild was a cheap drill.
+
+      First, a status page hosted elsewhere says what is known and when the next update comes.
+    set: { new: { k: area, at: [8, 8], size: [8, 15], n: New account }, acct: null, app: { s: ghost, at: [6, 4] }, db: { s: ghost }, vault: { s: ghost } }
+    links: []
+    metrics: { up: "No", clock: 0.5 h }
+  - short: Get in
+    title: The first thing needed is a way in
+    text: |
+      The code host and the domain registrar both normally sign in through the company email. Email is separate, so it works. That was luck, and she notes it.
+
+      The registrar's recovery codes are in an envelope in the office. Without them she could build a new system and never point the name at it.
+    set: { dns: { k: dns, at: [1, 2], n: Registrar, sub: codes in envelope, s: ok } }
+    links: [[ops, dns]]
+    metrics: { up: "No", clock: 1 h }
+  - short: Circle
+    title: The key is inside the box it opens
+    text: |
+      The backup is encrypted. The passphrase is in the secrets vault. The vault ran in the suspended account, and its own backup sits next to the database copy, encrypted with a key that the vault holds.
+
+      Nobody expected this. Every piece was backed up. Nothing could start first.
+    set: { vault: { s: down, tag: locked inside }, copy: { s: hot, tag: encrypted } }
+    links: [[copy, vault, bad], [vault, copy, dash]]
+    metrics: { up: "No", clock: 2 h }
+  - short: The seed
+    title: An old laptop breaks the circle
+    text: |
+      A colleague who set up backups a year ago still has the passphrase in a personal password manager. It was never meant to be there.
+
+      It saves the day and it is a finding. The fix is a sealed copy in two places that the company controls.
+    set: { seed: { k: key, at: [13.5, 1.5], n: Passphrase, sub: found by luck, s: ok }, copy: { s: ok, tag: opens } }
+    links: [[seed, copy]]
+    metrics: { up: "No", clock: 3 h }
+  - short: Build
+    title: Code builds the ground, mostly
+    text: |
+      The infrastructure code was written for the first provider. The network and servers have to be written again, smaller. The application ships as a container, so it moves unchanged.
+
+      Two settings that someone made in a console are missing. They show up as errors, one at a time.
+    set: { app: { s: slow, tag: building }, iac: { k: pipeline, at: [2.5, 14], n: Build scripts } }
+    links: [[iac, app], [iac, db, dash]]
+    metrics: { up: "No", clock: 9 h }
+  - short: Data
+    title: Restore, then check before anyone else sees it
+    text: |
+      The database restores and replays its log to eight minutes before the suspension. Meera checks row counts, the last order number against the payment processor, and a few accounts by hand.
+
+      The files customers uploaded were never copied anywhere. They are gone until the old account returns.
+    set: { db: { s: ok, tag: restored }, copy: { sub: log to 8 min before } }
+    links: [[copy, db], [app, db]]
+    metrics: { up: "No", clock: 13 h }
+  - short: Outsiders
+    title: The rest of the world remembers the old address
+    ask:
+      q: The app runs in the new account. Why might payments still fail?
+      options: ["The restored database is too new for it", "The processor still trusts the old addresses", "Containers cannot take card payments", "DNS records never change once published"]
+      answer: 1
+      why: Partners often allow listed addresses or call a fixed URL. Rebuilding changes things outside your estate that only you know about.
+    text: |
+      The payment processor allows calls only from the old server addresses. The email service needs new DNS records. Both are quick once found and invisible until tried.
+    set: { pay: { k: server, at: [13.5, 14], n: Payment processor, s: slow, tag: old address } }
+    links: [[app, pay, bad], [copy, db], [app, db]]
+    metrics: { up: "No", clock: 15 h }
+  - short: Open
+    title: Open the door a little first
+    text: |
+      DNS points to the new load balancer. Meera lets in staff, then places one real order and refunds it, then opens to everyone.
+
+      The status page says what is still missing: uploaded files, and anything ordered in the last eight minutes before the suspension.
+    set: { app: { s: ok, tag: live }, pay: { s: ok, tag: allowed }, dns: { sub: points here } }
+    links: [[dns, app], [app, db], [app, pay]]
+    metrics: { up: "Yes, without old files", clock: 18 h }
+  - short: After
+    title: The list for Monday
+    text: |
+      Store the passphrase and recovery codes where two named people can reach them without any company system. Copy uploaded files too. Put the console settings in code. Write the order of the rebuild as it actually happened.
+
+      Then run it again in three months, on purpose, with the other person driving.
+    set: { seed: { sub: two sealed copies }, iac: { sub: matches reality } }
+    links: [[dns, app], [app, db], [app, pay], [db, copy, dash]]
+    metrics: { up: "Yes", clock: Next drill in 3 months }
+takeaway: A recovery needs a way in, a key and an order. Test that the first thing you need is not locked inside the last thing you restore.
+note: A made-up company and a simplified timeline. The hours show the order of things, not how long yours would take.
+lessons: [recovery/rebuild-from-nothing, recovery/what-nobody-backs-up, recovery/losing-a-supplier]
