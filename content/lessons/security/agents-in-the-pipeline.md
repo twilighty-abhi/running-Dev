@@ -32,6 +32,9 @@ sources:
   - title: "GitHub: Security architecture of GitHub Agentic Workflows"
     url: https://github.blog/ai-and-ml/generative-ai/under-the-hood-security-architecture-of-github-agentic-workflows/
     note: No secrets for the agent, firewalled egress and writes staged and vetted
+  - title: "GitHub changelog: Agentic Workflows generally available"
+    url: https://github.blog/changelog/2026-10-28-github-agentic-workflows-generally-available
+    note: General availability, October 2026
   - title: "OWASP Top 10 for Agentic Applications for 2026"
     url: https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-for-2026/
     note: A catalogue of agent risks

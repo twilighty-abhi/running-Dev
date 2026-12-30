@@ -57,7 +57,7 @@ why: Cloudflare reports one service token and three service accounts, thought to
 
 **Completeness.** Cloudflare's four missed credentials came from the October 2023 Okta breach. In November they gave access to its wiki, bug database and source repositories. Cloudflare then rotated every production credential and reimaged its machines, and reports that hardware keys and access controls had kept the attacker from going further.
 
-**Speed, all at once.** Aqua rotated after a first intrusion into Trivy's repositories in early 2026. Its advisory says the rotation was not atomic: with a token still valid, the attacker could have taken the new secrets as they appeared. Aqua also says shared, over-privileged service accounts across organisations made rotation too long to work.
+**Speed, all at once.** Aqua rotated after a first intrusion into Trivy's repositories in early 2026. Its advisory says the rotation was not atomic: with a token still valid, the attacker could have taken the new secrets as they appeared. Aqua also says highly privileged service accounts were shared across the organisation, and that its complexity made rotation too long to work.
 
 **Automation.** The US Cyber Safety Review Board found that the Microsoft signing key used by the Storm-0558 attackers in 2023 had been issued in 2016. Manual rotation of those keys had been stopped in 2021 after an outage, and nothing alerted on their age.
 

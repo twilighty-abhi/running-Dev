@@ -70,7 +70,7 @@ default via 172.18.0.1 dev eth0
 
 The Service address is replaced with one ready pod's address, chosen at random by default. This is DNAT, done by netfilter rules that kube-proxy writes, or by an eBPF data plane. Connection tracking records the pair so that replies are changed back.
 
-The default kube-proxy mode in 1.38 is still iptables, with a change to nftables announced. IPVS is deprecated, with removal planned for 1.40.
+The default kube-proxy mode in 1.38 is still iptables, with a change to nftables announced. IPVS is deprecated, and its maintainers plan to remove it in 1.40.
 
 ```bash
 conntrack -L -d 10.96.20.5       # original and rewritten addresses

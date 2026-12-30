@@ -49,7 +49,7 @@ steps:
           right: true
           why: It takes dependent services off the broken path and narrows the search. Cloudflare did this.
         - text: Change nothing until the root cause is confirmed
-          why: It avoids making things worse, but here a tested internal bypass existed. Waiting keeps customers down for the sake of a tidy diagnosis.
+          why: It avoids making things worse, but here an internal bypass existed. Waiting keeps customers down for the sake of a tidy diagnosis.
   - t: "13:05"
     title: The bypass reduces the damage
     text: |

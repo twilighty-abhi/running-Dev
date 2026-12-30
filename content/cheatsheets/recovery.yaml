@@ -60,6 +60,6 @@ sections:
       cells:
         - [CERT-In, "Report listed incidents within 6 h; keep logs 180 days"]
         - [RBI commercial banks, "DR drills half-yearly for critical systems; report within 6 h"]
-        - [SEBI market institutions, "Declare in 30 min, restore in 45 min more, RPO 15 min, quarterly drills"]
+        - [SEBI market institutions, "Declare in 30 min, restore in 45 min more, RPO near zero, quarterly drills"]
         - [SEBI other regulated entities, "RTO 2 h, RPO 15 min for critical systems"]
         - [DPDP (from May 2027), "Detailed breach report within 72 h"]

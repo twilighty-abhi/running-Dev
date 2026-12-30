@@ -24,6 +24,9 @@ sources:
   - title: "GitHub changelog: npm install-time security (npm 12)"
     url: https://github.blog/changelog/2026-07-08-npm-install-time-security-and-gat-bypass2fa-deprecation/
     note: Lifecycle scripts, git dependencies and remote URLs are opt in from npm 12
+  - title: "npm documentation: npm approve-scripts"
+    url: https://docs.npmjs.com/cli/v12/commands/npm-approve-scripts
+    note: The pending flag only lists; approving writes the list to package.json
   - title: "npm documentation: npm ci"
     url: https://docs.npmjs.com/cli/v12/commands/npm-ci
     note: Frozen installs that fail when the lockfile and manifest differ
@@ -94,7 +97,7 @@ min-release-age=7
 # npm 12 already blocks unapproved scripts; record the approvals in package.json
 ```
 
-Approve scripts with `npm approve-scripts --allow-scripts-pending` and commit the list it writes.
+List the scripts waiting for approval with `npm approve-scripts --allow-scripts-pending`, approve the ones you trust with `npm approve-scripts <package>`, and commit the list it writes to `package.json`.
 
 ## The arithmetic of waiting
 

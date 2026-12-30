@@ -1,0 +1,119 @@
+title: A content update read a field that was not there and crashed Windows
+org: CrowdStrike
+date: 19 July 2024
+summary: A template declared 21 inputs, the sensor supplied 20, and the first rule that looked at the last one reached Windows hosts without a staged rollout.
+part: safe-delivery
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 1 h 18 min, what: "from the release at 04:09 UTC to the revert at 05:27" }
+  - { n: ~99%, what: "of Windows sensors online again, week over week, by 29 July at 17:00 PT" }
+  - { n: 21 vs 20, what: fields the template declared against values the sensor supplied }
+steps:
+  - t: before
+    title: Two kinds of update, two release paths
+    text: |
+      The Falcon sensor runs a driver in the Windows kernel. Its code, including Template Types that define what a detection rule may match on, ships in sensor releases. Those are staged, and customers can hold hosts one or two versions back.
+
+      Rules built on a Template Type are Rapid Response Content: configuration data, delivered from the cloud in Channel Files, outside those release controls. All times here are UTC unless marked.
+    sources: [1, 2]
+  - t: "28 Feb"
+    title: 2024. A new template type ships with a mismatch
+    text: |
+      Sensor 7.11 adds a Template Type for Windows interprocess communication, delivered to hosts as Channel File 291. Its definition says 21 input fields. The sensor code that calls it supplies 20.
+
+      Builds and tests pass. The test rules use a wildcard in the 21st field, so nothing ever reads it.
+    sources: [1]
+  - t: "5 Mar"
+    title: Stress test passes and the first rule goes out
+    text: |
+      The template passes a stress test on 5 March and a first rule is released the same day. Three more follow between 8 and 24 April. All behave. All of them, too, leave the 21st field as a wildcard.
+    sources: [1, 2]
+    decide:
+      ask: A rule format has been live for months without trouble. A new rule arrives and passes the validator. What should it still have to do before it ships?
+      options:
+        - text: Nothing more. The template was stress tested and the validator checks every rule
+          why: This is roughly what happened. The preliminary review says trust in the validator, the original testing and earlier successful rules led to the July rules going to production.
+        - text: Run on real hosts in the interpreter, then go to a small ring first
+          right: true
+          why: A validator checks your idea of what the sensor will do. Running the rule on a sensor checks what it does. CrowdStrike added both afterwards, testing for every new rule and deployment in rings.
+        - text: Be reviewed by a second engineer
+          why: Reasoning, not from the report. A reviewer reading the rule sees a sensible match on field 21. The fault was in the gap between two other pieces of the system.
+  - t: "04:09"
+    title: 19 July. Two more rules are released
+    text: |
+      One of the two matches on the 21st field for real, and a bug in the Content Validator lets it pass, because the validator assumes 21 inputs exist.
+
+      On each host that receives the file, the next named pipe event makes the interpreter read past the end of a 20 item array. The read is in the kernel, so Windows stops with a blue screen.
+    sources: [1, 3]
+    decide:
+      ask: This file updates several times a day and answers live threats. How should it reach the fleet?
+      options:
+        - text: Everywhere at once, because attackers do not wait
+          why: It is fast for protection and just as fast for a fault. Every host online in the window was exposed.
+        - text: In rings, canary first, with sensor and system health gating each step
+          right: true
+          why: CrowdStrike committed to this. Reasoning about the gate, the signal has to include hosts that stop reporting, because a crashed machine sends no error.
+        - text: Only with the next sensor release, so that it gets the full test cycle
+          why: It would have caught more, and would slow threat response from hours to the length of a release. The fix is to stage the fast path, not to remove it.
+  - t: "05:27"
+    title: The file is reverted
+    text: |
+      CrowdStrike replaces the content 78 minutes after release. Hosts that come online from now on are safe. Windows 7.11 and later hosts that were online in the window and took the file were exposed. Mac and Linux were not affected.
+    sources: [2, 3]
+    decide:
+      ask: The bad file is gone from your cloud. A customer's host is crashing on every boot. Is it fixed?
+      options:
+        - text: Yes. It will pick up the good file on its next update
+          why: Only if it stays up long enough to download it. CrowdStrike advised rebooting, preferably on a wired network, to give the host that chance, and said some crash again.
+        - text: No. Some hosts need someone, or a recovery image, to remove the file
+          right: true
+          why: CrowdStrike's guidance covered bootable recovery images and a manual process, and BitLocker hosts could need their recovery key first.
+        - text: Push another content update that deletes the bad file
+          why: Reasoning, not from the report. A host that crashes before the sensor can fetch and apply anything cannot be repaired through the sensor.
+  - t: "22 Jul"
+    title: Recovery moves host by host
+    text: |
+      CrowdStrike introduces automated techniques to speed up remediation, and publishes guidance for hosts still crashing: build a recovery image, boot from USB, or fix by hand. A lost BitLocker key turns a short job into a long one.
+    sources: [4]
+  - t: "27 Jul"
+    title: The build now counts the fields
+    text: |
+      The patch to the Sensor Content Compiler, written on 19 July, goes into production and confirms that no other template supplies the wrong number of inputs. Bounds checks had been added to the interpreter on 25 July, to reach customers in a sensor hotfix.
+    sources: [1]
+  - t: "29 Jul"
+    title: About 99 percent of sensors are back
+    text: |
+      As of 17:00 PT, compared week over week, about 99% of Windows sensors are online. CrowdStrike says a variance of about 1% is normal. The root cause analysis follows on 6 August.
+    sources: [1]
+trigger: A new detection rule in Channel File 291 matched on the 21st input, the first rule ever to do so.
+causes:
+  - The template declared 21 inputs and the sensor code supplied 20, and nothing at compile time compared them.
+  - The interpreter had no runtime bounds check on the input array, and it ran in the kernel.
+  - Tests and earlier rules used a wildcard in that field, so the gap stayed hidden.
+  - The Content Validator had a logic error and passed the rule.
+  - New rules were not deployed in stages, and customers could not choose when to take them.
+changed: CrowdStrike reports compile-time checks on field counts, runtime bounds checks, wider test cases, new validator checks, testing of every new rule, ringed deployment with bake time, customer control over when content arrives, and independent third-party reviews of code and process.
+lesson: |
+  Data that changes what code does is a change, and needs what a change needs: tests on the real consumer, stages and a way to stop. Calling it content does not make it safer.
+
+  Then ask what recovery costs if the fault takes out the thing that would deliver the fix. A rollback in your cloud is not a rollback on the machine.
+atYourSize:
+  small: Know which of your tools update themselves with privileges, and keep disk recovery keys somewhere you can reach when laptops and servers are down.
+  medium: Stage vendor agents where the vendor allows it, and ask where it does not. Keep a boot or console procedure that does not need the agent or the network.
+  large: Treat every configuration channel as a deploy pipeline with rings and automatic halt. Rehearse repairing a slice of the fleet that cannot boot, including key retrieval at volume.
+unsure: The root cause analysis does not say why the field counts diverged in the first place, or how many hosts crashed or needed manual repair. CrowdStrike's guidance does not put a share on how many recovered by rebooting.
+sources:
+  - title: "CrowdStrike: Channel File 291 root cause analysis"
+    url: https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf
+    note: CrowdStrike's own analysis, 6 August 2024
+  - title: "CrowdStrike: Preliminary post incident review"
+    url: https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/
+    note: Release paths and rule timeline
+  - title: "CrowdStrike: Technical details of the Falcon content update"
+    url: https://www.crowdstrike.com/en-us/blog/falcon-update-for-windows-hosts-technical-details/
+    note: Exposure window and affected versions
+  - title: "CrowdStrike: Remediation and guidance hub"
+    url: https://www.crowdstrike.com/falcon-content-update-remediation-and-guidance-hub/
+    note: Host recovery steps

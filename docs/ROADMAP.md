@@ -1,19 +1,28 @@
 # Roadmap
 
-Work happens in phases. Each one ends with a release that is worth using. Progress is tracked in
-[milestones](https://github.com/twilighty-abhi/running-Dev/milestones), and every part has an issue.
-`npm run check` prints how much is written.
+## Where it stands
 
-| Release | What it adds |
-|---|---|
-| 0.1 | The platform. Judgement and Safe delivery. The first live incidents, labs and drills |
-| 0.2 | Linux and containers, Kubernetes inside, Running clusters, Observability and SRE, the full home lab guide |
-| 0.3 | Databases, MLOps, Serving models |
-| 0.4 | Infrastructure as code, Networks and own hardware, Designing for failure, Disaster recovery, Cost |
-| 0.5 | Security, Platforms and developer experience, People. Company profiles and more real outages |
-| 1.0 | An optional companion for real kind and k3d clusters, capstones, and a full review |
+Version 0.9 has everything that was planned: 259 lessons in 18 parts, ten live incidents, fifteen real outages, 16 labs,
+stories, decisions, blueprints, capstones, a home lab guide and the `rundev` practice tool. `npm run check` prints the
+current numbers.
+
+## Before 1.0
+
+1. **Review by people who run these systems.** Each part needs a read by an experienced operator who did not write it.
+   This matters more than anything else on the list. See the
+   [review issue](https://github.com/twilighty-abhi/running-Dev/issues/28).
+2. **Commands on real machines.** The K3s, kubeadm, Talos and Proxmox steps were checked against documentation, and most
+   were not run on physical hardware.
+3. **Watching people learn with it.** Five to eight developers over two weeks. Do they come back without a reminder? Can
+   they explain an idea a week later? The site has no tracking, so this has to be done by asking.
+4. **Accessibility testing** with screen readers.
 
 ## After that
 
-Reviews by experienced operators, part by part. Refreshing whatever went out of date: every page carries the day it was
-checked, and the checker warns when that is too long ago.
+- More live incidents, so that the daily page repeats less often.
+- Exercises for `rundev`: certificates, storage, upgrades, a lost control plane machine.
+- Refreshing what went out of date. Every page carries the day it was checked, and `npm run check` warns when that is
+  more than 300 days ago.
+
+Work is tracked in [milestones](https://github.com/twilighty-abhi/running-Dev/milestones) and
+[issues](https://github.com/twilighty-abhi/running-Dev/issues).

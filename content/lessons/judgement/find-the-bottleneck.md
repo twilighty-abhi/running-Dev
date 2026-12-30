@@ -33,6 +33,9 @@ sources:
   - title: "PostgreSQL 18 documentation: Using EXPLAIN"
     url: https://www.postgresql.org/docs/18/using-explain.html
     note: Reading a query plan
+  - title: "McSherry, Isard and Murray: Scalability! But at what COST? (HotOS 2015)"
+    url: https://www.usenix.org/system/files/conference/hotos15/hotos15-paper-mcsherry.pdf
+    note: The PageRank times on 128 cores and on one thread
 ---
 Most people quote half of Knuth. In 1974 he wrote that programmers waste enormous time on the speed of noncritical code, and that we should forget small efficiencies "about 97% of the time: premature optimization is the root of all evil". The next sentence says we should not pass up our opportunities in the critical 3%.
 

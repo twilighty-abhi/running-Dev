@@ -1,0 +1,105 @@
+title: Three serving bugs made answers worse while requests kept succeeding
+org: Anthropic
+date: August 2025
+summary: A routing error, a misconfiguration that corrupted output and a compiler bug in token sampling overlapped across different hardware, and the evaluations in place did not see what users saw.
+part: model-serving
+minutes: 10
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 16%, what: "of Sonnet 4 requests misrouted in the worst hour, 31 August" }
+  - { n: ~30%, what: "of Claude Code users active in the period had at least one message sent to the wrong server type" }
+  - { n: "3", what: separate bugs with different symptoms on different platforms }
+steps:
+  - t: before
+    title: One model, three kinds of hardware
+    text: |
+      Claude is served through Anthropic's own API, Amazon Bedrock and Google Cloud's Vertex AI, on AWS Trainium, NVIDIA GPUs and Google TPUs. Each needs its own optimisations, and the intent is that all give the same quality. Changes are checked with benchmarks, safety evaluations, performance metrics, spot checks and canaries.
+
+      The postmortem gives dates, mostly without clock times or a time zone. All dates here are 2025.
+    sources: [1]
+  - t: "5 Aug"
+    title: Some requests go to the wrong servers
+    text: |
+      A routing error sends some Sonnet 4 requests to servers configured for an upcoming 1M token context window. At first it touches 0.8% of requests. Routing is sticky, so a conversation that lands there tends to stay. Reports of worse answers start to arrive, and are hard to tell from ordinary variation in feedback.
+    sources: [1]
+    decide:
+      ask: Requests succeed, latency is normal and a few users say answers got worse. What would have to be in place for you to act?
+      options:
+        - text: More sensitive error rate alerts
+          why: There are no errors. A response from the wrong configuration is a successful response.
+        - text: Quality checks run continuously on production, sliced by model, platform and server pool
+          right: true
+          why: Anthropic said its evaluations did not capture what users reported, and that it would run quality evaluations continuously on production systems. Slicing by pool is reasoning, and it is what turns a small average into a visible one.
+        - text: Wait for enough complaints to make the pattern clear
+          why: It is how this investigation started, late in August, after weeks. Complaints arrive mixed with normal noise and do not name a cause.
+  - t: "25 Aug"
+    title: Two more faults ship
+    text: |
+      A misconfiguration on the TPU servers for the Claude API corrupts generation, so that unlikely tokens are sometimes picked, such as Thai or Chinese characters in an English answer, or syntax errors in code. A rewrite of the token sampling code, deployed on 25 or 26 August, wakes a latent bug in the XLA compiler for TPUs.
+    sources: [1]
+  - t: "29 Aug"
+    title: A load balancing change multiplies the first bug
+    text: |
+      A routine change sends many more short-context requests to the 1M context servers. Reports spike. Some users are badly affected while others see nothing, so the accounts contradict each other. The spike is not connected to the change straight away.
+    sources: [1]
+    decide:
+      ask: Reports jump today, describe different symptoms and come from several products. Where do you look first?
+      options:
+        - text: Find the one bug that explains every report
+          why: A natural aim, and there were three. Mixed symptoms at mixed rates do not point to a single cause.
+        - text: Line up the onset against every recent change, routine ones included, and split reports by platform, model and pool
+          right: true
+          why: The postmortem says there was no clear way to connect the rising reports to recent changes, and that the 29 August spike was not tied to a load balancing change at once.
+        - text: Roll back the newest model version
+          why: Reasoning, not from the report. These faults were in routing, configuration and compiled sampling code, so changing the model would have left them in place.
+  - t: "2 Sep"
+    title: The corruption is rolled back
+    text: |
+      Anthropic identifies the misconfiguration and reverts it. Opus 4 and 4.1 had been affected from 25 to 28 August, Sonnet 4 until today. Detection tests for unexpected character output are added to the deployment process.
+    sources: [1]
+  - t: "4 Sep"
+    title: Routing fix deployed, first sampling rollback
+    text: |
+      The corrected routing logic is deployed and rolls out to the first-party API and Vertex AI by 16 September, and to Bedrock by 18 September. The sampling change is rolled back for Haiku 3.5, where the compiler bug was first seen.
+    sources: [1]
+  - t: "12 Sep"
+    title: The sampling change comes out of Opus 3
+    text: |
+      User reports about Opus 3 match the compiler bug, so it is rolled back there too. It could not be reproduced on Sonnet 4, and was rolled back anyway as a precaution.
+    sources: [1]
+    decide:
+      ask: The bug changes with batch size, surrounding operations and whether debugging tools are on. Approximate top-k is there for speed. What do you ship?
+      options:
+        - text: Patch around the failing case and keep the faster approximation
+          why: An earlier workaround, from December 2024, had been hiding this very bug. Removing it in the rewrite is what exposed it.
+        - text: Use exact top-k with higher precision and accept the cost
+          right: true
+          why: Anthropic did this. It found the exact operation no longer carried the heavy penalty it once had, and judged the small loss of efficiency acceptable.
+        - text: Move these models off TPUs
+          why: Reasoning, not from the report. It gives up a large share of capacity to avoid one operation that can be replaced.
+  - t: after
+    title: What the company changed
+    text: |
+      The postmortem names why detection was slow. Evaluations were noisy and missed the fault, partly because the model often recovers from single mistakes. Privacy controls limit engineers' access to user conversations, which protects users and makes bugs harder to reproduce. Each bug looked different on each platform.
+    sources: [1]
+trigger: "Three changes: a routing error on 5 August, a TPU server misconfiguration and a sampling rewrite around 25 August, with a load balancing change on 29 August that spread the first."
+causes:
+  - Misrouted requests succeeded, so ordinary service health showed nothing.
+  - A latent XLA compiler bug in approximate top-k had been masked by an older workaround.
+  - Evaluations were too noisy and insensitive to separate a broken implementation from a working one.
+  - Different symptoms per platform, sticky routing and limited access to conversations made reports hard to read.
+changed: Anthropic fixed the routing logic, rolled back the two changes, moved to exact top-k with enhanced precision, added tests for unexpected characters, and committed to more sensitive evaluations, continuous quality evaluation on production and better tooling to debug user feedback while keeping privacy.
+lesson: |
+  For a model service, a successful response is not a correct one. Quality needs its own signal in production, fine enough to see one pool, one platform or one model go wrong.
+
+  Every serving path is a separate implementation of the same promise. Test each, and keep a list of what changed where, including routing.
+atYourSize:
+  small: Keep a fixed set of prompts with checkable answers and run it after any change to model, provider, parameters or serving stack. Give users an easy way to report a bad answer.
+  medium: Run those checks on a schedule against production, per model and region. Log which backend served each request so a complaint can be traced.
+  large: Treat routing, sampling and compiler or runtime upgrades as quality-affecting releases, canaried on output quality per hardware platform, and roll back on a quality signal as you would on errors.
+unsure: The postmortem does not say what the routing or configuration errors were in detail. It dates the sampling deployment 25 August in one place and 26 August in another, and could not reproduce the compiler bug on Sonnet 4.
+sources:
+  - title: "Anthropic: A postmortem of three recent issues"
+    url: https://www.anthropic.com/research/a-postmortem-of-three-recent-issues
+    note: Anthropic's own postmortem, 17 September 2025

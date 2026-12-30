@@ -30,8 +30,8 @@ sources:
   - title: "OpenAI: Scaling PostgreSQL to power 800 million ChatGPT users"
     url: https://openai.com/index/scaling-postgresql/
     note: One primary with nearly 50 read replicas, and where writes went
-  - title: "AWS: Amazon EC2 M8g instances"
-    url: https://aws.amazon.com/ec2/instance-types/m8g/
+  - title: "AWS: Amazon EC2 M8i instances"
+    url: https://aws.amazon.com/ec2/instance-types/m8i/
     note: Sizes of a general purpose machine you can rent
   - title: "Redis documentation: Redis benchmark"
     url: https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/benchmarks/
@@ -40,7 +40,7 @@ sources:
     url: https://www.sqlite.org/whentouse.html
     note: What a file database can serve, and its limits
 ---
-Many designs start distributed because nobody checked what one machine does. Machines have grown. A general purpose instance on AWS now goes up to 192 vCPUs and 768 GB of memory, and you can reach it by changing a setting and restarting.
+Many designs start distributed because nobody checked what one machine does. Machines have grown. A general purpose instance on AWS now goes up to 384 vCPUs and 1,536 GB of memory, and you can reach it by changing a setting and restarting.
 
 You will not need that. The point is where the ceiling is, compared with where you are.
 

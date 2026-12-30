@@ -27,7 +27,7 @@ sources:
     url: https://www.jeremiahlee.com/posts/failed-squad-goals/
     note: A former employee's account, with quotes from coaches and a co-author of the paper
 ---
-In October 2012 Henrik Kniberg and Anders Ivarsson described how Spotify organised about 30 teams: squads, tribes, chapters and guilds. The pictures were clear and the names were fun. Companies far from music streaming redrew their charts to match.
+In October 2012 Henrik Kniberg and Anders Ivarsson described how Spotify organised more than 30 teams: squads, tribes, chapters and guilds. The pictures were clear and the names were fun. Companies far from music streaming redrew their charts to match.
 
 The paper had warned them. It called itself a snapshot of a journey in progress, said Spotify had not invented a model, and said things would have changed by the time you read it.
 
