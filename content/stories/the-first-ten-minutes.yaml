@@ -1,0 +1,85 @@
+title: The first ten minutes of an incident
+summary: Watch a confused start become a run incident, with one person deciding and one change at a time.
+part: observability
+minutes: 7
+level: operate
+metrics: [{ id: t, label: Minutes since page }, { id: fail, label: Orders failing }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 6], n: Customers }
+    app: { k: server, at: [6, 6], n: Order service, s: hot, sub: errors rising }
+    db: { k: db, at: [11, 6], n: Database }
+    asha: { k: person, at: [3, 13], n: Asha, sub: on call }
+  links: [[users, app, bad], [app, db]]
+steps:
+  - short: Page
+    title: A page, and a first look
+    text: |
+      Asha is paged at 19:42. One order in five is failing at Tiffin, at the start of the dinner rush.
+
+      Before touching anything she checks impact: which customers, since when, and whether it is getting worse.
+    metrics: { t: "0", fail: 20% }
+  - short: Declare
+    title: Declare it
+    ask:
+      q: Asha is fairly sure she can fix this alone. Customers cannot order at dinner time. Should she declare an incident?
+      options: ["Yes, now", "Not until she knows the cause", "Only if it lasts an hour"]
+      answer: 0
+      why: Declaring is cheap to cancel and costly to delay. It brings help and a record before anyone needs them.
+    text: |
+      She declares a high severity, opens a channel and writes one line: what is broken, for whom, since when.
+
+      Two colleagues join within three minutes.
+    set: { ravi: { k: person, at: [7, 13], n: Ravi, sub: joined }, meena: { k: person, at: [11, 13], n: Meena, sub: joined }, chat: { k: box, at: [6, 1.5], n: Incident channel } }
+    metrics: { t: "3" }
+  - short: Roles
+    title: Three people, three jobs
+    text: |
+      Asha stays commander and stops debugging. Ravi takes operations and is the only one who changes production. Meena takes communication.
+
+      Asha says it in the channel, so that nobody has to guess.
+    set: { asha: { sub: commander }, ravi: { sub: operations }, meena: { sub: communications } }
+    links: [[users, app, bad], [app, db], [ravi, app, dash]]
+    metrics: { t: "4" }
+  - short: Update
+    title: Say something early
+    text: |
+      Meena posts to the status page. "Some orders are failing. We are investigating. Next update at 20:00."
+
+      There is no guess about the cause. There is a time, and she will keep it.
+    set: { page: { k: monitor, at: [1, 1.5], n: Status page, sub: next update 20 00 } }
+    links: [[users, app, bad], [app, db], [meena, page, dash]]
+    metrics: { t: "5" }
+  - short: Suspects
+    title: What changed?
+    text: |
+      Ravi reports a release at 19:30 and a database that looks healthy. Someone suggests also adding servers and restarting the database.
+
+      Asha asks for one thing. "Ravi, roll back the 19:30 release. Tell us when it is done and what the error rate does. Five minutes. Any strong objections?"
+    set: { app: { sub: release at 19 30, tag: suspect } }
+    links: [[users, app, bad], [app, db], [ravi, app]]
+    metrics: { t: "6" }
+  - short: One change
+    title: One change, then look
+    ask:
+      q: While the rollback runs, Meena proposes restarting the database "just in case". What does the commander say?
+      options: ["Go ahead, two fixes are better than one", "Hold it until we see what the rollback does", "Let each person decide"]
+      answer: 1
+      why: A second change hides which one worked, and a restart adds a risk of its own.
+    text: |
+      The restart waits. The rollback finishes at 19:51 and everyone watches the same graph.
+    set: { app: { s: ok, sub: previous release, tag: rolled back } }
+    links: [[users, app], [app, db]]
+    metrics: { t: "9", fail: 2% and falling }
+  - short: Verify
+    title: Verify, then stand down
+    text: |
+      At 19:52 errors are back to normal. Asha confirms with a real test order, not only the graph.
+
+      Meena posts the recovery. The cause is not yet known, and that is fine. It has an owner and a review date.
+    set: { page: { sub: recovered } }
+    links: [[users, app], [app, db], [meena, page, dash]]
+    metrics: { t: "10", fail: Normal }
+takeaway: Declare early, give each person one job, change one thing, and tell people when they will hear from you next.
+note: Ten minutes is a tidy case. Many incidents have no obvious release to roll back, and the loop of assess, act and verify runs many times.
+lessons: [observability/running-an-incident, observability/reviews-that-change-something]
