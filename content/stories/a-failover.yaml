@@ -1,0 +1,98 @@
+title: A primary dies, then comes back
+summary: A lease expires, one replica is promoted, and the old primary returns with writes nobody else has.
+part: databases
+minutes: 8
+level: expert
+metrics: [{ id: writes, label: Orders accepted }, { id: lead, label: Who holds the lease }]
+scene:
+  nodes:
+    app: { k: server, at: [1, 8], n: App }
+    proxy: { k: lb, at: [4, 8], n: Proxy, sub: follows the leader }
+    a: { k: db, at: [8, 2], n: Node A, sub: primary, s: ok }
+    b: { k: db, at: [8, 14], n: Node B, sub: replica }
+    dcs: { k: control, at: [13, 8], n: etcd, sub: three members }
+  links: [[app, proxy], [proxy, a], [a, b], [a, dcs, dash], [b, dcs, dash]]
+steps:
+  - short: Healthy
+    title: The lease is renewed
+    text: |
+      Node A holds the leader key in etcd. The key lasts 30 seconds, and A's Patroni agent renews it every 10. Node B streams from A asynchronously and watches the key.
+
+      A has also armed a watchdog: a timer that resets the machine unless the agent keeps feeding it.
+    metrics: { writes: "Yes", lead: A }
+  - short: Freeze
+    title: Node A freezes
+    text: |
+      The machine under A stalls. It has not crashed, and PostgreSQL has not stopped. It is just not running, and nothing can tell from outside how long that will last.
+
+      A few orders committed on A have not reached B.
+    set: { a: { s: slow, sub: frozen } }
+    links: [[app, proxy], [proxy, a, bad], [a, b, cut], [a, dcs, cut], [b, dcs, dash]]
+    metrics: { writes: "Stalled" }
+  - short: Waiting
+    title: B waits for the lease to run out
+    ask:
+      q: B has not heard from A for ten seconds. Why does it not promote itself now?
+      options: ["It has less data", "A still holds the lease, and A may be fine", "PostgreSQL forbids it for a minute", "The proxy has not agreed"]
+      answer: 1
+      why: Silence is not death. The lease is A's right to be primary until it expires, and etcd's majority decides when that is.
+    text: |
+      B does nothing but watch. A shorter lease would end the wait sooner and would also fail over on every brief stall.
+    set: { dcs: { sub: lease counting down } }
+  - short: Fence
+    title: The watchdog fires first
+    text: |
+      By default the watchdog is set to expire 5 seconds before the lease. A's agent has not fed it, so A's machine is reset.
+
+      This is fencing. A cannot accept a write later with a lease it no longer has, because A is not running.
+    set: { a: { s: down, sub: reset by watchdog }, wd: { k: switch, at: [13, 2], n: Watchdog, sub: fired } }
+    links: [[app, proxy], [proxy, a, bad], [wd, a, bad], [b, dcs, dash]]
+  - short: Promote
+    title: B takes the lease and is promoted
+    text: |
+      The key expires. B checks that it is not too far behind (maximum_lag_on_failover), takes the key, and promotes its database. It now writes on a new timeline, a new branch of history.
+
+      The unreplicated orders are not on this branch.
+    set: { b: { s: ok, sub: new primary }, dcs: { sub: leader is B } }
+    links: [[app, proxy], [proxy, b], [b, dcs]]
+    metrics: { writes: "Yes", lead: B }
+  - short: Reconnect
+    title: Clients follow
+    text: |
+      The proxy asks each Patroni which node is leader and sends connections to B. Old connections break, and the app must retry them, with idempotency keys so that a retried order is not a second one.
+
+      There is now no replica. One more failure would be an outage.
+    set: { wd: null }
+  - short: Return
+    title: A wakes up
+    ask:
+      q: A boots again. Its data holds a few orders that B never received. Can it simply start replicating from B?
+      options: ["Yes, it catches up", "No, their histories have split", "Yes, after a restart of B"]
+      answer: 1
+      why: A has log records that are not part of B's history. It must be wound back to the point where they parted, or rebuilt.
+    text: |
+      A's agent sees that B holds the lease, so A does not become primary. But A's log runs past the point where B branched off.
+    set: { a: { s: hot, sub: diverged } }
+    links: [[app, proxy], [proxy, b], [a, dcs, dash], [b, dcs]]
+  - short: Rewind
+    title: Rewind and rejoin
+    text: |
+      If the extra orders matter, copy them out first. Then pg_rewind winds A back to the fork, discarding what came after, and A follows B as a replica. Without rewind, A is rebuilt from a backup.
+
+      Only now is the cluster as strong as it was before.
+    set: { a: { s: ok, sub: replica of B } }
+    links: [[app, proxy], [proxy, b], [b, a], [a, dcs, dash], [b, dcs, dash]]
+takeaway: A safe failover needs a judge, a lease, a fence and a plan for the old primary. Skip the fence and you can have two primaries.
+note: Two database nodes, asynchronous replication and Patroni's default timing. Real clusters add a third node, and pg_rewind has its own requirements.
+lessons: [databases/failover-and-split-brain, databases/choosing-your-data-loss]
+sources:
+  - title: "Patroni documentation: Watchdog support"
+    url: https://patroni.readthedocs.io/en/latest/watchdog.html
+    note: Watchdog timing relative to the lease
+  - title: "Patroni documentation: Dynamic configuration"
+    url: https://patroni.readthedocs.io/en/latest/dynamic_configuration.html
+    note: ttl, loop_wait and maximum_lag_on_failover
+  - title: "PostgreSQL documentation: pg_rewind"
+    url: https://www.postgresql.org/docs/current/app-pgrewind.html
+    note: Bringing an old primary back after divergence
+verified: 2026-12-31
