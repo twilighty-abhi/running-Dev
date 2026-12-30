@@ -1,0 +1,92 @@
+title: One write, all the way down
+summary: Follow a single INSERT to the log, the disk, a standby and back, and see where each promise becomes true.
+part: databases
+minutes: 7
+level: operate
+metrics: [{ id: copies, label: Durable copies of the order }, { id: told, label: Customer has been told yes }]
+scene:
+  nodes:
+    client: { k: phone, at: [1, 8], n: Customer }
+    app: { k: server, at: [4, 8], n: App }
+    pg: { k: db, at: [7, 8], n: Primary, sub: PostgreSQL }
+    sby: { k: db, at: [13, 8], n: Standby, sub: another zone }
+  links: [[client, app], [app, pg, idle], [pg, sby, idle]]
+steps:
+  - short: The order
+    title: A customer taps order
+    text: |
+      The app sends one statement: INSERT a row into orders, then commit. The primary has one synchronous standby, and synchronous_commit is at its default of on.
+
+      Nothing is stored yet. If anything fails now, the honest answer to the customer is "try again".
+    metrics: { copies: "0", told: "No" }
+  - short: Memory
+    title: The page and the log record change in memory
+    text: |
+      PostgreSQL changes the table page in shared memory and writes a description of the change into the write-ahead log buffer.
+
+      A power cut here loses both. That is fine, because nobody has been promised anything.
+    links: [[client, app], [app, pg], [pg, sby, idle]]
+    set: { pg: { sub: change in memory } }
+  - short: Flush
+    title: Commit forces the log to disk
+    ask:
+      q: At commit, what does the primary force to disk before it can go on?
+      options: ["The table's data page", "The log records up to the commit", "The whole table", "Nothing until the next checkpoint"]
+      answer: 1
+      why: The log is sequential and small, and it is enough to redo the change. The table page can be written much later.
+    text: |
+      The log is flushed up to the commit record. This fsync is usually the slowest thing that happens on the primary for a small write. Commits that arrive together can share it.
+
+      The order now survives a crash of the primary. The table file on disk has not changed.
+    set: { wal: { k: disk, at: [7, 14], n: Log on disk, sub: commit flushed, s: ok } }
+    links: [[app, pg], [pg, wal], [pg, sby, idle]]
+    metrics: { copies: "1" }
+  - short: Send
+    title: The log travels to the standby
+    text: |
+      A sender process streams the same log records to the standby. They are bytes describing disk changes, not SQL.
+
+      The client is still waiting. Row locks taken by this transaction are still held, so a slow link here becomes lock waiting for others.
+    links: [[app, pg], [pg, wal, idle], [pg, sby]]
+    set: { sby: { sub: receiving log } }
+  - short: Second disk
+    title: The standby flushes and answers
+    text: |
+      The standby writes the records and forces them to its own disk, then reports how far it got.
+
+      With "on", this is what the primary was waiting for. With "remote_apply" it would also wait until the standby had replayed them, so that queries there could see the row.
+    set: { sby: { sub: log flushed, s: ok } }
+    links: [[app, pg], [pg, wal, idle], [sby, pg, back]]
+    metrics: { copies: "2" }
+  - short: Yes
+    title: The customer hears yes
+    ask:
+      q: The connection drops just before this answer arrives. What should the app assume?
+      options: ["The order failed", "The order may well exist", "The standby lost it"]
+      answer: 1
+      why: Both logs already hold the commit. A retry without an idempotency key would order lunch twice.
+    text: |
+      The primary releases its locks and returns success. The order is on two machines' disks in two zones.
+
+      It is still not in the table file on either of them.
+    links: [[pg, app, back], [app, client, back]]
+    metrics: { told: "Yes" }
+  - short: Replay
+    title: The standby applies the change
+    text: |
+      The standby replays the records against its own copy of the pages. Until it does, a read sent there does not find the order.
+
+      That gap is replication lag. It is usually tiny, and it is where "I saved it and it is gone" comes from.
+    set: { sby: { sub: row visible } }
+    links: [[client, app, idle], [app, pg, idle], [pg, sby]]
+  - short: Checkpoint
+    title: Much later, the table is written
+    text: |
+      A checkpoint writes changed pages from memory to the table files. After that, older log is no longer needed for crash recovery, though the archive and replication slots may still want it.
+
+      If the primary had crashed any time before this, it would have replayed the log from the previous checkpoint and arrived at the same place.
+    set: { files: { k: disk, at: [7, 2], n: Table files, sub: page written, s: ok } }
+    links: [[pg, files], [client, app, idle], [app, pg, idle]]
+takeaway: A commit is a promise about the log, not about the table. Say which disks hold the log when your app says yes.
+note: One small transaction with one synchronous standby. Real commits share flushes, and checkpoints are spread out over minutes.
+lessons: [databases/what-saved-means, databases/choosing-your-data-loss]
