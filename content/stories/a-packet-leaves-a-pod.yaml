@@ -1,0 +1,100 @@
+title: A packet leaves a pod
+summary: Follow one request from a pod to a Service whose backend is on another node, and see what each hop rewrites.
+part: linux
+minutes: 8
+level: expert
+verified: 2026-12-31
+metrics: [{ id: dst, label: Destination in the packet }, { id: size, label: Added by the tunnel }]
+scene:
+  nodes:
+    n1: { k: area, at: [3.5, 8], n: Node A, size: [7, 17] }
+    n2: { k: area, at: [11.5, 8], n: Node B, size: [5, 17] }
+    app: { k: pod, at: [1.5, 3], n: Web pod, sub: 10.244.1.8 }
+    api: { k: pod, at: [12, 3], n: API pod, sub: 10.244.2.17 }
+  links: []
+steps:
+  - short: Name
+    title: First, an address
+    text: |
+      The web pod wants `http://orders`. The resolver adds the cluster search suffix and asks DNS, which returns the Service's address, 10.96.20.5.
+
+      No interface anywhere owns that address. It exists only inside packet rules.
+    set: { app: { tag: "asks: orders?" } }
+    metrics: { dst: 10.96.20.5, size: "0" }
+  - short: Socket
+    title: The application connects
+    text: |
+      The kernel picks a source port, builds a SYN for 10.96.20.5 port 80 and looks up a route inside the pod's network namespace. The only way out is the default route through `eth0`.
+
+      `ss -tan` in the pod now shows `SYN-SENT`.
+    set: { app: { tag: SYN-SENT } }
+    metrics: { dst: 10.96.20.5, size: "0" }
+  - short: Veth
+    title: Through the virtual cable
+    text: |
+      `eth0` is one end of a veth pair. The packet comes out of the other end in the node's namespace, where the node's rules and routes apply.
+
+      `tcpdump` on that interface shows the packet still addressed to the Service.
+    set: { veth: { k: box, at: [3.5, 8], n: veth, sub: node side } }
+    links: [[app, veth]]
+    metrics: { dst: 10.96.20.5, size: "0" }
+  - short: Rewrite
+    title: The Service address disappears
+    ask:
+      q: Three API pods are ready. When is one chosen for this connection?
+      options: ["For every packet separately", "Once, when the connection starts", "When DNS answers"]
+      answer: 1
+      why: The rule picks a backend for a new connection and connection tracking applies the same choice to the rest of it. A long-lived connection therefore stays on one pod.
+    text: |
+      A netfilter rule written by kube-proxy matches 10.96.20.5 and picks a ready pod. It rewrites the destination to 10.244.2.17 port 8080. This is DNAT.
+
+      Connection tracking records both forms, so that replies can be changed back.
+    set: { nat: { k: gate, at: [3.5, 14], n: DNAT and conntrack, sub: pick a pod } }
+    links: [[app, veth], [veth, nat]]
+    metrics: { dst: 10.244.2.17, size: "0" }
+  - short: Wrap
+    title: Into a tunnel
+    text: |
+      10.244.2.17 lives on node B. With a VXLAN overlay, node A puts the whole frame inside a UDP packet addressed to node B.
+
+      The extra headers cost about 50 bytes on IPv4. That is why the pod's MTU must be smaller than the network's.
+    set: { tun: { k: box, at: [6, 8], n: VXLAN, sub: wrap in UDP } }
+    links: [[veth, nat], [nat, tun]]
+    metrics: { dst: 10.244.2.17 inside, size: about 50 bytes }
+  - short: Across
+    title: The physical network sees only nodes
+    text: |
+      Switches and routers carry a UDP packet from node A to node B. They know nothing about pods.
+
+      A capture on the node's network card shows node addresses outside and pod addresses inside. A firewall that blocks the tunnel's UDP port breaks pod traffic while pings between nodes still work.
+    set: { peer: { k: box, at: [10, 8], n: VXLAN, sub: unwrap } }
+    links: [[nat, tun], [tun, peer]]
+    metrics: { dst: Node B outside, size: about 50 bytes }
+  - short: Deliver
+    title: Up to the listening socket
+    text: |
+      Node B removes the outer headers, routes the inner packet to the API pod's veth, and the SYN reaches the listener on port 8080.
+
+      If the listener's accept queue is full, the SYN is dropped here and the client retries after about a second.
+    set: { api: { s: ok, tag: SYN received } }
+    links: [[tun, peer], [peer, api]]
+    metrics: { dst: 10.244.2.17, size: "0" }
+  - short: Reply
+    title: The way back undoes the rewrite
+    text: |
+      The API pod answers the web pod's address. The reply is wrapped, sent to node A and unwrapped. There, connection tracking changes its source from 10.244.2.17 back to 10.96.20.5.
+
+      The application only ever saw the Service address. If the tracking table had been full, the first packet would have been dropped with no rule to show for it.
+    set: { app: { s: ok, tag: ESTABLISHED } }
+    links: [[api, peer, back], [peer, tun, back], [tun, nat, back], [nat, veth, back], [veth, app, back]]
+    metrics: { dst: Web pod, size: about 50 bytes }
+takeaway: The Service address is rewritten on the sending node, the tunnel hides pods from the network, and connection tracking is what brings the reply home.
+note: This shows kube-proxy in iptables mode with a VXLAN overlay. Native routing has no tunnel, eBPF data planes translate elsewhere, and the addresses are examples.
+lessons: [linux/follow-a-packet, linux/dns-in-containers, linux/limits-you-forget]
+sources:
+  - title: "Kubernetes: Virtual IPs and service proxies"
+    url: https://kubernetes.io/docs/reference/networking/virtual-ips/
+  - title: "RFC 7348: VXLAN"
+    url: https://www.rfc-editor.org/rfc/rfc7348
+  - title: "veth(4)"
+    url: https://man7.org/linux/man-pages/man4/veth.4.html
