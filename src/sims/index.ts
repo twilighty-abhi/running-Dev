@@ -1,9 +1,12 @@
 import { badConfig } from './bad-config.ts'
+import { coldCache } from './cold-cache.ts'
+import { gpuQueue } from './gpu-queue.ts'
+import { poolExhausted } from './pool-exhausted.ts'
 import { retryStorm } from './retry-storm.ts'
 import type { Sim } from './types.ts'
 import { walDisk } from './wal-disk.ts'
 
-export const sims: Sim[] = [retryStorm, badConfig, walDisk]
+export const sims: Sim[] = [retryStorm, badConfig, walDisk, poolExhausted, coldCache, gpuQueue]
 export const simById = (id: string) => sims.find(s => s.id === id)
 /** The same incident for everyone on a given local date. */
 export function today(d = new Date()) {
