@@ -1,7 +1,6 @@
 # DevOps in Depth: build plan
 
-Status: draft for the owner's approval, 2026-12-31. Nothing is built yet. Part 17 was added after the first draft;
-its research (track 21) is still running, so its scope here is provisional. Research is in `research/`; start with
+Status: draft for the owner's approval, 2026-12-31. Nothing is built yet. Research is in `research/`; start with
 `research/SYNTHESIS.md`.
 
 ## Goal
@@ -181,6 +180,7 @@ Proves the whole model on the two parts that carry the course's main idea.
   (cost and FinOps).
 - Simulators: "find the leak" bill lab, commitment planning, "rack it up", cells and shuffle sharding, and
   "choose the recovery strategy" (monthly cost against recovery time and data loss).
+- Part 17 is sized from a side project to a bank, and includes the Indian rules (RBI, SEBI, CERT-In).
 - Blueprint: cloud against own hardware for the same workload.
 
 ### Phase 5: trust, platforms and people
