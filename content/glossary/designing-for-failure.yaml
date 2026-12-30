@@ -1,0 +1,46 @@
+- term: Failure domain
+  def: A set of things that fail together, such as a machine, a zone, a region or everything that reads one config file.
+- term: Blast radius
+  def: Who and what is affected when a particular thing breaks or a particular mistake is made.
+- term: Hard dependency
+  def: Something your service cannot work without. Its failures become your failures, and availabilities multiply.
+- term: Timeout
+  def: The longest a caller will wait for an answer. Passing it does not tell you whether the work was done.
+- term: Deadline propagation
+  def: Passing the time left for a whole request down to each call, so that nobody works on an answer that is no longer wanted.
+- term: Jitter
+  def: Randomness added to a wait, so that many clients do not act at the same instant.
+- term: Retry budget
+  def: A limit on retries across all requests, such as no more than one retry for every ten requests.
+- term: Idempotency
+  def: The property that doing an operation twice has the same effect as doing it once.
+- term: Load shedding
+  def: Refusing some work early and cheaply so that the rest is still finished in time.
+- term: Backpressure
+  def: A full consumer telling its producer to slow down, instead of accepting work it cannot finish.
+- term: Metastable failure
+  def: A state where a system stays broken after the cause has gone, because the failure creates the load that keeps it broken.
+- term: Graceful degradation
+  def: Doing less, such as hiding a panel or serving an older value, so that the main job still works.
+- term: Fallback
+  def: A different way of getting the same result, used when the usual way fails. It often runs for the first time during an outage.
+- term: Fail open
+  def: Carrying on when a check cannot be trusted, such as a load balancer using all servers once all look unhealthy.
+- term: Power of two choices
+  def: Picking two servers at random and sending the request to the less busy one.
+- term: Negative caching
+  def: A resolver remembering for a while that a name did not exist.
+- term: Static stability
+  def: Keeping on working through a failure with the capacity and data already in place, with nothing new needing to be created or changed.
+- term: Control plane
+  def: The part of a system that creates and changes things. It usually has more moving parts than the part that serves requests.
+- term: Cell
+  def: A complete, independent copy of a service that serves a fixed share of customers, so that a fault in it reaches only them.
+- term: Shuffle sharding
+  def: Giving each customer a small, different selection of shared workers, so that one bad customer rarely takes all of another's.
+- term: Tail latency
+  def: The time taken by the slowest requests, such as the slowest one in a hundred.
+- term: Hedged request
+  def: A second copy of a slow request sent to another server, using whichever answer arrives first.
+- term: Active-active
+  def: Two or more sites all serving traffic at once, as opposed to one serving while another waits.
