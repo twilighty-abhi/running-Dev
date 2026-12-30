@@ -1,0 +1,116 @@
+title: A new Consul feature stalled writes, and everything depended on Consul
+org: Roblox
+date: 28 October 2021
+summary: Contention in a streaming feature and a slow path in Consul's log store took down one shared cluster for 73 hours, along with much of the monitoring needed to understand it.
+part: designing-for-failure
+minutes: 11
+level: design
+verified: 2026-12-31
+impact:
+  - { n: 73 h, what: of outage as Roblox counts it }
+  - { n: 50M, what: regular daily players of the platform }
+  - { n: "18000+", what: servers in Roblox's own data centres, with 170000 containers }
+steps:
+  - t: before
+    title: One cluster for discovery, secrets and scheduling
+    text: |
+      Roblox runs its own data centres. Consul provides service discovery, health checks, locks and a key-value store. Nomad, which schedules containers, and Vault, which holds secrets, rely on it too, as does part of the monitoring. One Consul cluster serves many workloads.
+
+      All times are Pacific, which the report labels PST.
+    sources: [1]
+  - t: "27 Oct 14:00"
+    title: Streaming reaches traffic routing
+    text: |
+      After an upgrade to Consul 1.10, Roblox has been enabling a new streaming feature service by service for months, to cut CPU and network use. Today it goes to the traffic routing service, whose node count is also raised by 50% ahead of year-end traffic. It runs well for a day.
+    sources: [1]
+  - t: "13:37"
+    title: 28 October. Vault slows and one Consul server runs hot
+    text: |
+      Players are not yet affected. Median write latency in Consul's key-value store, normally under 300 ms, is 2 seconds. The team suspects degraded hardware and replaces a node. It does not help. At 16:35 players online fall to half of normal, and the system goes on to fail completely.
+    sources: [1]
+  - t: "19:00"
+    title: Bigger machines
+    text: |
+      The next theory is load, so the team moves most of the cluster to servers with 128 cores, twice as many, and faster disks. Median writes stay around 2 seconds. The report later says the change potentially hurt stability.
+    sources: [1]
+  - t: "02:00"
+    title: 29 October. Reset the cluster from a snapshot
+    text: |
+      The team shuts Consul down and restores a snapshot from the start of the outage, accepting that some system configuration may be lost. They block access with iptables so the cluster can start without load. It looks healthy. When the block is lifted and internal services return, it degrades again by 04:00.
+    sources: [1]
+    decide:
+      ask: Fourteen hours in, new hardware and a clean state have both failed. No users are connected, yet Consul is slow. What next?
+      options:
+        - text: Reset from the snapshot again and admit services more slowly
+          why: It is reasonable to suspect a reconnection herd, and the next attempt did cut load hard. It still failed, because load was not the whole cause.
+        - text: Cut non-essential use of Consul and reintroduce it in stages
+          why: The team did this, taking several hours. The cluster failed again at 02:00 on the 30th with much less load, which ruled out volume as the only factor. A good experiment, though not a fix.
+        - text: Stop looking at the callers and start looking inside Consul, at what its writes are blocked on
+          right: true
+          why: This is where the answer was. Debug logs and operating system data showed writes blocked for long periods, and perf output later put the time in kernel spin locks on the streaming code path. The team got here only after trying the above.
+  - t: "16:00"
+    title: A leaner second attempt
+    text: |
+      Services with hundreds of instances are scaled to single digits and health checks slowed from every 60 seconds to every 10 minutes. The restart looks good at first. By 02:00 on the 30th Consul is unhealthy again.
+    sources: [1]
+  - t: "15:51"
+    title: 30 October. Streaming is off, and writes recover
+    text: |
+      Perf reports and flame graphs point at streaming. Under very high read and write load together, many users of a single Go channel block one another, and writes stall. The two-socket, 128-core machines made it worse. Once the change to disable streaming has propagated, median write latency is back to 300 ms.
+    sources: [1]
+    decide:
+      ask: The cluster is mostly healthy, but some servers, whenever they are elected leader, are slow again. You do not know why. What do you do?
+      options:
+        - text: Stop all recovery until the cause of the slow leaders is found
+          why: The outage is past 40 hours. The cluster is healthy as long as certain servers do not lead, so there is a safe state to work from.
+        - text: Keep the slow servers from staying leader, carry on, and explain it later
+          right: true
+          why: The team did exactly this. The cause turned out to be BoltDB, the Raft log store, whose freelist made small log appends rewrite megabytes. HashiCorp pinned it down in the days afterwards.
+        - text: Restore the snapshot once more to clear the slowness
+          why: Reasoning, not from the report. A reset had already failed once, and it costs configuration written since the snapshot, plus another cold start.
+  - t: "20:00"
+    title: Rebuild the caches
+    text: |
+      The databases are fine. The cache tier, which handles about a billion requests a second across its layers, is not, so it is redeployed. That is slow. Scheduling data in Consul is wrong, probably from the reset. One sick node looks empty to the scheduler and keeps receiving jobs. The deploy tool was built to adjust a running fleet, not to start one.
+    sources: [1]
+  - t: "05:00"
+    title: 31 October. Consul and caches are healthy
+    text: |
+      Sixty-one hours in, the rest of the services can be started at their proper capacity. By 10:00 the company is ready to let players in.
+    sources: [1]
+    decide:
+      ask: Caches are cold and confidence is limited. How do you let players back?
+      options:
+        - text: Open the doors to everyone. The system tested healthy
+          why: Healthy at no load says little about a flood onto cold caches, and another collapse would restart a recovery measured in hours.
+        - text: Admit a random share of players, check, then raise it
+          right: true
+          why: Roblox steered with DNS in steps of roughly 10%, checking database load, cache performance and stability at each, and sent the rest to a maintenance page.
+        - text: Bring back one region of the world at a time
+          why: Reasoning, not from the report. It also limits load, though each step is uneven in size and leaves whole countries locked out for hours.
+  - t: "16:45"
+    title: Everyone is back
+    text: |
+      All players have access, 73 hours after the start. No user data was lost.
+    sources: [1]
+trigger: Streaming was enabled on a traffic routing service, along with 50% more nodes, the day before the outage.
+causes:
+  - Under heavy reads and writes together, streaming caused severe contention inside Consul.
+  - A pathological performance issue in BoltDB's freelist made some leaders very slow.
+  - One Consul cluster served many workloads, and Nomad and Vault depended on it.
+  - Monitoring that could have shown the cause depended on Consul.
+  - Two largely unrelated faults showed at once, and bringing caches up from nothing had not been designed for.
+changed: Roblox removed the circular dependency in telemetry, added alerts for Consul and BoltDB behaviour, built a second data centre with work towards several zones, split some services onto dedicated Consul clusters, deleted obsolete data, moved toward bbolt, and redesigned cache deployment to start from nothing.
+lesson: |
+  Your monitoring must not depend on what it monitors. When it does, the longest part of the outage is finding out what is wrong.
+
+  A shared coordination service is one failure domain for everything that calls it. And a feature that behaves for months can fail once load shape and hardware change together.
+atYourSize:
+  small: Keep logs and metrics for the platform somewhere that does not run through your own discovery or secrets service. Know how to start your system from nothing.
+  medium: Note the date of every change to coordination services where responders will see it. Test restoring and cold starting them, not only failing over one node.
+  large: Split coordination clusters by blast radius. Load test new internal features with your own read and write mix and hardware, and build a tool to admit traffic by percentage before you need it.
+unsure: The report does not say why streaming worked for a day under the new load before the failure began. It labels its times PST, although Pacific daylight time was in force on these dates, and its 73 hours are not exactly the gap between the clock times it gives.
+sources:
+  - title: "Roblox: Roblox Return to Service 10/28 to 10/31 2021"
+    url: https://about.roblox.com/newsroom/2022/01/roblox-return-to-service-10-28-10-31-2021
+    note: Roblox's account, written with HashiCorp
