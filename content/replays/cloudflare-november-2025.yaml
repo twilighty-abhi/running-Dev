@@ -1,0 +1,123 @@
+title: A permissions change doubled a config file and stopped the proxy
+org: Cloudflare
+date: 18 November 2025
+summary: A generated file grew past a fixed limit, the proxy panicked at the limit, and the errors came and went in a way that looked like an attack.
+part: safe-delivery
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 3 h 10 min, what: from 11:20 until core traffic was largely flowing at 14:30 }
+  - { n: 5 h 46 min, what: from 11:20 until all systems were normal at 17:06 }
+  - { n: "200", what: feature limit in the proxy that the new file exceeded }
+steps:
+  - t: "11:05"
+    title: A database access change goes out
+    text: |
+      Cloudflare starts a gradual change to permissions on a ClickHouse cluster, to make access to some underlying tables explicit. It is part of work to make distributed queries safer. All times here are UTC.
+
+      Nothing looks wrong.
+    sources: [1]
+  - t: "11:28"
+    title: Errors appear, disappear and appear again
+    text: |
+      HTTP 5xx errors reach customer traffic. The network recovers for a while, then fails again. Cloudflare's status page, hosted entirely off its own infrastructure, goes down too. In the incident chat, people raise the recent run of very large Aisuru DDoS attacks.
+
+      The report gives 11:20 as the start in its summary and 11:28 in its timeline.
+    sources: [1]
+    decide:
+      ask: Errors swing up and down, and your off-network status page is also failing. How do you read this?
+      options:
+        - text: An attack. Turn up mitigations and work on the traffic
+          why: The clues are real, and the team suspected this at first. But the status page failure was a coincidence, and treating it as one story with the errors sends you away from your own changes.
+        - text: Something internal. List what changed or is republished on a schedule, including data and permissions
+          right: true
+          why: A fault that heals by itself often follows something that runs on a timer. Here a file was rebuilt every five minutes. This is reasoning after the fact, and the report shows how hard it was to see then.
+        - text: A bad software release. Roll back the latest proxy deploy
+          why: A good first question, but no proxy release caused this. Old and new proxy versions were both affected by the same input.
+  - t: "11:35"
+    title: The incident call opens, and the trail leads to Workers KV
+    text: |
+      An automated test had detected the problem at 11:31, and manual investigation began at 11:32. The first visible symptom seems to be Workers KV, Cloudflare's key-value store, answering badly and dragging other services with it. From 11:32 to 13:05 the team tries traffic changes and account limits to bring KV back.
+    sources: [1]
+    decide:
+      ask: KV depends on the core proxy, and login and other services depend on KV. The cause is still unknown. What do you do?
+      options:
+        - text: Keep tuning limits and traffic until KV recovers
+          why: If KV is the victim and not the source, tuning it changes little, and everything behind it stays broken while you try.
+        - text: Bypass the core proxy for KV and Access, even before you know the cause
+          right: true
+          why: It takes dependent services off the broken path and narrows the search. Cloudflare did this.
+        - text: Change nothing until the root cause is confirmed
+          why: It avoids making things worse, but here a tested internal bypass existed. Waiting keeps customers down for the sake of a tidy diagnosis.
+  - t: "13:05"
+    title: The bypass reduces the damage
+    text: |
+      Workers KV and Cloudflare Access now fall back to a prior version of the core proxy. The fault is present there too, with a smaller effect. Error rates downstream drop.
+    sources: [1]
+  - t: "13:37"
+    title: The team is now confident about a bot management file
+    text: |
+      Work turns to restoring a last known good copy of a "feature file". The Bot Management model reads it: a list of traits it uses to score each request. It is rebuilt every five minutes and pushed to every machine, because bot behaviour changes quickly.
+
+      The query that builds it asked ClickHouse for the columns of a table without naming the database. After the permissions change it also got the columns from the underlying tables, and the file more than doubled in rows.
+    sources: [1]
+  - t: "13:37"
+    title: Why it came and went, and why it broke so hard
+    text: |
+      The permissions change was rolling through the cluster node by node. A query that ran on an updated node produced a bad file, and one that ran elsewhere produced a good one. Once every node was updated, the failure stayed.
+
+      The proxy preallocated memory for at most 200 features, against about 60 in use. The oversized file passed that limit, and the code in the newer proxy, FL2, treated it as an error that could not happen and panicked. The older proxy, FL, returned no errors but gave every request a bot score of zero.
+    sources: [1]
+    decide:
+      ask: You have found the bad file. A new one is generated every five minutes. What do you do, in order?
+      options:
+        - text: Push a good file to the network
+          why: The next run of the query can overwrite it within minutes. You have to stop the producer first.
+        - text: Stop generating and publishing the file, then insert a known good one and restart the proxy
+          right: true
+          why: First cut off the source, then repair what it left, then clear the processes stuck in a bad state. This is what Cloudflare did.
+        - text: Raise the limit above 200 and release a new proxy build
+          why: The file is wrong, not merely big. You would ship an untested binary everywhere during an outage to accept duplicated data.
+  - t: "14:24"
+    title: Generation is stopped and the old file tests well
+    text: |
+      Automatic deployment of new feature files is stopped. A test with the previous version of the file recovers successfully, and the team turns to spreading that fix globally.
+    sources: [1]
+  - t: "14:30"
+    title: A good file is deployed and core traffic returns
+    text: |
+      A correct file is inserted into the distribution queue and the core proxy is forced to restart. Most services begin working again.
+    sources: [1]
+  - t: "14:40"
+    title: The returning traffic hurts the dashboard
+    text: |
+      A backlog of login attempts, plus retries, overwhelms the Cloudflare dashboard until about 15:30. Adding concurrency to the control plane restores it. Remaining services in a bad state are restarted over the following hours.
+    sources: [1]
+  - t: "17:06"
+    title: All systems normal
+    text: |
+      5xx volume is back to normal. The post says there was no attack or malicious activity of any kind.
+    sources: [1]
+trigger: |
+  A change to ClickHouse permissions made a metadata query return extra rows, so a generated Bot Management feature file doubled in size.
+causes:
+  - The query assumed that only one database would be visible and did not filter by database name.
+  - The file was generated internally and pushed to the whole network every few minutes, without being checked as untrusted input would be.
+  - Exceeding the preallocated feature limit caused an unhandled error and a panic, so one module failing took request handling with it.
+  - Gradual rollout in the database made a deterministic fault look intermittent.
+  - Debugging and observability systems consumed large amounts of CPU while attaching detail to the errors, which added latency.
+changed: Cloudflare announced work to harden the ingestion of its own generated configuration files as it would user input, to add more global kill switches for features, to stop core dumps and error reports from overwhelming system resources, and to review failure modes across all core proxy modules.
+lesson: |
+  A limit is sensible. The question is what happens at the limit. Here the choices were to reject the new file and keep the last good one, to run without bot scores, or to stop serving. The code took the last.
+
+  Files your own systems generate deserve the same suspicion as files from strangers, and the same staged rollout as code.
+atYourSize:
+  small: When a config or data file fails to load, keep the previous one and raise an alert. Never let a background refresh crash the process that serves requests.
+  medium: Check generated files before publishing them (size, row count, duplicates, change from the last version) and publish in stages with a health gate between them.
+  large: Give every global data feed a kill switch, a last known good copy that the feed cannot overwrite, and a defined answer to "fail open or closed". Keep a path to restore it that does not depend on the proxy it feeds.
+unsure: The post does not say why the status page failed, beyond calling it a coincidence. It gives two starting times (11:20 and 11:28), and says the KV bypass was patched at 13:04 in one place and implemented at 13:05 in another. It does not explain how long the permissions rollout took to reach every node. The second 13:37 step is explanation from the post, placed where it helps, not an event at that minute.
+sources:
+  - title: "Cloudflare: Cloudflare outage on November 18, 2025"
+    url: https://blog.cloudflare.com/18-november-2025-outage/
+    note: The company's own account, with timeline

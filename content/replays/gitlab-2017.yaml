@@ -1,0 +1,113 @@
+title: The primary database was wiped, and the backups had been failing unseen
+org: GitLab
+date: 31 January 2017
+summary: A repair of a broken replica deleted data on the wrong server, and then each way back turned out to be missing, unsuitable or slow.
+part: databases
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 18 h, what: approximate time GitLab.com was down }
+  - { n: 300 GB, what: of data removed from the primary, about }
+  - { n: "5,000", what: "projects lost from the database, roughly, with 5,000 comments and 700 users" }
+steps:
+  - t: ~17:20
+    title: A snapshot is taken by hand, for a test
+    text: |
+      GitLab.com runs one PostgreSQL primary and one hot standby. An engineer is about to try a connection pooler in staging, and first takes an LVM snapshot of production to load there. This normally happens once a day, at 01:00. All times here are UTC, and the report marks most of them as approximate.
+    sources: [1]
+  - t: ~19:00
+    title: Load climbs on the database
+    text: |
+      GitLab suspects spam, and many users cannot post comments. Part of the load is later traced to a background job deleting a staff member's account and data: the account had been flagged for abuse and scheduled for removal by accident. Getting the load under control takes several hours.
+    sources: [1]
+  - t: ~23:00
+    title: The standby falls too far behind to catch up
+    text: |
+      The primary has already removed write-ahead log segments that the standby still needs, and there is no WAL archive to fetch them from. The standby must be rebuilt: empty its data directory and copy the database again with pg_basebackup.
+    sources: [1]
+  - t: after 23:00
+    title: The copy hangs without saying why
+    text: |
+      The standby is wiped, and pg_basebackup produces no useful output. One error says the primary has no free replication connections, so max_wal_senders is raised from 3 to 32. PostgreSQL then refuses to restart, wanting too many semaphores, until max_connections is cut from 8000 to 2000. The copy still sits there. Running it under strace shows only that it is waiting.
+    sources: [1]
+  - t: ~23:30
+    title: One theory is that leftover files are blocking it
+    text: |
+      An engineer suspects that earlier attempts left files in the standby's data directory. In fact, waiting silently for the primary is normal behaviour for pg_basebackup, but that was written down neither in GitLab's runbooks nor in the tool's documentation.
+
+      It is late at night, the standby is useless, and you have two terminals on two hosts with similar names: db1 and db2.
+    sources: [1]
+    decide:
+      ask: You want the data directory empty before trying again. How do you do it?
+      options:
+        - text: Delete the directory and rerun pg_basebackup straight away
+          why: It is the documented shape of the job, and it is how the data was lost. A delete cannot be taken back, and the prompt is easy to misread when you are tired.
+        - text: Check the host name, then rename the directory instead of deleting it
+          right: true
+          why: A rename on the same filesystem is instant and you can undo it. It costs disk space, so check you have it. This is general operating practice, not something the report prescribes.
+        - text: Restart the primary and try the copy again
+          why: A restart takes the only working database down for a theory about the other host.
+  - t: after 23:30
+    title: The wrong server
+    text: |
+      The data directory is removed on db1, the primary, in the belief that the terminal is on db2. The engineer stops the command after a second or two. About 300 GB is already gone.
+
+      Now both servers are without the data.
+    sources: [1]
+    decide:
+      ask: "On paper you have: a nightly pg_dump in S3, a daily snapshot loaded into staging (almost 24 hours old), the snapshot taken by hand about 6 hours ago, and Azure disk snapshots. What do you reach for?"
+      options:
+        - text: Last night's pg_dump from S3
+          why: It is the official backup and the right thing to look for. The bucket turned out to be empty.
+        - text: The Azure disk snapshots
+          why: They were enabled for the file servers, not for the database servers, because the other backups were assumed to be enough.
+        - text: The snapshot taken by hand about 6 hours ago
+          right: true
+          why: It loses about 6 hours instead of almost 24, and it exists. It was never meant for disaster recovery, but it was the best copy there was. GitLab used it.
+  - t: after 23:30
+    title: The backups are not there
+    text: |
+      The pg_dump job ran on an application server. With no database directory there to tell it the version, the package defaulted to PostgreSQL 9.2 tools. The database was 9.6, so pg_dump failed every time.
+
+      Cron did send failure emails. They were rejected by the receiving server for lacking DMARC, so nobody saw one.
+    sources: [1]
+  - t: 1 Feb
+    title: A very slow copy
+    text: |
+      The staging copy of the database is moved back to production. Staging runs on cheaper storage, throttled to around 60 Mbps, and the copy takes around 18 hours. Neither network nor CPU is the limit. Database sequences are then advanced by 100,000 so that IDs used in the lost hours are not handed out again.
+
+      GitLab keeps public notes and streams the recovery live.
+    sources: [1]
+  - t: "17:00"
+    title: GitLab.com's database is restored
+    text: |
+      The database is back, in the state of 31 January at 17:20, without webhooks. These are recovered from a second copy of the snapshot, because the staging load normally removes them. Restoration is finished around 18:00 on 1 February.
+    sources: [1]
+  - t: 10 Feb
+    title: The postmortem counts the loss
+    text: |
+      Database changes made in the lost window are gone: GitLab estimates at least 5,000 projects, 5,000 comments and roughly 700 user accounts. Git repositories and wikis were stored separately and survived. Asked why the backup was never test-restored, the report answers that the job had no owner.
+    sources: [1]
+trigger: |
+  While rebuilding a lagging standby, the PostgreSQL data directory was removed on the primary instead of the standby.
+causes:
+  - Replication could stop for good under load, because there was no WAL archive.
+  - Rebuilding the standby was manual and poorly documented, and the tool was silent while waiting.
+  - The pg_dump backups had been failing on a version mismatch, and the failure emails were being rejected.
+  - Database disk snapshots were not enabled, and the usable copy sat on slow staging storage.
+  - Nobody owned the job of testing that a restore worked.
+changed: GitLab listed work to show the host and environment more clearly in the shell prompt, to monitor backups, to take LVM snapshots hourly instead of daily, to enable and investigate further backup methods including continuous archiving, to test restores automatically, to document replication, and to give data durability an owner. It chose to improve recovery rather than try to block particular commands.
+lesson: |
+  A backup is a restore you have performed. Everything short of that is a hope: a job can be scheduled, documented and broken for a long time.
+
+  The second point is time. Even a good copy is only as fast as the disk you have to pull it from. Measure your restore, in hours, before you need it.
+atYourSize:
+  small: Once a month, restore your latest backup into a fresh database and run a query you care about. Make a missing success message page you, not only an error email.
+  medium: Add point-in-time recovery, automate the restore test, alert on backup age and size, and give one person ownership of recovery. Make production prompts look different from everything else.
+  large: Keep copies in a separate account and region, rehearse a full restore against a time target, and make rebuilding a replica a tested, automated job that needs no one to type a delete.
+unsure: The report gives two ends for the lost window, 00:00 UTC in its opening and 23:30 UTC in its data loss section, and calls the counts estimates. It does not say when the failing pg_dump backups last succeeded. Steps marked "after" have no exact time in the report.
+sources:
+  - title: "GitLab: Postmortem of database outage of January 31"
+    url: https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/
+    note: The company's own postmortem, published 10 February 2017

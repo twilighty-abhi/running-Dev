@@ -1,0 +1,72 @@
+title: Judgement on one page
+sections:
+  - title: Five lines before any design
+    items:
+      - Daily users, and the busiest minute
+      - How long it may be down before harm
+      - How much recent data you may lose
+      - How fast the main action must feel
+      - Who runs it, and how many of them
+  - title: Users to load
+    numbers:
+      - { n: "86,400", what: "seconds in a day. Round to 100,000 for a rough sum" }
+      - { n: "x 100", what: requests per daily user, the course's starting assumption }
+      - { n: "x 5", what: peak over average, the course's starting assumption }
+      - { n: "58/s", what: peak for 10,000 daily users on those assumptions }
+  - title: Peak requests a second (100 each, five times average)
+    table:
+      head: [Daily users, Average, Peak]
+      cells:
+        - ["100", "0.1", "0.6"]
+        - ["1,000", "1.2", "6"]
+        - ["10,000", "12", "58"]
+        - ["100,000", "116", "580"]
+        - ["1,000,000", "1,160", "5,800"]
+  - title: Sums
+    table:
+      head: [To find, Work out]
+      cells:
+        - [Requests in progress, arrival rate x time in system]
+        - [CPU cores busy, requests a second x CPU seconds each]
+        - [Response time (simplest queue), service time / (1 - utilisation)]
+        - [Pool ceiling a second, connections / seconds per query]
+        - [Days until an ID runs out, "IDs left / inserts a second / 86,400"]
+  - title: Waiting against load, for 10 ms of work
+    numbers:
+      - { n: "20 ms", what: at 50% busy }
+      - { n: "50 ms", what: at 80% busy }
+      - { n: "100 ms", what: at 90% busy }
+      - { n: "200 ms", what: at 95% busy }
+  - title: Right from day one
+    items:
+      - 64-bit or UUIDv7 IDs, and a tenant column if you serve organisations
+      - Money in integer minor units, times with a zone, database constraints
+      - A stored idempotency key on writes that cost money or send something
+      - Backups kept elsewhere and restored once by you
+      - No sessions or uploaded files on the app server
+      - A timeout on every outbound call
+  - title: Do we need this yet?
+    items:
+      - What measured problem does it solve?
+      - When will today's setup stop coping, and how do we know?
+      - What is the simplest change that fixes it?
+      - Who gets woken by it, and who has run it before?
+      - Can we take it out again, and what will we remove now?
+  - title: Cheapest fix first
+    table:
+      head: [Order, Move]
+      cells:
+        - ["1", Do not do the work]
+        - ["2", "Do it once: index, batch, cache"]
+        - ["3", Do it later in a job]
+        - ["4", Buy a bigger machine]
+        - ["5", Spread it across machines]
+  - title: Triggers for the heavy tools
+    table:
+      head: [Tool, Adopt when]
+      cells:
+        - [Kubernetes, "Many services and teams, with an owner"]
+        - [Kafka, Several consumers must replay a stream]
+        - [Microservices, "Parts need separate release, scale, owners or security"]
+        - [Sharding, "Writes or size will outgrow one machine, with time to migrate"]
+        - [Second live region, "Contract, law, distant users or the price of downtime"]

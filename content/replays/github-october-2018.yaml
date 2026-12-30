@@ -1,0 +1,126 @@
+title: A 43 second network cut led to 24 hours of degraded service
+org: GitHub
+date: 21 October 2018
+summary: Automated failover moved database primaries across the country, both coasts ended up with writes the other lacked, and GitHub chose slow and correct over fast.
+part: databases
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 43 s, what: of lost connectivity }
+  - { n: 24 h 11 min, what: of degraded service }
+  - { n: 5M+, what: webhook events queued during recovery }
+steps:
+  - t: before
+    title: MySQL with automated failover
+    text: |
+      GitHub keeps issues, pull requests, accounts and other metadata in several MySQL clusters, some nearly five terabytes. Writes go to each cluster's primary, on the US East Coast. A tool called Orchestrator, which uses Raft to reach agreement among its own nodes, manages the topology and promotes a new primary when one is lost. All times are UTC.
+    sources: [1]
+    decide:
+      ask: You configure the failover tool. A second data centre on the other coast has healthy replicas. What may the tool do on its own?
+      options:
+        - text: Promote any healthy replica, anywhere, as fast as possible
+          why: It shortens a single server failure, but it can move writes across the country, where the application may not cope with the delay. GitHub's configuration allowed this.
+        - text: Promote within the same region, and leave a move across regions to a person
+          right: true
+          why: Failover inside a region is generally safe. Crossing regions changes latency for every query and needs a judgement about data. GitHub said afterwards that it would configure Orchestrator this way.
+        - text: Nothing. Every failover waits for a human
+          why: It avoids surprises and turns every dead server into a page and minutes of downtime. That price is paid often, to guard against something rare.
+  - t: "22:52"
+    title: 21 October. The link drops for 43 seconds
+    text: |
+      Routine work to replace failing 100G optical equipment cuts connectivity between the East Coast network hub and the primary East Coast data centre.
+
+      During the cut, Orchestrator nodes on the West Coast and in an East Coast public cloud form a quorum and start promoting West Coast databases. When the link returns, applications send writes to the new primaries straight away.
+    sources: [1]
+  - t: "22:54"
+    title: Alerts, and an odd picture
+    text: |
+      Monitoring reports numerous faults. By 23:02 the responders see that many database topologies are in an unexpected state: Orchestrator now shows only West Coast servers.
+    sources: [1]
+  - t: "23:07"
+    title: Deploys are locked and the status goes red
+    text: |
+      The team locks the deployment tooling by hand to stop further changes. The site goes to yellow at 23:09, the incident coordinator joins at 23:11, and two minutes later the status is red.
+    sources: [1]
+  - t: "23:13"
+    title: Two sets of writes
+    text: |
+      The East Coast databases hold several seconds of writes that never reached the West. The West Coast has been taking writes too, and the report puts that at nearly 40 minutes by the time the team is working out how to go back. Neither is a copy of the other.
+
+      The applications on the East Coast are slow to the point of failing against a primary across the country.
+    sources: [1]
+    decide:
+      ask: Do you go back to the East Coast now?
+      options:
+        - text: Yes. Make the East primaries again and restore normal speed
+          why: The site would be fast again within a short time, and more than 30 minutes of users' writes on the West Coast would be cast aside or left to untangle.
+        - text: No. Keep the West Coast data, accept the slowness, and rebuild the East from it before moving back
+          right: true
+          why: This "fails forward". It keeps what users have written since the switch, at the cost of a long, slow recovery. GitHub put data integrity ahead of speed.
+        - text: Merge the two by hand before doing anything else
+          why: The few East-only writes do need reconciling, but that can wait because they are saved in logs. Stopping everything to merge first extends the outage for everyone.
+  - t: "23:19"
+    title: Jobs that write metadata are stopped
+    text: |
+      To avoid adding more risk to the data, the team pauses webhook delivery and GitHub Pages builds. Parts of the product stop working by choice.
+    sources: [1]
+  - t: "00:05"
+    title: 22 October. The plan is restore, resynchronise, fail back
+    text: |
+      Backups run every four hours and are kept in remote cloud storage. By 00:41 restores are under way for all affected clusters. Restoring several terabytes takes hours, mostly to decompress, check, prepare and load the files. The procedure was tested at least daily, so the duration was understood.
+    sources: [1]
+  - t: "06:51"
+    title: The first restored clusters catch up, and an estimate goes out
+    text: |
+      Several East Coast clusters are restored and replicating from the West. Larger ones are still restoring. The status page is updated with an estimate of two hours to recovery, drawn as a straight line from the replication figures to hand.
+    sources: [1]
+  - t: "11:12"
+    title: Primaries are back in the East, and the data looks stale
+    text: |
+      Writes are local again and the site is much faster. But dozens of read replicas are hours behind, so users get different answers from one request to the next. Catching up is slowing as Europe and the US start work: it follows a curve that flattens, not the straight line in the estimate.
+    sources: [1]
+    decide:
+      ask: By 13:15 traffic is near its peak and replication delay is growing. What do you do?
+      options:
+        - text: Add read replicas and spread the reads over more servers
+          right: true
+          why: Each replica then serves fewer reads and has more room to apply changes. GitHub used replicas it had started provisioning earlier in the public cloud.
+        - text: Send all reads to the primaries so everyone sees current data
+          why: The primaries are sized for writes and a share of reads. Moving the whole read load to them risks losing the writes too.
+        - text: Wait. Replication will catch up when the busy period ends
+          why: It probably would, after many more hours of users seeing old data.
+  - t: "16:24"
+    title: In sync, back to the original topology
+    text: |
+      The replicas have caught up, and GitHub fails over to the original layout. The status stays red while the backlog is processed. At 16:45 there are more than five million webhook events and 80,000 Pages builds queued.
+
+      About 200,000 webhook payloads are older than an internal time limit and get dropped. The team pauses, raises the limit and carries on.
+    sources: [1]
+  - t: "23:03"
+    title: Green
+    text: |
+      All queued webhooks and Pages builds are processed and systems are confirmed correct. GitHub reports that no user data was lost, though reconciling the few seconds of East Coast writes was still going on when the report was published. One of the busiest clusters had 954 such writes.
+    sources: [1]
+trigger: |
+  A 43 second loss of connectivity during routine replacement of failing 100G optical equipment.
+causes:
+  - Orchestrator was able to promote primaries across regions, and did so as configured.
+  - The application tier could not work with a database primary on the other coast.
+  - Asynchronous replication left writes on the East Coast that the West did not have, so there was no clean way back.
+  - Restoring multiple terabytes from remote backups takes hours.
+  - Recovery estimates assumed replication would catch up at a steady rate, and it did not.
+changed: GitHub said it would stop Orchestrator promoting primaries across regional boundaries, bring in status reporting per component, speed up work to serve traffic from several data centres at once, and start testing failure scenarios with fault injection and chaos engineering.
+lesson: |
+  Automated failover is a decision made in advance, by whoever wrote its configuration. Decide which moves it may make alone, and check that the application survives each one.
+
+  Once two places have both taken writes, every option costs something. Having agreed beforehand whether you prefer lost time or lost data saves the argument at midnight.
+atYourSize:
+  small: One primary and a tested restore beats a failover you cannot explain. If your provider fails over for you, find out what it does with writes that were not replicated.
+  medium: Automate failover inside one region only. Time a full restore, and keep a way to pause background jobs that write data.
+  large: Write down, per data store, the allowed promotions and the latency the application can bear. Drill a partition between sites. Plan the drain of queued work, including what expires while it waits.
+unsure: The report does not say why the optical maintenance cut connectivity, or how the manual reconciliation ended. It says more than 30 minutes and, elsewhere, nearly 40 minutes of West Coast writes had built up, under a 23:13 heading that is only 21 minutes after the cut, so the figures probably describe a later point in the discussion.
+sources:
+  - title: "GitHub Blog: October 21 post-incident analysis"
+    url: https://github.blog/news-insights/company-news/oct21-post-incident-analysis/
+    note: The company's own analysis, 30 October 2018

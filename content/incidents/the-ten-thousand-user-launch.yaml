@@ -1,0 +1,48 @@
+title: The ten thousand user launch
+summary: A customer's whole staff starts on Monday. How much system do you build in a week?
+part: judgement
+minutes: 6
+level: design
+brief: |
+  A company will move its canteen ordering to Tiffin on Monday, 10,000 people in all. The contract says the service must be available on weekdays. Orders cluster between 11:30 and 1:00.
+
+  Today you have one server with the app and Postgres, a nightly dump on the same disk, and 500 users. You have a week and two engineers. At 100 requests each and five times the average, the new peak is about 58 requests a second.
+ask: What do you do with the week?
+metrics: [{ id: down, label: If one machine dies, v: Hours down, bad: true }, { id: data, label: Data you can lose, v: All of it, bad: true }, { id: known, label: Tested at peak, v: "No", bad: true }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Staff }
+    one: { k: server, at: [7, 7], n: One server, sub: app and database, s: slow }
+  links: [[users, one]]
+options:
+  - text: Nothing big. 58 requests a second is easy for this server
+    verdict: bad
+    title: Capacity is fine, and the first disk fault ends the contract
+    why: The sum is right, which is why this tempts. It answers only the load question. One machine is one outage, the backup dies with the disk, and you have never seen the app under this load.
+    metrics: { down: Hours down, data: All of it, known: "No" }
+  - text: Move to Kubernetes, split into services and add autoscaling
+    verdict: bad
+    title: You launch on a system nobody has operated
+    why: It feels like being ready for a big customer. A week is spent on parts that solve no measured problem, and every failure on Monday is in something you learned on Friday. The database is still one copy unless someone remembered it.
+    set: { one: { k: node, n: Cluster, sub: six new services, s: hot } }
+    links: [[users, one, bad]]
+    metrics: { down: Unclear, data: Depends, known: "No" }
+  - text: Managed Postgres with a standby, two app servers, a load test and a rehearsed restore
+    verdict: best
+    title: Any one machine can fail, and you know what Monday looks like
+    why: The second server and standby are for survival, not speed. The load test runs at two or three times the expected peak with realistic data, and finds the slow query while it is cheap. One tested restore and a simple alert finish the week.
+    set: { one: { n: App 1, sub: "", s: ok, at: [7, 4] }, lb: { k: lb, at: [4, 7], n: Load balancer }, two: { k: server, at: [7, 10], n: App 2 }, db: { k: db, at: [10.5, 7], n: Managed Postgres }, sb: { k: db, at: [13, 3], n: Standby } }
+    links: [[users, lb], [lb, one], [lb, two], [one, db], [two, db], [db, sb, dash]]
+    metrics: { down: Brief failover, data: Minutes at most, known: "Yes" }
+  - text: Move to a much bigger single server
+    verdict: ok
+    title: Plenty of room, and still one of everything
+    why: Vertical scaling is quick and often right for load. Load was not the risk here. With backups moved off the machine it improves recovery, and a failure still means an outage while you rebuild.
+    set: { one: { n: Big server, s: ok } }
+    metrics: { down: Hours down, data: Since last dump, known: "No" }
+thinking:
+  - Which promise does the contract make, speed or being there?
+  - What is the smallest change that removes each single point of failure?
+  - What will we see on Monday that we could see on Thursday?
+takeaway: Right-sizing for 10,000 users is a few dull things done properly. Two copies of what matters, a load test and a restore, and none of the machinery built for a hundred times the load.
+lessons: [judgement/smallest-thing-that-works, judgement/users-are-not-requests, judgement/day-one-decisions]

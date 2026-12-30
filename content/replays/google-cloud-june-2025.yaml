@@ -1,0 +1,122 @@
+title: A quota policy with blank fields crashed API checks in every region
+org: Google Cloud
+date: 12 June 2025
+summary: New code with no flag waited two weeks for the input that would run it, then that input reached every region within seconds.
+part: safe-delivery
+minutes: 8
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 40 min, what: from the start until the red-button rollout completed }
+  - { n: 2 h 40 min, what: until us-central1 was fully resolved, roughly }
+  - { n: 1 h, what: before the first status report, roughly }
+steps:
+  - t: 29 May
+    title: A new quota check ships to a service on the path of every API call
+    text: |
+      Service Control is the regional binary that checks authorisation, policy and quota for Google Cloud API requests. A new feature for extra quota checks goes out in the normal region by region rollout. It has a "red button", a switch that turns that serving path off.
+
+      The new code only runs when a policy of a certain kind exists, and none does yet. All times here are US Pacific (PDT).
+    sources: [1]
+    decide:
+      ask: You review this change. The rollout cannot exercise the new path. What do you require before it ships?
+      options:
+        - text: A longer wait in each region before moving to the next
+          why: Waiting only helps if the code runs while you wait. A path that needs a new policy stays cold however long you watch.
+        - text: A feature flag, off by default, turned on for internal projects first and then region by region
+          right: true
+          why: The flag makes you run the path on purpose, on a small audience you chose. Google's report says flag protection would have caught the problem in staging.
+        - text: The red button, and a runbook that says when to press it
+          why: The change had a red button. It shortens an outage once one has started. It does nothing to find the fault before customers do.
+  - t: ~10:45
+    title: 12 June. A policy with blank fields is inserted and copied everywhere
+    text: |
+      A policy change goes into the regional Spanner tables that Service Control reads. Quota settings are global, so this data replicates to every region within seconds. It contains unintended blank fields.
+
+      The binary had been rolled out in stages. The data was not.
+    sources: [1]
+  - t: ~10:50
+    title: Service Control crash loops in every region
+    text: |
+      Each regional deployment reads the blank fields, takes the new code path and hits a null pointer. There is no error handling there, so the binary crashes, restarts and crashes again. API requests start failing with 503 errors.
+
+      The report puts the start of the incident at 10:49 in one place and 10:51 in another. Site reliability engineers are triaging within 2 minutes.
+    sources: [1]
+  - t: ~11:00
+    title: The cause is known within ten minutes
+    text: |
+      The team has identified the root cause: the new quota check is crashing on policy data. The code came with a red button for that serving path. The bad data is already in every region.
+    sources: [1]
+    decide:
+      ask: What is your first move?
+      options:
+        - text: Roll the 29 May binary back, region by region
+          why: It would remove the fault. But a binary rollback is a full rollout, and every region is down now. This is reasoning, not something the report discusses.
+        - text: Correct the policy data and let replication carry the fix
+          why: It is tempting because replication is fast. But you would be writing to the same global channel again, under pressure, into a system that crashes on what it reads. The report does not say whether this was considered.
+        - text: Use the red button to turn the serving path off everywhere
+          right: true
+          why: It removes the crashing code path without building or shipping a binary, and it was made for this. Google did this first.
+  - t: ~11:25
+    title: The red button is rolled out
+    text: |
+      The switch was ready about 25 minutes after the start. Within 40 minutes its rollout had finished, and regions began to recover, the smaller ones first.
+
+      A switch is still a change that has to travel. Count that time when you plan on one.
+    sources: [1]
+  - t: after 11:30
+    title: In us-central1, recovery becomes its own overload
+    text: |
+      Service Control tasks in the larger regions now restart together. Each one reaches for the same regional Spanner table, and the table is overloaded. The tasks do not have randomised exponential backoff, which would have spread the retries out.
+
+      us-central1 is not coming back.
+    sources: [1]
+    decide:
+      ask: The crash is fixed, and restarting tasks are swamping their own database. What now?
+      options:
+        - text: Start all the remaining tasks at once to get capacity back sooner
+          why: More tasks mean more reads against a table that is already overloaded, so fewer of them finish starting.
+        - text: Throttle task creation and send load to multi-regional databases
+          right: true
+          why: Slowing the starts lets each batch load and finish, and the other databases take some of the reads. This is what Google did.
+        - text: Turn the red button back off and return to the old state
+          why: The button is what stopped the crashes. Releasing it would run the faulty path again against the same data.
+  - t: "11:46"
+    title: Meanwhile, the status page had been down too
+    text: |
+      The infrastructure behind Cloud Service Health was caught in the same outage, so the first report appeared about an hour after the crashes began. The earliest update on the incident page is at 11:46. Some customers who ran their own monitoring on Google Cloud lost that as well, and had no signal about what was wrong.
+    sources: [1]
+  - t: ~13:30
+    title: us-central1 is resolved
+    text: |
+      The throttling and rerouting took up to about 2 hours 40 minutes in us-central1. The full report says Service Control and API serving were then recovered in all regions.
+
+      An earlier mini report from the same night gives 12:48 for mitigation everywhere except us-central1, and 13:49 for the end of the incident. Some products took longer, because they had backlogs or their own damage to work through.
+    sources: [1]
+  - t: 18:18
+    title: The status page closes the incident
+    text: |
+      The last affected service, online prediction in Vertex AI, is marked recovered at 18:18. The report says that immediately on recovery, Google froze all changes to Service Control and all manual policy pushes until the system is fixed.
+    sources: [1]
+trigger: |
+  A policy change with blank fields was written to the Spanner tables Service Control reads, and replicated globally within seconds.
+causes:
+  - The new code path had no error handling for those blank fields, so a null pointer crashed the whole binary.
+  - It was not behind a feature flag, and the staged binary rollout never ran it.
+  - The data that armed it had no staged rollout. It reached every region almost at once.
+  - Restarting tasks had no randomised exponential backoff, which overloaded Spanner in large regions.
+  - The status page depended on infrastructure that the outage took down.
+changed: Google committed to making Service Control modular so that a failing check still lets requests through, to propagating globally replicated data in increments with time to validate, to feature flags that are off by default for changes to critical binaries, to better error handling and static analysis, to randomised exponential backoff, and to communication and monitoring that stay up when Google Cloud is down.
+lesson: |
+  Data that changes what code does is a release. If your rollout stages the binaries and then copies configuration to everywhere at once, the first real test of a new path happens in every region together.
+
+  Ask two questions of any new path: has it actually run in production, and what does it do with input it did not expect?
+atYourSize:
+  small: Put new behaviour behind a flag you can turn off without a deploy, and switch it on yourself before customers depend on it. Host your status page somewhere that does not share your failure.
+  medium: Validate configuration and policy data before it is published, and give it the same stages as code. Add backoff with jitter to every client that reconnects or reloads at start.
+  large: Treat global replication as a deployment system. Decide which data may spread instantly, who owns that decision, and how you stop it. Rehearse the restart of a whole region, because the herd only appears at full size.
+unsure: The report does not say who or what made the policy change, why the fields were blank, or whether correcting the data was tried. It says the code would have been caught in staging with a flag, without saying how. Its times differ a little between sections (start at 10:49 or 10:51, end at 13:49 or 18:18). The times ~10:50, ~11:00, ~11:25, after 11:30 and ~13:30 here are worked out from the intervals Google gives after a start of about 10:50.
+sources:
+  - title: "Google Cloud Service Health: incident report for 12 June 2025"
+    url: https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW
+    note: The full report, the mini report and the status updates

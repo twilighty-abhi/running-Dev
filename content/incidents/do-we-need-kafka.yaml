@@ -1,0 +1,53 @@
+title: Do we need Kafka?
+summary: Order emails are slowing checkout, and an engineer has a plan with three brokers.
+part: judgement
+minutes: 5
+level: design
+brief: |
+  Tiffin takes 8,000 orders a day, with about 2 a second at the lunch peak. After each order the app sends a receipt, tells the kitchen and updates loyalty points, all before replying. Checkout takes 3 seconds when the email provider is slow. Twice last month a kitchen never heard about an order.
+
+  Three engineers run everything on two app servers and managed Postgres. One of them proposes Kafka, "so we are ready to grow".
+ask: What do you build?
+metrics: [{ id: wait, label: Checkout time, v: 3 s, bad: true }, { id: lost, label: Orders the kitchen can miss, v: "Yes", bad: true }, { id: parts, label: Systems to run, v: App and database }]
+scene:
+  nodes:
+    app: { k: server, at: [3, 7], n: App, sub: does it all inline, s: slow }
+    db: { k: db, at: [3, 13], n: Postgres }
+    mail: { k: box, at: [10, 3], n: Email provider }
+    kit: { k: box, at: [10, 10], n: Kitchen screen }
+  links: [[app, db], [app, mail], [app, kit]]
+options:
+  - text: A jobs table written in the same transaction as the order, and a worker
+    verdict: best
+    title: Checkout is fast, and no order can go missing
+    why: The order and the job are saved together or not at all. A worker retries until the kitchen answers, taking rows with SKIP LOCKED. At 2 a second this barely registers on the database, and nothing new needs running.
+    set: { app: { s: ok, sub: saves and replies }, wk: { k: box, at: [6.5, 7], n: Worker, sub: retries jobs } }
+    links: [[app, db], [wk, db], [wk, mail], [wk, kit]]
+    metrics: { wait: 200 ms, lost: "No", parts: App and database }
+  - text: Run a three-broker Kafka cluster
+    verdict: bad
+    title: It works, and you now operate a second data system
+    why: The attraction is real, since Kafka keeps events and lets many consumers replay them. You have one consumer of each event and 8,000 orders a day. You still need an outbox to publish safely, and three engineers now own brokers, partitions and upgrades.
+    set: { app: { s: ok, sub: publishes }, k: { k: queue, at: [6.5, 7], n: Kafka, sub: 3 brokers } }
+    links: [[app, db], [app, k], [k, mail], [k, kit]]
+    metrics: { wait: 200 ms, lost: If published unsafely, parts: Three more brokers }
+  - text: Reply first, then send everything from a background thread in the app
+    verdict: bad
+    title: Fast, until a deploy eats the pending work
+    why: It is ten lines and checkout feels fixed. The work lives only in memory, so a restart, a crash or a release drops it. The kitchen problem gets harder to notice.
+    set: { app: { s: ok, sub: threads in memory } }
+    links: [[app, db], [app, mail, dash], [app, kit, dash]]
+    metrics: { wait: 200 ms, lost: On every restart, parts: App and database }
+  - text: Use your cloud provider's managed queue with an outbox
+    verdict: ok
+    title: Sound, with one more thing to learn and watch
+    why: A managed queue handles retries and dead letters for you. You still write an outbox so that publishing cannot be forgotten, so you gain little over the jobs table at this size. It is a good next step if the jobs load ever troubles the database.
+    set: { app: { s: ok, sub: saves and replies }, q: { k: queue, at: [6.5, 7], n: Managed queue } }
+    links: [[app, db], [app, q], [q, mail], [q, kit]]
+    metrics: { wait: 200 ms, lost: "No", parts: Plus one queue }
+thinking:
+  - What is the actual failure, slowness or lost work?
+  - How many events a second, and how many independent readers?
+  - What has to be true if the process dies halfway?
+takeaway: The problem was doing slow work inside the request and losing it on failure. A table and a worker fix both. Adopt Kafka when several consumers need to replay a stream.
+lessons: [judgement/do-we-need-this-yet, judgement/build-the-seams]

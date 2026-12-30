@@ -1,0 +1,92 @@
+title: The config push that skipped the line
+summary: Tiffin's code is released in stages. A generated file is not, until the day it has to be.
+part: safe-delivery
+minutes: 8
+level: diagnose
+metrics: [{ id: f, label: Locations with the new file }, { id: ok, label: Requests served }]
+scene:
+  nodes:
+    data: { k: db, at: [1.5, 7], n: Rules table }
+    job: { k: pipeline, at: [4.5, 7], n: Rules job, sub: every 5 min }
+    a: { k: server, at: [11.5, 1.5], n: Location 1, sub: old file }
+    b: { k: server, at: [11.5, 7], n: Location 2, sub: old file }
+    c: { k: server, at: [11.5, 12.5], n: Other 18, sub: old file }
+  links: [[data, job]]
+steps:
+  - short: Two roads
+    title: Code takes the long road
+    text: |
+      A code change at Tiffin is reviewed, tested, sent to one location and watched before it goes to the other 19.
+
+      A second road exists. A job reads a table of bot-blocking rules every five minutes, writes a file and copies it to all 20 locations. Nobody thinks of it as a release.
+    metrics: { f: None, ok: 100% }
+  - short: Small edit
+    title: A harmless change upstream
+    text: |
+      Meera tidies the rules table and adds a column for notes. A join in the job now returns every rule twice.
+
+      The change to the table was reviewed. The file it produces was never looked at by anyone.
+    set: { data: { sub: join doubles rows, s: slow } }
+  - short: Everywhere
+    title: Twenty copies in seconds
+    ask:
+      q: The new file is twice the usual size and the proxy has a fixed limit below that. What happens next?
+      options: ["The job notices and stops", "Every location that loads it fails", "Only new customers are affected", "The proxy trims the file"]
+      answer: 1
+      why: Nothing between the job and the proxies looks at the file. Each location fails as soon as it loads it.
+    text: |
+      The job writes the file and sends it everywhere. There is no first location and no wait, so there is no point at which anything could say no.
+    set: { a: { s: down, sub: "", tag: crashed }, b: { s: down, sub: "", tag: crashed }, c: { s: down, sub: "", tag: crashed } }
+    links: [[data, job], [job, a, bad], [job, b, bad], [job, c, bad]]
+    metrics: { f: 20 of 20, ok: "0%" }
+  - short: Recovery
+    title: Stop the source, then repair
+    text: |
+      The deploy log is empty, so the first twenty minutes go on attacks and on the last code release. Then someone lines up the start of the errors with the job's timestamps.
+
+      They pause the job, put yesterday's file back and reload. Tiffin is up, and has a list of work to do.
+    set: { job: { s: off, sub: paused }, a: { s: ok, tag: yesterday's file }, b: { s: ok, tag: yesterday's file }, c: { s: ok, tag: yesterday's file } }
+    links: [[data, job, idle], [job, a, back], [job, b, back], [job, c, back]]
+    metrics: { f: 0 of 20, ok: 100% }
+  - short: Check source
+    title: First, refuse to publish a surprise
+    text: |
+      The job now checks its own output: the file parses, has between 1 and 200 rules, and is not more than half as big again as the last one.
+
+      A failed check publishes nothing and pages the owner. The old file stays where it is.
+    set: { gate: { k: gate, at: [7.5, 7], n: Checks, sub: size and count }, job: { s: ok, sub: every 5 min }, a: { tag: "", sub: old file, s: ok }, b: { tag: "", sub: old file, s: ok }, c: { tag: "", sub: old file, s: ok } }
+    links: [[data, job], [job, gate]]
+  - short: One first
+    title: Then one location first
+    text: |
+      A file that passes goes to location 1 only. The job waits two minutes and compares that location's error rate with the rest.
+
+      Healthy means location 2, then a few, then all. The whole trip takes about ten minutes, which the security rules can afford.
+    set: { a: { sub: new file, tag: watching } }
+    links: [[data, job], [job, gate], [gate, a]]
+    metrics: { f: 1 of 20, ok: 100% }
+  - short: Keep old
+    title: And the proxy stops trusting it
+    text: |
+      The checks only catch what someone thought of. So the proxy changes too: if a new file will not load, it keeps the one it has, counts the failure and raises an alert.
+
+      With no usable file at all, it serves traffic without bot blocking. Some bots get lunch. Customers still do.
+    set: { a: { sub: keeps last good } , b: { sub: keeps last good }, c: { sub: keeps last good } }
+    links: [[data, job], [job, gate], [gate, a]]
+  - short: Next time
+    title: The same mistake, a month later
+    ask:
+      q: A bad file passes the checks and breaks on location 1. How far does it get?
+      options: ["All 20 locations", "One location, which keeps its old file", "Half the locations", "Nowhere, since checks cannot miss"]
+      answer: 1
+      why: Staging limits it to one, and keeping the last good file means even that one carries on serving.
+    text: |
+      A rule uses a pattern the proxy cannot compile. The checks miss it. Location 1 rejects the file, keeps the old one and alerts. The job sees the alert and stops.
+
+      The team learns about it from a message, and customers do not learn about it at all.
+    set: { a: { s: slow, tag: rejected the file } }
+    links: [[data, job], [job, gate], [gate, a, bad]]
+    metrics: { f: 0 of 20, ok: 100% }
+takeaway: A staged path for config has three parts. Check the file where it is made, widen it one step at a time, and keep the last good copy where it is used.
+note: Tiffin is made up, and the shape follows several public outages. Real rollouts also need a way to force a file out quickly during an attack, with the checks still on.
+lessons: [safe-delivery/config-is-a-deploy, safe-delivery/waves-and-bake-time]

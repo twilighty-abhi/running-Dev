@@ -1,0 +1,53 @@
+title: The build is red and it is probably flaky
+summary: A fix for overcharged customers is waiting behind a test that fails now and then.
+part: safe-delivery
+minutes: 5
+level: diagnose
+brief: |
+  Since this morning, Tiffin has charged the delivery fee twice on group orders. About 30 orders an hour are affected. Dan's fix is one line, and the build for it is red.
+
+  The failure is in `refund_returns_delivery_fee`, a test that has failed at random 6 times in the last 200 runs. Dan says: "It's that one again. Hit rerun."
+
+  A run takes 12 minutes. The fee change went out yesterday and could be reverted.
+ask: What do you do?
+metrics: [{ id: over, label: Orders overcharged an hour, v: "30", bad: true }, { id: know, label: What you know about the failure, v: Its name }, { id: fix, label: Fix in production, v: "No" }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 7], n: Dan }
+    ci: { k: pipeline, at: [5.5, 7], n: Build and test, sub: red, s: hot }
+    app: { k: server, at: [10.5, 7], n: Production, sub: double fee, s: slow }
+  links: [[dev, ci], [ci, app, cut]]
+options:
+  - text: Open the log and compare it with the test's earlier failures
+    verdict: best
+    title: This failure is not the usual one
+    why: The six earlier failures were timeouts. This one says the refund was 2.00 and expected 4.00. The test is flaky and it has also just found a real bug, since Dan's line halves the fee on refunds too. Reading took two minutes. A corrected fix ships within the half hour.
+    set: { ci: { s: ok, sub: green, tag: "" }, app: { s: ok, sub: fee correct } }
+    links: [[dev, ci], [ci, app]]
+    metrics: { over: "0", know: A real bug, fix: In 30 min }
+  - text: Rerun the build
+    verdict: bad
+    title: Another 12 minutes to learn very little
+    why: It is tempting because it is usually right. A real failure just fails again, and you have waited to learn what the log already said. And if this test passes by luck of timing, you ship without ever seeing the message.
+    set: { ci: { tag: rerunning } }
+    metrics: { know: Still its name, fix: "No" }
+  - text: Skip that test and merge
+    verdict: bad
+    title: Customers stop being overcharged and start being under-refunded
+    why: The test was noisy, so muting it feels like housekeeping. It was also the only check on refunds. You traded a bug that customers notice today for one they find on their statement next week.
+    set: { ci: { s: off, sub: test skipped }, app: { s: hot, sub: wrong refunds } }
+    links: [[dev, ci], [ci, app]]
+    metrics: { over: "0", know: Nothing new, fix: "Yes, with a bug" }
+  - text: Revert yesterday's fee change, then look at the test
+    verdict: ok
+    title: The overcharging stops, and yesterday's feature goes with it
+    why: Going back to a known state is a sound reflex and it stops the harm. But the revert needs its own run, the same test can block it, and whatever else came with that change is gone too. If the log had taken longer than two minutes to understand, this would be the right call.
+    set: { app: { s: ok, sub: previous version } }
+    links: [[dev, ci], [ci, app, back]]
+    metrics: { over: "0", know: Its name, fix: Reverted }
+thinking:
+  - Is this failure the same as the earlier ones, or only the same test?
+  - What would I believe if it passed on the second try?
+  - How long does it take to read the log, compared with one run?
+takeaway: A flaky test can fail for a real reason. Read the message before you rerun, and fix the flake afterwards so that the next red build is worth reading.
+lessons: [safe-delivery/flaky-tests, safe-delivery/tests-that-gate]

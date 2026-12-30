@@ -95,7 +95,7 @@ export function parseLesson(src: string) {
 
 /** YAML keys whose text is Markdown. Block keys may hold paragraphs; inline keys hold one line. */
 const BLOCK = new Set(['text', 'body', 'brief', 'explain', 'what', 'idea', 'example', 'happened', 'outcome', 'assumes', 'lesson', 'trigger'])
-const INLINE = new Set(['why', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'fact', 'oneLine', 'items', 'cells'])
+const INLINE = new Set(['why', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'causes', 'changed', 'unsure', 'fact', 'oneLine', 'items', 'cells'])
 export function renderYaml(v: any, key = ''): any {
   if (typeof v === 'string') return BLOCK.has(key) ? mdBlock(v) : INLINE.has(key) ? mdInline(v) : v
   if (Array.isArray(v)) return v.map(x => renderYaml(x, key))
@@ -104,7 +104,9 @@ export function renderYaml(v: any, key = ''): any {
 }
 
 export const readYaml = (f: string) => parse(readFileSync(f, 'utf8'))
-export const files = () => walk(CONTENT).filter(f => /\.(md|yaml)$/.test(f) && !/\/_/.test(f))
+/** LENIENT=1 skips files that cannot be read yet, for local work while others are writing. CI never sets it. */
+const readable = (f: string) => { if (!process.env.LENIENT) return true; try { const s = readFileSync(f, 'utf8'); if (f.endsWith('.md')) parseLesson(s); else parse(s); return true } catch { return false } }
+export const files = () => walk(CONTENT).filter(f => /\.(md|yaml)$/.test(f) && !/\/_/.test(f) && readable(f))
 
 /** The light index that every page can use: no bodies. */
 export function buildIndex() {

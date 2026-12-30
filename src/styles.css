@@ -94,6 +94,7 @@ table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}th,td{
 .result{border-top:1px solid var(--line);padding-top:clamp(28px,4vw,52px);outline:none}
 .plain{margin:0;overflow-x:auto;font:14px/1.8 var(--mono);background:var(--up);padding:20px}
 .lab{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:start}
+@media(min-width:901px){.lab>:last-child{position:sticky;top:20px}}
 .sites{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}.sites i{aspect-ratio:1;border:1px solid #5c5c5c;color:var(--ink2);display:grid;place-items:center;font:500 14px var(--mono)}.sites .arm{border-radius:50%}.sites .new{background:#fff;border-color:#fff;color:#0d0d0d}.sites .hurt{background:var(--red);border-color:var(--red);color:#0d0d0d}
 .weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.weeks div{display:grid;gap:6px;font-size:15px;color:var(--ink2);align-content:start}.weeks span{height:26px;border:1px solid var(--line)}.weeks .hit{background:#fff;border-color:#fff}.weeks .now{background:var(--pop);border-color:var(--pop)}.weeks .miss{border:1px dashed var(--red)}
 .cal{display:grid;gap:16px}.cal div{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:14px;align-items:center;font-size:15px}

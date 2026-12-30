@@ -50,3 +50,46 @@ test('packing: more requested means more nodes, less used; too little means trou
   assert.ok([1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4].some(f => { const r = pack(f, true); return !r.hot && !r.slow && !lose(r).pending && r.cpu > 0.3 }), 'a good fit exists')
   assert.equal(lose(pack(2, true)).pending, 0)
 })
+
+import { judge as failover, type Setup } from './failover.ts'
+import { fit, MODELS, perMillion } from './fit.ts'
+import { play as change, RIGHT, type Step } from './schema.ts'
+const F = (p: Partial<Setup> = {}): Setup => ({ mode: 'async', far: 'zone', wait: 30, fence: true, ...p })
+test('failover: async loses writes, sync does not, and sync with one copy can stop', () => {
+  assert.ok(failover(F(), 'dies').lost > 0); assert.equal(failover(F({ mode: 'sync' }), 'dies').lost, 0)
+  assert.ok(failover(F({ mode: 'sync' }), 'copy').down > 0); assert.equal(failover(F({ mode: 'quorum' }), 'copy').down, 0)
+})
+test('failover: a hasty timeout fails over for a blip', () => { assert.ok(failover(F({ wait: 10 }), 'blip').down > failover(F({ wait: 30 }), 'blip').down) })
+test('failover: two primaries only without fencing and with async copies', () => { assert.ok(failover(F({ fence: false }), 'split').conflict > 0); assert.equal(failover(F(), 'split').conflict, 0); assert.equal(failover(F({ fence: false, mode: 'quorum' }), 'split').conflict, 0) })
+test('schema: exactly one of the 720 orders works', () => {
+  const all = (a: Step[]): Step[][] => (a.length < 2 ? [a] : a.flatMap((x, i) => all([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r])))
+  const good = all(RIGHT).filter(o => change(o).every(r => !r.bad))
+  assert.deepEqual(good, [RIGHT])
+})
+test('fit: 70 billion parameters at 16 bits need several big GPUs, and 4 bits need one', () => { assert.ok(!fit(MODELS.l, 16, 80, 1, 2000).fits); assert.ok(fit(MODELS.l, 16, 80, 4, 2000).fits); assert.ok(fit(MODELS.l, 4, 80, 1, 2000).fits) })
+test('fit: key-value memory of an 8 billion model is about 131 kB a token', () => assert.equal(Math.round(fit(MODELS.s, 16, 24, 1, 1).chat * 1e9), 131072))
+test('fit: half the use doubles the price', () => assert.equal(perMillion(2, 1000, 0.25) / perMillion(2, 1000, 0.5), 2))
+
+import { bestPlan, LINES, WEEK } from './bill.ts'
+import { CUSTOMERS, hand, hurt } from './cells.ts'
+import { plan } from './commit.ts'
+import { compare } from './metal.ts'
+import { outcome, price } from './recover.ts'
+test('bill: the best plan leaves the traps and the two databases alone', () => { const b = bestPlan(); for (const x of ['standby', 'bak', 'db']) assert.ok(!b.ids.includes(x)); assert.ok(LINES.filter(l => b.ids.includes(l.id)).reduce((a, l) => a + l.hours, 0) <= WEEK); assert.ok(b.saves > 12000) })
+test('commitments: promising everything for three years loses in a bad future, and a modest promise does not', () => {
+  assert.ok(plan(1, 3, 'fall', false).saved < plan(0.6, 3, 'fall', false).saved); assert.ok(plan(1, 3, 'fall', false).saved < 0); assert.ok(plan(0.5, 3, 'fall', false).saved > 0.15)
+  assert.ok(plan(1, 3, 'fall', false).wasted > 300); assert.equal(plan(0, 3, 'flat', false).saved, 0)
+})
+test('recovery: two live regions do not survive a stolen key, plain backups elsewhere do', () => {
+  assert.equal(outcome('active', 'thief', false, false)[0], Infinity); assert.ok(outcome('restore', 'thief', false, false)[0] < Infinity)
+  assert.ok(price('restore', false, true) < price('pilot', false, false)); assert.ok(outcome('active', 'region', false, false)[0] < outcome('restore', 'region', false, false)[0])
+})
+test('cells: smaller groups hurt fewer, and shuffling hurts fewest', () => {
+  assert.equal(hurt('shared', 2).down, CUSTOMERS); assert.equal(hurt('cells', 2).down, 200); assert.equal(hurt('shuffle', 2).groups, 66); assert.equal(hurt('shuffle', 4).groups, 495)
+  assert.ok(hurt('shuffle', 2).down < 20); const h = hand(5, 4); assert.equal(new Set(h).size, 4); assert.deepEqual(h, hand(5, 4))
+})
+test('metal: small loads favour the cloud, big steady ones do not, and spikes change the answer', () => {
+  const l = { cores: 8, tb: 1, egress: 0.5, busy: 50, hours: 30, rate: 60 }, c = compare(l); assert.ok(c.cloud.total < c.own.total && c.cloud.total < c.rent.total)
+  const b = compare({ ...l, cores: 512, tb: 300, egress: 200 }); assert.ok(b.own.total < b.cloud.total && b.rent.total < b.cloud.total)
+  assert.ok(compare({ ...l, cores: 128, busy: 5 }).own.machines > compare({ ...l, cores: 128, busy: 50 }).own.machines * 5)
+})
