@@ -76,11 +76,13 @@ Debug profiles set the privileges: `general` (the default), `baseline`, `restric
 kubectl debug node/worker-3 -it --image=ubuntu --profile=sysadmin
 chroot /host
 crictl ps --name api
-crictl inspect <container-id> | grep -m1 '"pid"'
-nsenter -t <pid> -n ss -tnp
-cat /proc/<pid>/limits
-ls /proc/<pid>/fd | wc -l
+crictl inspect "$CONTAINER" | grep -m1 '"pid"'
+nsenter -t "$PID" -n ss -tnp
+cat "/proc/$PID/limits"
+ls "/proc/$PID/fd" | wc -l
 ```
+
+`CONTAINER` is the ID that `crictl ps` prints, and `PID` the number that `crictl inspect` shows.
 
 `crictl` talks to the container runtime directly, so it works when the API server does not. Its changes are not coordinated with the kubelet, so look and do not create or delete.
 

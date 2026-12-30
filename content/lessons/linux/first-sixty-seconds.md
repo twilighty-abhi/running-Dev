@@ -85,8 +85,8 @@ On a host running containers, a group can starve while the machine looks healthy
 
 ```bash
 grep . /proc/pressure/*
-cat /sys/fs/cgroup/<path>/cpu.stat /sys/fs/cgroup/<path>/memory.events
-kubectl describe node <node>     # conditions and events
+cat "/sys/fs/cgroup/$SLICE/cpu.stat" "/sys/fs/cgroup/$SLICE/memory.events"
+kubectl describe node "$NODE"    # conditions and events
 kubectl get events --sort-by=.lastTimestamp
 ```
 
