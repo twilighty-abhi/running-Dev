@@ -1,0 +1,50 @@
+title: One state, or many?
+summary: A growing team's single state has become slow and frightening. Where do you cut?
+part: infrastructure
+minutes: 5
+level: design
+brief: |
+  Tiffin's production lives in one state with 420 resources: network, database, queues and nine services. Six engineers apply to it.
+
+  A plan takes four minutes. They queue for the lock several times a day. Last week a service change nearly shipped a database parameter change that someone else had merged and not applied.
+ask: What do you do first?
+metrics: [{ id: plan, label: Plan time, v: 4 min }, { id: radius, label: One apply can touch, v: everything }, { id: states, label: States, v: "1" }]
+scene:
+  nodes:
+    team: { k: people, at: [1, 6], n: Six engineers }
+    state: { k: disk, at: [6, 6], n: One state, sub: 420 resources, s: slow }
+    db: { k: db, at: [11, 2], n: Database }
+    svc: { k: server, at: [11, 10], n: Nine services }
+  links: [[team, state], [state, db], [state, svc]]
+options:
+  - text: Move the database and queues into their own state, then look again
+    verdict: best
+    title: Service changes can no longer touch data
+    why: It is the cut that buys the most safety for the least work. Use removed blocks in the old state and import blocks in the new one, with both pipelines frozen, and check that both plans are empty. Network is a sensible second cut. Services can stay together until ownership or speed asks for more.
+    set: { state: { n: Apps state, sub: about 370, s: ok }, data: { k: disk, at: [6, 0.5], n: Data state, sub: about 50 } }
+    links: [[team, state], [state, svc], [data, db], [team, data, dash]]
+    metrics: { plan: about 3.5 min, radius: services only, states: "2" }
+  - text: Tell everyone to use -target for their own service
+    verdict: bad
+    title: Faster for a week, then nobody knows what is applied
+    why: Plans get quick and merged changes pile up unapplied elsewhere. Drift hides outside the target, and the next full plan is a surprise nobody can review. The documentation keeps -target for exceptional cases.
+    set: { state: { s: hot, tag: drift builds up } }
+    metrics: { plan: under 1 min, radius: everything, states: "1" }
+  - text: Split into one state per resource type and service, about 30 states
+    verdict: ok
+    title: Small plans, and a new job of ordering them
+    why: Each plan is quick and safe. But one feature now needs several applies in the right order, and six people must run and understand 30 pipelines. It can work with orchestration, after the need is proven.
+    set: { state: { n: "30 states", sub: hand ordered, s: slow } }
+    metrics: { plan: seconds each, radius: one slice, states: "30" }
+  - text: Use CLI workspaces, one per team
+    verdict: bad
+    title: Six copies of the same configuration, not six parts of it
+    why: A workspace is another state for the same code, in the same backend. It does not divide resources between teams, and applying the configuration in a new one would try to create everything again.
+    set: { state: { s: hot, tag: duplicates } }
+    metrics: { plan: 4 min, radius: everything, states: "6 copies" }
+thinking:
+  - Which resources would hurt most to lose, and how often do they change?
+  - Which things always change together and should stay together?
+  - How will the move itself be checked?
+takeaway: Cut first between data and everything that changes often. Add further states when a real pain asks, not to make a tidy diagram.
+lessons: [infrastructure/splitting-state, infrastructure/refactor-without-destroying]
