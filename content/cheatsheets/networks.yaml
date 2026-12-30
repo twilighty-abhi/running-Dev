@@ -1,0 +1,74 @@
+title: Networks and your own hardware on two pages
+sections:
+  - title: Ranges
+    table:
+      head: [Range, Use]
+      cells:
+        - ["`10/8`, `172.16/12`, `192.168/16`", "Private IPv4"]
+        - ["`100.64.0.0/10`", "Carrier NAT and Tailscale. Leave it alone"]
+        - ["`172.17.0.0/16` upwards", "Docker's default networks"]
+        - ["`fd` + 40 random bits `/48`", "Private IPv6"]
+        - ["`home.arpa`, `.internal`", "Names for private use"]
+  - title: Numbers
+    numbers:
+      - { n: "251", what: usable addresses in a /24 on AWS }
+      - { n: "1420", what: WireGuard MTU on a 1500 byte path }
+      - { n: "1472", what: largest ping payload that fits 1500 bytes }
+      - { n: 25 s, what: usual WireGuard keepalive behind NAT }
+      - { n: 1.30%, what: "drive failure rate, Backblaze Q3 2026" }
+      - { n: 90 to 110 s, what: Hetzner failover IP switch }
+  - title: Public certificate limits
+    table:
+      head: [From, Longest validity]
+      cells:
+        - ["15 March 2026", "200 days"]
+        - ["10 February 2027", "Let's Encrypt default 64 days"]
+        - ["15 March 2027", "100 days"]
+        - ["16 February 2028", "Let's Encrypt default 45 days"]
+        - ["15 March 2029", "47 days"]
+  - title: Debug in this order
+    items:
+      - "`dig +short name`"
+      - "`ip route get <ip>`"
+      - "`mtr -rwbzc 100 <ip>`, add `-T -P 443` if ICMP is filtered"
+      - "`ss -ti dst <ip>`"
+      - "`ping -M do -s 1472 <ip>`"
+      - "`tcpdump -ni any -s 128 -w f.pcap 'host <ip> and port 443'` on both ends"
+  - title: Symptom to cause
+    table:
+      head: [Symptom, Check first]
+      cells:
+        - ["Works outside, fails at home", "Hairpin NAT or split DNS"]
+        - ["Forward set, nothing arrives", "CGNAT: compare the WAN address"]
+        - ["Small works, large hangs", "MTU and filtered ICMP"]
+        - ["`SYN` with no reply", "Firewall or route"]
+        - ["Immediate reset", "Nothing listening there"]
+        - ["Published container port open despite ufw", "`DOCKER-USER`, or bind to `127.0.0.1`"]
+  - title: Before you expose anything
+    items:
+      - "Default deny in and forward, IPv4 and IPv6"
+      - "Outbound allowed by list from public zones"
+      - "BMC and hypervisor pages never public"
+      - "Scan yourself from outside"
+      - "Expiry alert on every certificate, measured from outside"
+  - title: BGP minimum
+    items:
+      - "Export only your listed prefixes"
+      - "Import filter and maximum prefix limit on every neighbour"
+      - "ROAs for your space, tight `maxLength`"
+      - "Roles (RFC 9234) where the neighbour supports them"
+      - "Watch your prefixes from outside"
+  - title: Storage survives
+    table:
+      head: [Layout, Loses]
+      cells:
+        - ["Mirror", "1 disk per pair"]
+        - ["RAIDZ1 / RAIDZ2", "1 / 2 disks per group"]
+        - ["Ceph, 3 copies", "Writes continue with 2"]
+        - ["Any of these", "Nothing against deletion. Keep a backup"]
+  - title: Two sites
+    items:
+      - "Quorum is n/2 + 1. Put a third vote in a third place"
+      - "Fence before you promote"
+      - "Without a witness, let a person decide"
+      - "List what stays single: domain, provider account, config source, people"
