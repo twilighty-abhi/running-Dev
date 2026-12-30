@@ -1,0 +1,109 @@
+title: A telemetry service overwhelmed the control planes that were needed to remove it
+org: OpenAI
+date: 11 December 2024
+summary: A monitoring rollout that passed staging flooded the Kubernetes API in large clusters, DNS failed as caches expired, and the fix had to go through the API that was drowning.
+part: kubernetes
+minutes: 8
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 4 h 22 min, what: from first customer impact at 3:16 PM to all clusters recovered }
+  - { n: 25 min, what: "from the deploy pipeline reaching clusters (2:51) to customer impact (3:16)" }
+  - { n: 20 min, what: over which cached DNS records expired and services began to fail }
+steps:
+  - t: 10 Dec
+    title: A new telemetry service passes in staging
+    text: |
+      OpenAI runs hundreds of Kubernetes clusters. To see more of what their control planes are doing, it builds a new service that collects detailed control plane metrics. It is deployed to a staging cluster and works as expected. All times here are US Pacific (PST).
+    sources: [1]
+    decide:
+      ask: Before the fleet rollout you have checked CPU and memory use in every cluster and tuned requests per cluster. What else do you insist on?
+      options:
+        - text: A few more days of the same test in staging
+          why: Time does not reproduce size. The fault only showed above a certain cluster size, which more days on a smaller cluster would not reach.
+        - text: A phased rollout that reaches one large cluster first and watches API server load before going on
+          right: true
+          why: This service runs on every node and talks to the API server, so the shared thing at risk is the control plane. OpenAI committed to phased rollouts that check control plane health as well as workloads.
+        - text: Tighter CPU and memory limits on the new pods
+          why: Sensible, but it protects the nodes. The cost landed on the API servers, which these limits do not touch.
+  - t: "2:23 PM"
+    title: 11 December, afternoon. The change is merged
+    text: |
+      The change is merged at 2:23 PM and the deployment pipeline starts. From 2:51 to 3:20 it is applied to all clusters.
+    sources: [1]
+  - t: "2:51 PM"
+    title: Every node starts asking expensive questions
+    text: |
+      The service's configuration makes every node in a cluster run resource-intensive Kubernetes API operations, and the cost of each grows with the size of the cluster. In large clusters, thousands of nodes do this at once, and the API servers are overwhelmed.
+
+      Workloads keep running for a while, because the data plane can work largely without the control plane. DNS cannot: service discovery depends on it.
+    sources: [1]
+  - t: "3:13 PM"
+    title: Alerts fire, but caches have been hiding the damage
+    text: |
+      Alerts reach engineers at 3:13, and minor customer impact begins at 3:16. Each node's DNS cache has been answering with stale records, so failures were delayed long enough for the rollout to keep going. As records expire over the next 20 minutes, services that need live DNS start to fail.
+
+      The empty caches also multiply the load on the DNS servers, which adds more pressure on the control plane.
+    sources: [1]
+  - t: "3:16 PM"
+    title: The cause is found almost at once
+    text: |
+      The team identifies the new telemetry service as the cause. Removing it means talking to the Kubernetes API, and in the large clusters the API servers are too busy to answer.
+    sources: [1]
+    decide:
+      ask: You know the fix and cannot apply it. What now?
+      options:
+        - text: Retry the delete until a request gets through
+          why: Your request joins the same queue that is failing, and automated retries add to it. You may wait a long time.
+        - text: Restart the nodes so the service stops and comes back clean
+          why: Restarted nodes ask the API server for everything again and lose their DNS caches, and the service would be scheduled on them again. This is reasoning; the write-up does not discuss it.
+        - text: Take load off the API servers and add capacity to them, by several routes at once
+          right: true
+          why: Once the API answers again, you can remove the service. OpenAI shrank clusters, blocked network access to the admin APIs and scaled up API servers, all in parallel.
+  - t: "3:27 PM"
+    title: Traffic is moved away
+    text: |
+      Engineers begin shifting traffic off affected clusters. Customer impact reaches its maximum at 3:40.
+    sources: [1]
+  - t: after 3:27 PM
+    title: Three ways back in
+    text: |
+      Shrinking clusters reduces the total API load. Blocking access to the Kubernetes admin APIs stops new expensive requests and gives the servers room. Larger API servers work through the backlog. Together they restore enough control to remove the service.
+    sources: [1]
+  - t: "4:36 PM"
+    title: The first cluster recovers
+    text: |
+      Clusters improve quickly once their control plane is reachable, and traffic is moved to the healthy ones. Some stay degraded: many services try to download resources at the same moment, saturate limits and need manual help.
+    sources: [1]
+  - t: "5:36 PM"
+    title: Services come back
+    text: |
+      The API recovers substantially at 5:36 and ChatGPT at 5:45. ChatGPT and Sora are fully recovered at 7:01.
+    sources: [1]
+  - t: "7:38 PM"
+    title: All clusters recovered
+    text: |
+      The API is fully recovered across all models. OpenAI says the outage was not caused by a security incident or a recent launch.
+    sources: [1]
+trigger: |
+  Rollout of a new telemetry service whose configuration made every node issue costly Kubernetes API operations.
+causes:
+  - The cost of the operations grew with cluster size, and the staging cluster was too small to show it.
+  - Checks before and during the rollout watched service resource use and health, not API server load.
+  - DNS caching delayed the symptoms until the change was nearly everywhere.
+  - Service discovery through Kubernetes DNS tied the data plane to the control plane.
+  - There was no way to reach the API server when it was overloaded, so the offending service was hard to remove.
+changed: OpenAI committed to phased rollouts for infrastructure changes with monitoring of both workloads and control planes, to fault injection tests including running without the control plane, to break-glass access to the API servers, to reducing the dependence of the data plane on the control plane, and to faster, rate limited cluster startup with regular rebuild exercises.
+lesson: |
+  Anything that runs on every node is a change to the control plane, even when it only watches. Its cost is per node multiplied by the number of nodes, and sometimes by cluster size again.
+
+  And check your way back in. If the tool that reverts a change depends on the thing the change can break, you do not have a rollback yet.
+atYourSize:
+  small: With a handful of nodes this exact failure is unlikely. Still, roll agents out to one cluster or node pool first, and know how you would get in if the API stopped answering.
+  medium: Watch API server request rate, latency and rejected requests during every rollout. Review the API permissions and list calls of every agent that runs on each node, and use watches or caches in place of repeated full lists.
+  large: Stage changes by cluster, including a cluster of your largest size, with a wait longer than your DNS TTL. Protect a path to the API server with priority and fairness settings, and test that the data plane survives without it.
+unsure: The write-up does not name the API operations, give cluster sizes, say what the DNS TTL was or how the new service was deployed to nodes. It does not say which of the three measures did most.
+sources:
+  - title: "OpenAI Status: API, ChatGPT and Sora facing issues, with post-mortem"
+    url: https://status.openai.com/incidents/ctrsv3lwd797
+    note: The company's own write-up and timeline

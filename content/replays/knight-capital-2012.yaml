@@ -1,0 +1,114 @@
+title: One server of eight kept old code, and a reused flag switched it on
+org: Knight Capital
+date: 1 August 2012
+summary: A missed server, dead code that could still run and no automatic stop cost a trading firm over $460 million in about 45 minutes.
+part: safe-delivery
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: $460M+, what: lost on positions nobody intended to take }
+  - { n: 45 min, what: approximate period in which the orders were sent }
+  - { n: 4M+, what: "executions in 154 stocks, from 212 incoming orders" }
+steps:
+  - t: 2003 to 2005
+    title: A feature is retired, but its code stays
+    text: |
+      SMARS is Knight's automated router: it takes a customer's "parent" order and sends smaller "child" orders to the market. It once had a function called Power Peg. Knight stopped using it in 2003 and left the code callable.
+
+      In 2005 the counter that told Power Peg to stop once a parent order was filled was moved earlier in the code. Power Peg was not retested.
+    sources: [1]
+    decide:
+      ask: It is 2012. New code for a New York Stock Exchange programme will replace Power Peg, and there is a spare flag that used to activate it. How do you release this?
+      options:
+        - text: Reuse the flag, and delete Power Peg in the same release
+          why: It works only if every server takes the release. A server that misses it reads the new flag as an order to run the old code.
+        - text: Delete Power Peg in an earlier release, check every server, then add the feature with a new flag
+          right: true
+          why: Each step is safe even if a server is missed, because an unknown flag does nothing and dead code is already gone. This is design reasoning. The order finds that Knight had no written deployment procedure and no second check.
+        - text: Keep Power Peg in place as a fallback and switch between them by configuration
+          why: A fallback nobody has tested since it was changed is not a fallback. It is a second program in production that no one knows the behaviour of.
+  - t: 27 July
+    title: The new code is deployed in stages
+    text: |
+      Knight copies the new code to a few of the eight SMARS servers on successive days. The old Power Peg section is meant to be replaced, and its flag now means "use the new programme".
+    sources: [1]
+  - t: "08:01"
+    title: 1 August. Emails mention Power Peg
+    text: |
+      All times are US Eastern. Before the market opens, an internal system starts sending automated "BNET reject" messages that name SMARS and report "Power Peg disabled". 97 of them reach a group of staff before 9:30. They were not designed as alerts, and people did not normally read them.
+    sources: [1]
+    decide:
+      ask: You are on that list and you open one at 08:15. Power Peg has not been used in years. What do you do?
+      options:
+        - text: File it for later. It is a pre-market message from a system that says the feature is disabled
+          why: It reads like noise, and these messages were not treated as alerts. It was a live sign that something was still reaching for the old code, more than an hour before it mattered.
+        - text: Compare the running code on all eight servers before 9:30, and keep SMARS off the market if you cannot confirm it
+          right: true
+          why: An error naming retired code, days after a release, is a question about what is deployed. The SEC order says these messages gave an opportunity to find the fault before the open.
+        - text: Wait for the open and watch the positions
+          why: By the time positions show a problem, orders are already filled. Watching is not a control.
+  - t: "09:30"
+    title: The market opens and one server never stops
+    text: |
+      Seven servers handle the new orders correctly. On the eighth, the new code had never been copied. There the flag wakes Power Peg, which sends child orders continuously, because it can no longer tell that a parent order is filled. Another part of Knight's system knows the orders are filled, and does not tell SMARS.
+    sources: [1]
+  - t: after 09:30
+    title: Positions pile up where no limit can stop them
+    text: |
+      Unmatched executions collect in an account with a $2 million gross position limit. The limit is not connected to order entry. Senior staff see the positions growing in the monitoring tool, which raises no automated alerts, does not show the limits, and falls behind under high volume. Nobody can quickly tell where the positions come from.
+    sources: [1]
+    decide:
+      ask: Orders are flooding out, the positions are growing and you do not yet know why. The last change to SMARS was the new code. What do you do?
+      options:
+        - text: Remove the new code from the servers that have it
+          why: Rolling back the latest change is the usual reflex. Here the new code was what kept seven servers from running the old one.
+        - text: Cut SMARS off from the market, then investigate
+          right: true
+          why: You can stop the harm without understanding it. The SEC order says Knight needed clear guidance on when to disconnect a malfunctioning system.
+        - text: Keep it connected and search the logs for the faulty component
+          why: Each minute of diagnosis on a live system is more orders. Knight stayed connected while its technologists worked.
+  - t: after 09:30
+    title: The rollback makes it worse
+    text: |
+      Knight had no written incident procedure and relied mainly on its technology team, working in the live market. In one attempt, they uninstall the new code from the seven servers where it was correct. Incoming parent orders with the flag set now activate Power Peg on those servers too.
+    sources: [1]
+  - t: ~10:15
+    title: About 45 minutes of orders
+    text: |
+      By the time the orders stop, 212 incoming parent orders have produced millions of child orders and more than 4 million executions in 154 stocks, for more than 397 million shares. Knight holds a net long position of about $3.5 billion in 80 stocks and a net short position of about $3.15 billion in 74.
+    sources: [1]
+  - t: later
+    title: The loss
+    text: |
+      Knight realises a loss of more than $460 million and runs into net capital problems. In July 2013 its parent company combines with GETCO.
+    sources: [1]
+  - t: 16 Oct 2013
+    title: The SEC issues its order
+    text: |
+      The Commission finds that Knight broke the market access rule and short sale rules, censures it and imposes a $12 million penalty. Knight consented without admitting or denying the findings.
+
+      The order also notes an earlier event: in October 2011, test data left in use after a disaster recovery test cost nearly $7.5 million. Knight fixed that particular case and did not look more widely at its controls.
+    sources: [1]
+trigger: |
+  Orders carrying a repurposed flag reached one SMARS server that had not received the new code, and ran the retired Power Peg function there.
+causes:
+  - Unused code stayed on production servers for years, and a later change had broken its stop condition.
+  - A flag was given a new meaning while code with the old meaning could still be running.
+  - The deployment had no second check and no written procedure, so a missed server went unseen.
+  - No automated control compared orders leaving SMARS with orders entering it, or stopped orders when exposure passed a limit.
+  - There was no incident procedure that said when to disconnect, and the rollback spread the fault.
+changed: The order records that Knight agreed to have an independent consultant review its software development lifecycle and its risk controls, including deployment, order routers, automated firm-wide capital limits and incident response, and to adopt the recommendations.
+lesson: |
+  Verify what is running on every host, not what the deploy was meant to do. Delete code you have retired, and never give an old flag a new meaning.
+
+  A rollback is another change. Before you run it, ask what the old code does with the traffic and data that exist now. When a system is doing damage and you do not understand it, stopping it beats repairing it.
+atYourSize:
+  small: After each deploy, have the pipeline ask every instance for its version and fail if one differs. Delete dead code and old flags as part of normal work.
+  medium: Deploy immutable images so a host cannot keep old code, alert on unusual rates of orders, messages or charges, and write down who may switch a service off and how.
+  large: Put automatic limits in the request path for anything that spends money or cannot be undone, make them independent of the code they guard, and rehearse the off switch.
+unsure: The order does not say exactly when or how the orders were stopped, when during the 45 minutes the new code was uninstalled, or why the technician missed one server. The time ~10:15 is 09:30 plus the 45 minutes it gives. It was written to decide a regulatory case, so it says little about what the people on duty knew minute by minute.
+sources:
+  - title: "SEC order, Release No. 70694: In the Matter of Knight Capital Americas LLC"
+    url: https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf
+    note: Findings of fact, 16 October 2013
