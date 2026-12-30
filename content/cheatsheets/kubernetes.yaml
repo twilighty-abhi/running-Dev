@@ -1,0 +1,62 @@
+title: Kubernetes debugging on one page
+sections:
+  - title: Where did it stop
+    table:
+      head: [You see, Look at]
+      cells:
+        - ["Deployment, no ReplicaSet", controller manager]
+        - ["ReplicaSet, no pods", "kubectl describe rs (quota, webhook, Pod Security)"]
+        - [Pod Pending, "kubectl describe pod (scheduler events)"]
+        - [ContainerCreating, "events for network, volume, image"]
+        - [CrashLoopBackOff, "kubectl logs --previous"]
+        - [Running but not ready, readiness probe events]
+        - [Ready but no traffic, "kubectl get endpointslices, then network policy"]
+        - [Stuck Terminating, "finalizers, then kubectl get apiservice"]
+  - title: Commands
+    items:
+      - "kubectl rollout status deployment/web --timeout=5m"
+      - "kubectl get events --sort-by=.lastTimestamp"
+      - "kubectl get pod web -o yaml (conditions, last state, exit code)"
+      - "kubectl drain NODE --ignore-daemonsets"
+      - "kubectl get flowschemas"
+      - "etcdctl endpoint status -w table"
+  - title: Defaults worth knowing
+    numbers:
+      - { n: "30 s", what: termination grace period, including preStop }
+      - { n: "50 s", what: silence before a node is marked unknown }
+      - { n: "300 s", what: toleration of an unreachable node before eviction }
+      - { n: "10 s", what: probe period, with a 1 s timeout and 3 failures }
+      - { n: "25%", what: rolling update surge (rounds up) and unavailable (rounds down) }
+      - { n: "1 h", what: how long events are kept }
+      - { n: "2 GiB", what: etcd backend quota }
+  - title: Sums
+    table:
+      head: [Question, Sum]
+      cells:
+        - [Autoscaler target, "ceil(replicas x current / target), ignored within 10%"]
+        - [Quorum, "half the members, rounded down, plus 1"]
+        - [Grace period, "more than preStop sleep + longest request"]
+        - [CPU limit, "400m = 40 ms of CPU in each 100 ms"]
+  - title: Status codes
+    table:
+      head: [Code, Meaning]
+      cells:
+        - ["401", who are you]
+        - ["403", not allowed]
+        - ["409", "object changed, or a field has another owner"]
+        - ["410", "watch or page token too old, list again"]
+        - ["429", "slow down (or, for eviction, the disruption budget says no)"]
+  - title: Before you ship a workload
+    items:
+      - A memory request and limit, and a CPU request.
+      - A readiness probe. Liveness only for hangs, never checking a dependency.
+      - Two or more replicas spread across nodes.
+      - A preStop sleep and a SIGTERM handler.
+      - A disruption budget that allows at least one eviction.
+      - "Volumes: WaitForFirstConsumer, Retain, and a restored backup."
+  - title: Break glass
+    items:
+      - "Webhook blocking writes: save its configuration, delete it, repair, restore."
+      - "Node truly powered off: taint node.kubernetes.io/out-of-service, remove after repair."
+      - "etcd full: stop the writer, compact, defrag one member at a time, disarm."
+      - "Finalizer stuck: repair its controller first; remove it only after cleaning up what it guarded."

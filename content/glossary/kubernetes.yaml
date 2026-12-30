@@ -1,0 +1,48 @@
+- term: API server
+  def: The front door of a cluster. Every read and write of cluster objects goes through it, and it alone talks to etcd.
+- term: etcd
+  def: The replicated key-value store that holds every Kubernetes object.
+- term: Reconcile loop
+  def: A controller's cycle of reading what is wanted, reading what exists and acting on the difference.
+- term: Level-triggered
+  def: Acting on the current state instead of on each change, so that a missed event does no harm.
+- term: Informer
+  def: A client that lists a resource once, then watches it, keeping a local copy that controllers read.
+- term: Kubelet
+  def: The agent on each node that starts and watches the containers of the pods bound to that node.
+- term: Finalizer
+  def: A name on an object that stops it being removed until whoever owns that name has finished cleaning up.
+- term: Owner reference
+  def: A link from an object to its parent, used to delete children when the parent goes.
+- term: Admission controller
+  def: A check that can change or refuse a write to the API after the caller has been authorised.
+- term: API Priority and Fairness
+  def: The API server's queues and shares that stop one busy client from starving the others.
+- term: Watch cache
+  def: The API server's in-memory copy of objects, used to serve watches and most reads.
+- term: Taint and toleration
+  def: A taint makes a node repel pods. A toleration lets a pod accept that taint, without drawing it there.
+- term: Preemption
+  def: Removing lower priority pods so that a higher priority pod can be scheduled.
+- term: QoS class
+  def: Guaranteed, Burstable or BestEffort, derived from a pod's requests and limits.
+- term: Readiness probe
+  def: A repeated check that decides whether a pod receives Service traffic.
+- term: Liveness probe
+  def: A repeated check whose failure makes the kubelet restart the container.
+- term: PodDisruptionBudget
+  def: A limit on how many pods of an application may be removed by voluntary evictions at once.
+- term: EndpointSlice
+  def: A list of some of the pod addresses behind a Service, with whether each is ready.
+- term: kube-proxy
+  def: The per node program that writes packet rules so that a Service address reaches a pod.
+- term: Gateway API
+  def: The Kubernetes resources for routing traffic into a cluster, split between provider, platform team and application team.
+- term: StatefulSet
+  def: A workload whose pods keep fixed names and their own volumes across restarts and moves.
+- term: PersistentVolumeClaim
+  def: A request for storage that binds a pod to a volume.
+- term: HorizontalPodAutoscaler
+  def: A controller that changes the number of replicas to hold a metric near its target.
+- term: Admission webhook
+  def: A service of yours that the API server calls to change or refuse a write.
