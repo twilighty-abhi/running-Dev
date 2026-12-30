@@ -18,7 +18,7 @@ export function Cheatsheet() {
   if (!f) return <Loading />
   return <div className="paper"><div className="in band stack gl"><div className="row apart"><Head title={f.title} back={p && <Link to={`/course/${p.id}`}>{p.title}</Link>} /><button className="noprint" onClick={() => print()}>Print</button></div>
     <div style={{ columns: '420px 2', columnGap: 56 }}>{f.sections.map(s => <section key={s.title} className="stack" style={{ breakInside: 'avoid', paddingBottom: 34 }}><h3>{s.title}</h3>
-      {s.numbers && <dl className="rows">{s.numbers.map(n => <div key={n.what} style={{ gridTemplateColumns: '120px minmax(0,1fr)', padding: '9px 0' }}><dt>{n.n}</dt><dd>{n.what}</dd></div>)}</dl>}
+      {s.numbers && <dl className="rows">{s.numbers.map(n => <div key={n.what} style={{ gridTemplateColumns: '120px minmax(0,1fr)', padding: '9px 0' }}><dt>{n.n}</dt><dd><Html inline html={n.what} /></dd></div>)}</dl>}
       {s.table && <div className="scroll"><table><thead><tr>{s.table.head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{s.table.cells.map((r, i) => <tr key={i}>{r.map((c, j) => j ? <td key={j} data-l={s.table!.head[j]}><Html inline html={c} /></td> : <th key={j} scope="row"><Html inline html={c} /></th>)}</tr>)}</tbody></table></div>}
       {s.items && <ul className="stack g8" style={{ paddingLeft: 20 }}>{s.items.map((x, i) => <li key={i}><Html inline html={x} /></li>)}</ul>}</section>)}</div></div></div>
 }

@@ -94,8 +94,8 @@ export function parseLesson(src: string) {
 }
 
 /** YAML keys whose text is Markdown. Block keys may hold paragraphs; inline keys hold one line. */
-const BLOCK = new Set(['text', 'body', 'brief', 'explain', 'what', 'idea', 'example', 'happened', 'outcome', 'assumes', 'lesson', 'trigger'])
-const INLINE = new Set(['why', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'must', 'causes', 'changed', 'unsure', 'fact', 'oneLine', 'items', 'cells'])
+const BLOCK = new Set(['text', 'body', 'brief', 'explain', 'idea', 'example', 'happened', 'outcome', 'assumes', 'lesson', 'trigger'])
+const INLINE = new Set(['why', 'what', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'must', 'causes', 'changed', 'unsure', 'fact', 'oneLine', 'items', 'cells'])
 export function renderYaml(v: any, key = ''): any {
   if (typeof v === 'string') return BLOCK.has(key) ? mdBlock(v) : INLINE.has(key) ? mdInline(v) : v
   if (Array.isArray(v)) return v.map(x => renderYaml(x, key))
