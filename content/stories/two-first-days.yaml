@@ -1,0 +1,84 @@
+title: Two first days
+summary: The same new engineer, the same small change, with and without a paved road.
+part: platforms
+minutes: 7
+level: operate
+metrics: [{ id: a, label: Without a path }, { id: b, label: With a path }]
+scene:
+  nodes:
+    one: { k: person, at: [1, 3], n: Sam, sub: no path }
+    two: { k: person, at: [1, 13], n: Sam, sub: paved road }
+  links: []
+steps:
+  - short: Arrival
+    title: The same task
+    text: |
+      Suppose Sam joins on a Monday and is asked to fix a typo in an order email. We follow that day twice, at two otherwise similar companies.
+
+      The change takes a minute. Everything around it is what we are timing.
+    metrics: { a: Day 1, b: Day 1 }
+  - short: Accounts
+    title: Getting in
+    text: |
+      In the first company Sam asks for repository access, then learns the cloud account needs a separate request, approved by someone on leave.
+
+      In the second, accounts follow from the team Sam was added to before arriving.
+    set: { asks: { k: queue, at: [4, 3], n: Access requests, s: slow }, sso: { k: key, at: [4, 13], n: Team access, s: ok } }
+    links: [[one, asks, bad], [two, sso]]
+    metrics: { a: Waiting, b: Has access }
+  - short: Laptop
+    title: Making it run
+    ask:
+      q: The setup guide was last followed a year ago. What is the most likely state of it?
+      options: ["Still correct from start to finish", "Broken somewhere, and you learn where by trying", "Accurate, although hardly anyone reads it now"]
+      answer: 1
+      why: Versions and names move. A guide that nothing runs decays without anyone noticing.
+    text: |
+      The README in the first company names a tool that was replaced. A colleague spends an hour with Sam and remembers two more steps that were never written.
+
+      The second has one setup command that checks what is missing and says how to fix it. CI runs it on a fresh machine every week.
+    set: { docs: { k: text, at: [7, 3], n: Old README, s: hot }, setup: { k: box, at: [7, 13], n: make setup, s: ok } }
+    links: [[asks, docs, bad], [sso, setup]]
+    metrics: { a: Day 3, b: "Day 1, before lunch" }
+  - short: Test
+    title: Is my change safe?
+    text: |
+      Sam runs the tests in the first company and eleven fail. Nobody knows which failures are normal.
+
+      In the second, tests pass on a clean checkout, so the one new failure is Sam's own, and it is quick to fix.
+    set: { redA: { k: monitor, at: [10, 3], n: 11 tests fail, s: hot }, green: { k: monitor, at: [10, 13], n: Tests pass, s: ok } }
+    links: [[docs, redA, bad], [setup, green]]
+    metrics: { a: Day 4, b: Day 1 }
+  - short: Ship
+    title: To production
+    text: |
+      Releases in the first company happen on Thursdays, run by the one person who knows the script. Sam's change waits for next week.
+
+      In the second, merging starts a pipeline that deploys to a few servers, compares them with the rest and carries on. Sam watches it arrive.
+    set: { hand: { k: person, at: [13, 3], n: Release owner, s: slow }, pipe: { k: pipeline, at: [13, 13], n: Pipeline, s: ok } }
+    links: [[redA, hand, bad], [green, pipe]]
+    metrics: { a: Day 9, b: Day 1 }
+  - short: Night
+    title: Something breaks
+    text: |
+      Weeks later the email service misbehaves. In the first company Sam does not know who owns it or where its logs are.
+
+      In the second, the owner, the dashboard and the rollback are linked from the service's own entry, because the path put them there at creation.
+    set: { hand: { n: Who owns this?, k: text, s: down }, pipe: { n: Roll back, k: switch } }
+    links: [[one, asks, idle], [redA, hand, cut], [two, sso, idle], [green, pipe]]
+    metrics: { a: Hours to find an owner, b: Minutes }
+  - short: Why
+    title: The difference is boring
+    ask:
+      q: What would you build first at the first company?
+      options: ["A developer portal with a service catalog", "A working setup command and a one-step deploy", "A new CI product with much faster runners"]
+      answer: 1
+      why: Those two remove the longest waits, need no platform team and can be done this month.
+    text: |
+      Neither company has better engineers. The second wrote down one way to do the common thing and keeps it working.
+
+      That can be a README, a script and a shared pipeline. It does not need a portal.
+    metrics: { a: Day 9, b: Day 1 }
+takeaway: Time a new engineer's first change to production. The waits you find are the platform's backlog, in order.
+note: An illustration with invented timings, not measurements of any company.
+lessons: [platforms/onboarding-and-docs, platforms/thinnest-viable-platform, platforms/golden-paths, platforms/feedback-loops]
