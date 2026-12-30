@@ -41,7 +41,7 @@ options:
     why: It feels like keeping the information without the pain. A night-time channel is read at breakfast.
     set: { pager: { s: off }, team: { s: ok } }
     links: [[rules, pager, cut], [pager, team, cut]]
-    metrics: { pages: "0", real: Next morning, sleep: Fine, until then }
+    metrics: { pages: "0", real: Next morning, sleep: "Fine, until then" }
 thinking:
   - For each page last month, what did the person do? If nothing, why did it page?
   - What would a customer have noticed?

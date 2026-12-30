@@ -6,9 +6,9 @@ level: operate
 metrics: [{ id: t, label: Minutes since page }, { id: fail, label: Orders failing }]
 scene:
   nodes:
-    users: { k: people, at: [1, 6], n: Customers }
-    app: { k: server, at: [6, 6], n: Order service, s: hot, sub: errors rising }
-    db: { k: db, at: [11, 6], n: Database }
+    users: { k: people, at: [1, 7], n: Customers }
+    app: { k: server, at: [6, 7], n: Order service, s: hot, sub: errors rising }
+    db: { k: db, at: [11, 7], n: Database }
     asha: { k: person, at: [3, 13], n: Asha, sub: on call }
   links: [[users, app, bad], [app, db]]
 steps:

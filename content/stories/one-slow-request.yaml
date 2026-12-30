@@ -33,7 +33,7 @@ steps:
       Request rate is flat, errors are slightly up. A deploy marker from the morning sits hours before the rise, so it is a poor suspect.
 
       Split by route, only the card payment path moved. The graph has done its job. It cannot name the slow step inside one request.
-    set: { dash: { k: monitor, at: [5, 2], n: Dashboard, sub: card route only } }
+    set: { dash: { k: monitor, at: [5, 1], n: Dashboard, sub: card route only } }
     links: [[users, app, bad], [app, pay], [app, db], [dash, app, dash]]
     metrics: { know: Card payments only }
   - short: Exemplar
