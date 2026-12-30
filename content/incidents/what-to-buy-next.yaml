@@ -1,0 +1,55 @@
+title: One mini PC, ₹35,000, what next?
+summary: You want to learn storage and failover, and several tempting purchases teach neither.
+part: home-lab
+minutes: 5
+level: design
+brief: |
+  You have one used mini PC with 16 GB running Proxmox and three K3s virtual machines. Everything, including your backups, sits on its one SSD.
+
+  You have ₹35,000 (about US$400). You want to learn two things: what happens to data when a machine dies, and how to get it back. Prices are late 2026 asking prices.
+ask: What do you buy?
+metrics: [{ id: fail, label: Can a machine die?, v: "No", bad: true }, { id: copy, label: Copy off the box?, v: "No", bad: true }, { id: left, label: Money left, v: "₹35,000" }]
+scene:
+  nodes:
+    you: { k: person, at: [1, 7], n: You }
+    pc: { k: server, at: [6, 7], n: Mini PC, sub: 3 VMs on one SSD }
+  links: [[you, pc]]
+options:
+  - text: More memory and a bigger SSD for the one box
+    verdict: bad
+    title: A larger single point of failure
+    why: It is the easiest upgrade and it lets you run more. Every copy still shares one power supply and one disk, so you cannot practise losing a machine, and your backups die with it.
+    set: { pc: { s: hot, sub: 32 GB, still one box } }
+    metrics: { fail: "No", copy: "No", left: "About ₹10,000" }
+  - text: A used RTX 3060
+    verdict: bad
+    title: A good card with nowhere to go, and the wrong lesson
+    why: Models are exciting and the price looks fair. A one-litre PC cannot take the card, so you also need a host, and none of it teaches storage or failover.
+    set: { gpu: { k: gpu, at: [10, 7], n: GPU, sub: no slot for it, s: off } }
+    metrics: { fail: "No", copy: "No", left: "About ₹8,000" }
+  - text: A second used mini PC and a small USB disk for backups
+    verdict: best
+    title: A real machine to kill, and a copy that survives it
+    why: Install both with ZFS, and two hosts let you replicate a VM's disk on a schedule, pull one plug and measure what was lost. The disk takes backups you can restore. The old laptop or a Pi can give the two nodes a third vote. You stop short of real three node quorum, which is the next purchase and a small one.
+    set: { pc2: { k: server, at: [10, 3.5], n: Second mini PC, s: ok }, bak: { k: disk, at: [10, 10.5], n: Backup disk, s: ok } }
+    links: [[you, pc], [pc, pc2, dash], [pc, bak]]
+    metrics: { fail: "Yes, with replication", copy: "Yes", left: "About ₹10,000" }
+  - text: A 4 TB NAS drive in an old PC
+    verdict: ok
+    title: Restores yes, failover no
+    why: A separate place for backups is the most protective thing on this list, and you can practise restores properly. With one cluster host, though, nothing can fail over.
+    set: { nas: { k: disk, at: [10.5, 7], n: NAS, sub: backups, s: ok } }
+    links: [[you, pc], [pc, nas]]
+    metrics: { fail: "No", copy: "Yes", left: "About ₹13,000" }
+  - text: A 2.5 GbE switch and network cards
+    verdict: bad
+    title: Faster links to nothing
+    why: Replicated storage does want a fast network, which is why this looks like preparation. With one machine there is nothing on the other end of the cable.
+    set: { sw: { k: switch, at: [10, 7], n: 2.5 GbE switch, s: ghost } }
+    metrics: { fail: "No", copy: "No", left: "About ₹22,000" }
+thinking:
+  - Which failure do I want to cause, and can I cause it after this purchase?
+  - Where is my only copy?
+  - Can a machine I already own play a small part?
+takeaway: Buy the thing that creates a new failure you can practise. More of the same box creates none.
+lessons: [home-lab/choose-a-tier, home-lab/storage-and-network, recovery/replication-is-not-backup]

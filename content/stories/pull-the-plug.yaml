@@ -1,0 +1,101 @@
+title: Pull the plug
+summary: Three small machines run a K3s cluster. One loses power. Watch what moves, what waits and what never comes back by itself.
+part: home-lab
+minutes: 7
+level: diagnose
+metrics: [{ id: t, label: Time since power loss }, { id: api, label: API }, { id: app, label: Web app }, { id: db, label: Database }]
+scene:
+  nodes:
+    you: { k: person, at: [1, 6], n: You }
+    n1: { k: node, at: [6, 1.5], n: Node 1, sub: holds the API address }
+    n2: { k: node, at: [6, 7.5], n: Node 2, sub: web copy }
+    n3: { k: node, at: [6, 13.5], n: Node 3, sub: web copy }
+    disk: { k: disk, at: [10.5, 1.5], n: Order volume, sub: copy on node 1 only }
+  links: [[you, n1], [n1, disk]]
+steps:
+  - short: Before
+    title: Three servers, all well
+    text: |
+      Each machine is a K3s server, so each holds a copy of etcd. kube-vip has given the API one virtual address, and node 1 happens to hold it.
+
+      The web app has a copy on nodes 2 and 3. The order database has one replica, on node 1, with a local disk.
+    metrics: { t: "-", api: Answering, app: 2 copies, db: Up }
+  - short: Dark
+    title: The cable comes out
+    ask:
+      q: In the first second, what does the rest of the cluster know?
+      options: ["That node 1 has lost power", "Only that node 1 has not spoken", "That the disk has failed"]
+      answer: 1
+      why: Nobody sends a goodbye when power fails. A dead machine and a cut cable look the same from outside, which is why the cluster moves carefully.
+    text: |
+      Node 1 stops mid-sentence. The other two have no way to know why.
+
+      Your kubectl command hangs. The address it uses belonged to the dead machine a moment ago.
+    set: { n1: { s: off, tag: no power }, disk: { s: down, tag: unreachable } }
+    links: [[you, n1, cut], [n1, disk, cut]]
+    metrics: { t: 0 s, api: No answer, app: 2 copies, db: Down }
+  - short: Address
+    title: The address moves
+    text: |
+      Within seconds etcd on nodes 2 and 3 agrees on a leader, because two of three is a majority. Then kube-vip elects a new holder for the address. Node 2 announces that it has it.
+
+      kubectl works again. The web app never stopped serving from its two copies.
+    set: { n2: { s: ok, sub: holds the API address } }
+    links: [[you, n2], [n1, disk, cut]]
+    metrics: { t: A few seconds, api: Answering, app: 2 copies, db: Down }
+  - short: NotReady
+    title: Node 1 is marked unknown
+    text: |
+      After about 50 seconds without a heartbeat, the node turns NotReady. Its pods drop out of the list of ready endpoints, so no traffic is sent to them.
+
+      Nothing is rescheduled yet. Listing pods still shows the database as Running, which is the last thing anyone heard.
+    set: { n1: { tag: NotReady } }
+    metrics: { t: About 50 s, api: Answering, app: 2 copies, db: Down }
+  - short: Waiting
+    title: Five quiet minutes
+    ask:
+      q: Why does the cluster not start a new database pod immediately?
+      options: ["It might only be a blip", "The scheduler is on node 1", "etcd has lost quorum"]
+      answer: 0
+      why: Every pod tolerates an unreachable node for 300 seconds by default. A short network blip should not restart everything.
+    text: |
+      Each pod on the silent node has a default toleration of 300 seconds. The cluster is waiting on purpose.
+
+      This is the moment people start deleting things. Look first: kubectl get nodes, then describe the node.
+    metrics: { t: 1 to 5 min, api: Answering, app: 2 copies, db: Down }
+  - short: Eviction
+    title: Eviction, and a pod that stays
+    text: |
+      At about six minutes the pods on node 1 are marked for deletion. No kubelet is there to confirm, so they stay Terminating.
+
+      A Deployment would simply make another pod elsewhere. A StatefulSet will not, because a second database-0 while the first might exist could write twice.
+    set: { n1: { tag: pods Terminating } }
+    metrics: { t: About 6 min, api: Answering, app: 2 copies, db: Down }
+  - short: The disk
+    title: And the data is still in the dark
+    text: |
+      Even if you force the pod away, its volume is on node 1's disk. A new pod cannot use it. It waits, or it starts empty if you delete the claim, which is worse.
+
+      High availability of the control plane did nothing for this database.
+    set: { disk: { s: hot, tag: only copy } }
+    metrics: { t: 6 min and on, api: Answering, app: 2 copies, db: Down }
+  - short: Return
+    title: Power returns
+    text: |
+      You plug node 1 back in. It rejoins etcd, catches up, and the old pods are cleared. The database starts again from its own disk. kube-vip may leave the address on node 2.
+
+      Had the disk died with the machine, you would now be restoring from last night.
+    set: { n1: { s: ok, tag: Ready, sub: rejoined }, disk: { s: ok, tag: mounted again } }
+    links: [[you, n2], [n1, disk]]
+    metrics: { t: After power, api: Answering, app: 2 copies, db: Up }
+  - short: Fix
+    title: What to change
+    text: |
+      Give the data a second home: a database with a replica on another node, or replicated volumes, plus a backup off the cluster.
+
+      Then pull the plug again and write down the times. They are your recovery plan.
+    set: { copy: { k: db, at: [10.5, 7.5], n: Database replica, sub: on node 2 } }
+    links: [[you, n2], [n1, disk], [disk, copy, dash]]
+takeaway: Three servers keep the cluster alive. Only a second copy of the data keeps your service alive.
+note: Timings are Kubernetes defaults and vary with your settings. Election times depend on the hardware. The real order of events has more steps than this.
+lessons: [home-lab/three-nodes, kubernetes/when-a-node-dies, clusters/three-or-five]
