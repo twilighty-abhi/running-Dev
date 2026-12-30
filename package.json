@@ -1,0 +1,40 @@
+{
+  "name": "devops-in-depth",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "check": "node scripts/check-content.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "build": "vite build && cp dist/index.html dist/404.html",
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.ts",
+    "links": "node scripts/check-links.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.2",
+    "@fontsource-variable/urbanist": "^6.0.2",
+    "@fontsource/gloock": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "marked": "^18.4.5",
+    "playwright-core": "^1.66.1",
+    "shiki": "^4.8.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "yaml": "^2.9.1"
+  }
+}
