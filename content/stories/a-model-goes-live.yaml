@@ -1,0 +1,103 @@
+title: A model goes live, gate by gate
+summary: Follow a new delivery estimate model from the training data to promotion, and see what each stage can stop.
+part: mlops
+minutes: 8
+level: operate
+metrics: [{ id: v, label: Orders using the new model }, { id: err, label: Average error of the new model }]
+scene:
+  nodes:
+    data: { k: db, at: [1, 2], n: Orders data, sub: 6 months }
+    live: { k: server, at: [11.5, 14], n: Estimate service, sub: model 7 }
+    users: { k: people, at: [6, 14], n: Customers }
+  links: [[users, live]]
+steps:
+  - short: The data
+    title: Pin what you train on
+    text: |
+      Tiffin wants a better delivery estimate. The pipeline starts by tagging a snapshot of six months of finished orders, so that this exact data can be found again next year.
+
+      Customers are served by model 7. Nothing in this story touches them until near the end.
+    metrics: { v: "None", err: "-" }
+  - short: Checks
+    title: Refuse bad data
+    text: |
+      Before training, the data is checked: columns and types, speeds that a city street could have, the share of empty values, and row counts against the same weekdays.
+
+      A failure here stops the run, and model 7 stays where it is.
+    set: { check: { k: gate, at: [4.5, 2], n: Data checks, s: ok, tag: passed } }
+    links: [[data, check], [users, live]]
+  - short: Train
+    title: Train, and write it all down
+    text: |
+      Training produces candidate 8. The run records the code commit, the data tag, the settings and the image digest without anybody typing them.
+
+      Its average error on the last three weeks is 4.1 minutes. Model 7 scores 4.3 on the same weeks.
+    set: { train: { k: pipeline, at: [8, 2], n: Training run }, cand: { k: model, at: [11.5, 2], n: Candidate 8, sub: not released } }
+    links: [[data, check], [check, train], [train, cand], [users, live]]
+    metrics: { v: "None", err: 4.1 min }
+  - short: Gate
+    title: Better on average, worse across the river
+    ask:
+      q: The average improved, but one district's error rose from 5 to 9 minutes. What should the gate do?
+      options: ["Pass it, the average is better", "Block it and say which slice failed", "Release it to that district only", "Lower the limit until it passes"]
+      answer: 1
+      why: A slice limit exists for exactly this. The customers in that district do not get the average.
+    text: |
+      The gate compares slices. Across the river, where a new bridge road opened in March, candidate 8 is far worse than model 7.
+
+      The gate says no. No meeting is needed.
+    set: { gate: { k: gate, at: [11.5, 7], n: Model gate, s: hot, tag: slice failed }, cand: { sub: blocked, s: slow } }
+    links: [[data, check], [check, train], [train, cand], [cand, gate, bad], [users, live]]
+    metrics: { v: "None", err: river 9 min }
+  - short: Fix
+    title: Fix the data, not the limit
+    text: |
+      The training window held two months from before the bridge opened, when trips across the river took longer. The team excludes that period for the district and records why, in Git.
+
+      Candidate 9 scores 4.0 overall and 5 minutes across the river. It passes every slice, and it loads and answers in the same server image that production runs.
+    set: { cand: { n: Candidate 9, sub: passed, s: ok }, gate: { s: ok, tag: passed } }
+    links: [[data, check], [check, train], [train, cand], [cand, gate], [users, live]]
+    metrics: { v: "None", err: 4.0 min }
+  - short: Register
+    title: Into the registry
+    text: |
+      Candidate 9 is registered with its lineage and a short model card, and marked as challenger.
+
+      Promotion will write its version and file digest into the deployment repository. Production never asks for "the newest one".
+    set: { reg: { k: registry, at: [8, 7], n: Model registry, sub: "9 = challenger" } }
+    links: [[data, check], [check, train], [gate, reg], [users, live]]
+  - short: Shadow
+    title: Live input, no consequences
+    ask:
+      q: What can a week in shadow tell you?
+      options: ["Whether customers are now any happier", "How it copes with live input and differs", "Whether it treats every district fairly", "Nothing that the gate did not show"]
+      answer: 1
+      why: Nobody sees its answers, so it cannot change behaviour. It can show trouble with real inputs.
+    text: |
+      Both models receive every request. Only model 7's answer is shown. Model 9's answers are logged beside it.
+
+      The log shows that model 9 predicts 25 minutes for every order from a restaurant that has no history yet. Training had dropped those rows.
+    set: { shadow: { k: model, at: [1, 9], n: Model 9, sub: shadow, s: slow } }
+    links: [[users, live], [live, shadow, dash], [reg, shadow, idle]]
+    metrics: { v: "None", err: new shops wrong }
+  - short: Canary
+    title: One order in ten
+    text: |
+      New restaurants now get a simple rule, and the same rule is tested in the pipeline. After another day in shadow, model 9 answers one order in ten.
+
+      The team watches errors, latency, the spread of estimates and, as orders arrive, how late they are against the promise.
+    set: { shadow: { sub: canary 10%, s: ok } }
+    links: [[users, live], [users, shadow], [reg, shadow, idle]]
+    metrics: { v: 1 in 10, err: 4.0 min }
+  - short: Promote
+    title: Promote, and keep the way back
+    text: |
+      After a full week, so that every weekday is counted, delivery arrivals are closer to the promise. A commit pins version 9 and its digest.
+
+      Model 7 stays in the registry, and its features are still produced. Going back is one revert.
+    set: { shadow: null, live: { sub: model 9, s: ok }, reg: { sub: "9 = champion" } }
+    links: [[users, live], [reg, live]]
+    metrics: { v: All, err: 4.0 min }
+takeaway: Every stage asks something the earlier ones cannot. The gate tests the past, the shadow tests live input, and only real traffic tests what happens to people.
+note: An invented example with illustrative numbers. A change meant to move orders or revenue would also need an A/B test.
+lessons: [mlops/gates-for-models, mlops/rolling-out-a-model, mlops/tracking-and-registry]
