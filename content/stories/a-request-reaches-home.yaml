@@ -1,0 +1,95 @@
+title: From a phone to a server at home
+summary: Your address is behind carrier NAT, so follow why the obvious way fails and how a connection from the inside fixes it.
+part: networks
+minutes: 7
+level: diagnose
+metrics: [{ id: reach, label: Request reaches home }, { id: open, label: Inbound ports open at home }]
+scene:
+  nodes:
+    phone: { k: phone, at: [1, 8], n: Phone, sub: mobile data }
+    dns: { k: dns, at: [3.5, 1.5], n: DNS }
+    cgn: { k: gate, at: [7, 8], n: Carrier NAT, sub: the only public IP }
+    router: { k: switch, at: [10, 8], n: Home router, sub: 100.72.4.9 }
+    home: { k: server, at: [13, 8], n: Home server, sub: photo app }
+  links: [[router, home, idle]]
+steps:
+  - short: The setup
+    title: A photo app at home
+    text: |
+      The server runs a photo app. The router's WAN address is `100.72.4.9`, inside the range set aside for carrier-grade NAT.
+
+      The public address that websites see belongs to the provider's box, shared with many other homes.
+    metrics: { reach: "No", open: "None" }
+  - short: Forward
+    title: The obvious fix
+    text: |
+      The owner adds a port forward on the router, port 443 to the server, and points a name at the public address a "what is my IP" page showed.
+
+      Both settings are accepted without complaint. Neither can help.
+    links: [[phone, dns], [router, home]]
+    metrics: { reach: "No", open: 443 on the router }
+  - short: Stopped
+    title: The packet never gets there
+    ask:
+      q: The phone sends a connection request to the public address. Where does it stop?
+      options: ["At the home server's firewall", "At the carrier's NAT, which has no mapping for it", "At DNS, which refuses private hosts", "At the home router, which rejects mobile users"]
+      answer: 1
+      why: Nothing inside opened this connection and nobody told the carrier's box where to send it, so it has no entry to follow.
+    text: |
+      DNS gives the phone the public address and the phone connects. The request arrives at the carrier's box, which has many customers behind that address and no rule for port 443.
+
+      It drops the packet. The router's forward is never consulted.
+    set: { cgn: { s: hot, tag: no mapping } }
+    links: [[phone, cgn, bad], [router, home, idle]]
+    metrics: { reach: "No", open: 443 but unused }
+  - short: Relay
+    title: Rent a public address
+    text: |
+      The owner rents a small server with a public address. The DNS name now points there, and the useless forward is removed.
+
+      The relay can be reached by anyone. It still cannot reach home, for the same reason the phone could not.
+    set: { relay: { k: vm, at: [7, 14], n: Rented relay, sub: public address }, cgn: { s: ok, tag: unchanged } }
+    links: [[phone, dns], [phone, relay], [router, home, idle]]
+    metrics: { reach: "No", open: "None" }
+  - short: Dial out
+    title: Home calls first
+    text: |
+      The home server starts a WireGuard tunnel to the relay. The packets go outwards, so the router and the carrier both remember the way back.
+
+      A keepalive every 25 seconds stops them forgetting while nobody is looking at photos.
+    set: { home: { tag: tunnel up, s: ok } }
+    links: [[home, router], [router, cgn], [cgn, relay]]
+    metrics: { reach: Tunnel ready, open: "None" }
+  - short: Through
+    title: The request rides the tunnel
+    text: |
+      The phone connects to the relay. A proxy there forwards the connection into the tunnel, and the reply returns the same way.
+
+      If the proxy passes TCP through untouched, TLS ends at home and the relay sees only ciphertext.
+    set: { relay: { s: ok, tag: forwarding } }
+    links: [[phone, relay], [relay, cgn], [cgn, router], [router, home]]
+    metrics: { reach: "Yes", open: "None" }
+  - short: Big photo
+    title: Thumbnails load, the photo hangs
+    ask:
+      q: Small pages load through the tunnel and a large photo stalls. What do you check?
+      options: ["The disk speed of the home server", "The packet size that fits through the whole path", "The DNS TTL of the name", "The expiry date of the certificate"]
+      answer: 1
+      why: The tunnel adds headers and the home line may already have a smaller MTU. Full-sized packets are the ones that fail.
+    text: |
+      The tunnel wraps every packet, and this home line carries slightly less than the usual 1500 bytes. The interface guessed too high.
+
+      Setting a lower MTU on both ends of the tunnel fixes it.
+    set: { home: { s: slow, tag: MTU too high } }
+    metrics: { reach: Small files only, open: "None" }
+  - short: The bill
+    title: What you now run
+    text: |
+      It works, with no inbound port open at home. The price is a relay to patch, one more thing to monitor, and a public front door that is yours to defend.
+
+      If the relay is down, the photos are unreachable from outside, while everyone at home notices nothing.
+    set: { home: { s: ok, tag: MTU fixed } }
+    metrics: { reach: "Yes", open: "None" }
+takeaway: Behind carrier NAT nobody can call you, so call out first and let the answer carry the traffic.
+note: Simplified. Real carrier NAT behaviour varies, IPv6 may offer a direct path, and mesh VPNs can sometimes connect both ends without a relay.
+lessons: [networks/nat-and-cgnat, networks/vpns-and-tunnels, home-lab/join-a-cheap-server]
