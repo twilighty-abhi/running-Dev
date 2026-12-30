@@ -12,8 +12,11 @@ import type { Scene } from '../src/types.ts'
 const filter = process.argv.slice(2).find(a => !a.startsWith('--')) ?? '', strict = process.argv.includes('--strict')
 let errors = 0, warnings = 0
 const seenAt = (f: string) => relative(ROOT, f)
-const err = (f: string, m: string) => { if (f.includes(filter)) { errors++; console.log(`error  ${seenAt(f)}: ${m}`) } }
-const warn = (f: string, m: string) => { if (f.includes(filter)) { warnings++; console.log(`warn   ${seenAt(f)}: ${m}`) } }
+/** A filter matches part of the path, or the `part` that a story, decision, outage or blueprint belongs to. */
+const partCache = new Map<string, boolean>()
+const wanted = (f: string) => { if (!filter || f.includes(filter)) return true; if (!f.endsWith('.yaml')) return false; if (!partCache.has(f)) { let ok = false; try { ok = new RegExp(`^part: ${filter}$`, 'm').test(readFileSync(f, 'utf8')) } catch { /* not a file */ } partCache.set(f, ok) } return partCache.get(f)! }
+const err = (f: string, m: string) => { if (wanted(f)) { errors++; console.log(`error  ${seenAt(f)}: ${m}`) } }
+const warn = (f: string, m: string) => { if (wanted(f)) { warnings++; console.log(`warn   ${seenAt(f)}: ${m}`) } }
 
 const LEVELS = ['recap', 'operate', 'diagnose', 'design', 'expert'], course = readYaml(join(CONTENT, 'course.yaml')), partIds = course.parts.map((p: any) => p.id)
 const planned = new Set<string>(course.parts.flatMap((p: any) => Object.keys(p.plan).map(s => `${p.id}/${s}`)))
@@ -21,7 +24,7 @@ const models = readYaml(join(CONTENT, 'models.yaml')), modelIds = new Set(models
 const all = files(), exists = new Set(all.map(f => { const { kind, id } = idOf(f); return `${kind}/${id}` }))
 const catalogSrc = readFileSync(join(ROOT, 'src/labs/catalog.ts'), 'utf8'), labIds = [...catalogSrc.matchAll(/\bid: '([^']+)'/g)].map(m => m[1])
 const widgetIds = [...readFileSync(join(ROOT, 'src/widgets/index.tsx'), 'utf8').matchAll(/'([\w-]+)': lazy/g)].map(m => m[1])
-const ROUTES = new Set(['/', '/course', '/practice', '/incident', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies'])
+const ROUTES = new Set(['/', '/course', '/practice', '/incident', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/capstones'])
 const linkOk = (u: string) => {
   const p = u.split(/[#?]/)[0], [, a, b, c] = p.split('/')
   if (ROUTES.has(p)) return true
@@ -30,7 +33,7 @@ const linkOk = (u: string) => {
   if (a === 'labs') return labIds.includes(b)
   if (a === 'drills') return drills.some(d => d.id === b)
   if (a === 'incident') return sims.some(s => s.id === b)
-  return ['stories', 'incidents', 'replays', 'blueprints', 'companies', 'cheatsheets'].includes(a) && exists.has(`${a}/${b}`)
+  return ['stories', 'incidents', 'replays', 'blueprints', 'companies', 'capstones', 'cheatsheets'].includes(a) && exists.has(`${a}/${b}`)
 }
 
 /** Writing rules that a script can check. The rest is in docs/AUTHORING.md. */
@@ -102,13 +105,17 @@ const words: Record<string, number> = {}
 for (const f of all) {
   const { kind, id } = idOf(f), src = readFileSync(f, 'utf8')
   try {
-    if (kind === 'lessons' || kind === 'companies') {
+    if (kind === 'capstones') {
+      const { rawMeta: m, segs, body } = parseLesson(src)
+      prose(f, body + deep(m)); need(f, m, ['title', 'summary', 'time', 'order'])
+      const r = segs.find(s => s.t === 'rubric'); if (!r || r.t !== 'rubric' || !(r.data.must?.length >= 5)) err(f, 'needs a rubric with at least 5 points'); if (!segs.some(s => s.t === 'reveal')) err(f, 'needs a reveal block with a strong answer')
+    } else if (kind === 'lessons' || kind === 'companies') {
       const { rawMeta: m, segs, body, heads } = parseLesson(src)
       prose(f, body + deep(m)); need(f, m, ['title', 'summary']); verified(f, m.verified); sources(f, m.sources, kind === 'lessons' ? 2 : 3)
       const n = body.replace(/```[\s\S]*?```/g, '').split(/\s+/).length; words[`${kind}/${id}`] = n
       if (/^# /m.test(body.replace(/```[\s\S]*?```/g, ''))) err(f, 'uses a level 1 heading; the title is the heading')
       if (new Set(heads).size !== heads.length) err(f, 'has two headings with the same text')
-      for (const c of body.matchAll(/^```(\w+)/gm)) if (!(LANGS as readonly string[]).includes(c[1]) && !['predict', 'scene', 'size', 'widget', 'note', 'text', 'sh', 'yml', 'terraform'].includes(c[1])) warn(f, `code language "${c[1]}" is not highlighted`)
+      for (const c of body.matchAll(/^```(\w+)/gm)) if (!(LANGS as readonly string[]).includes(c[1]) && !['predict', 'scene', 'size', 'widget', 'note', 'rubric', 'reveal', 'text', 'sh', 'yml', 'terraform'].includes(c[1])) warn(f, `code language "${c[1]}" is not highlighted`)
       segs.forEach((s, i) => { if (s.t === 'scene') scene(f, s.data, `scene ${i}`); if (s.t === 'predict') question(f, s.data, 'predict'); if (s.t === 'widget' && !widgetIds.includes(s.data.id)) err(f, `unknown widget "${s.data.id}"`); if (s.t === 'size') need(f, s.data, ['small', 'medium', 'large']) })
       if (kind === 'lessons') {
         if (!planned.has(id)) err(f, 'is not in content/course.yaml')
