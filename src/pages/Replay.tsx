@@ -26,7 +26,7 @@ function Body({ id, f }: { id: string; f: ReplayFile }) {
       <Cite b={b} src={f.sources} /></div></div></div></li>)}</ol>
     {!over && <div className="row"><button className="go pop" disabled={!!open} onClick={next}>{last ? 'What it teaches' : 'What happened next'}</button><span className="small quiet">{open ? 'Decide first' : `${at + 1} of ${f.steps.length}`}</span></div>}
     {over && <div className="result stack gl" tabIndex={-1} ref={end}>
-      <div className="report">{f.impact.slice(0, 3).map(x => <div key={x.what}><b>{x.n}</b><span>{x.what}</span></div>)}</div>
+      <div className="report">{f.impact.slice(0, 3).map(x => <div key={x.what}><b>{x.n}</b><Html inline html={x.what} /></div>)}</div>
       <div className="two"><div className="stack"><h3>What set it off</h3><Html html={f.trigger} /><h3>Why it was that bad</h3><ul className="stack g8" style={{ paddingLeft: 20 }}>{f.causes.map((c, i) => <li key={i}><Html inline html={c} /></li>)}</ul></div>
         <div className="stack"><h3>What they changed</h3><Html html={f.changed ? `<p>${f.changed}</p>` : ''} /><h3>What it teaches</h3><Html html={f.lesson} /></div></div>
       <div className="stack"><h2>At your size</h2><dl className="rows">{([['Small', f.atYourSize.small], ['Medium', f.atYourSize.medium], ['Large', f.atYourSize.large]] as const).map(([a, h]) => <div key={a}><dt>{a}</dt><dd><Html inline html={h} /></dd></div>)}</dl></div>

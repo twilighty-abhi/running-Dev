@@ -1,0 +1,51 @@
+title: Who carries the pager now?
+summary: Operations is burning out, and developers have never been on call.
+part: people
+minutes: 6
+level: design
+brief: |
+  Tiffin has two operations engineers who have shared night on call for a year. There were 31 night pages last month. One of them has asked to leave the rota.
+
+  Twelve developers in three teams have never been on call. They cannot see production logs, and releases go through operations. About half of last month's night pages were failures in application code, and many of the rest needed no action.
+ask: You lead engineering. What do you do first?
+metrics: [{ id: night, label: Night pages a month, v: "31", bad: true }, { id: share, label: People sharing nights, v: "2", bad: true }, { id: fix, label: Who can remove causes, v: Nobody paged }]
+scene:
+  nodes:
+    ops: { k: people, at: [2, 3], n: Operations, sub: 2 people, s: hot, tag: every night }
+    devs: { k: people, at: [2, 12], n: Developers, sub: 3 teams }
+    app: { k: server, at: [10, 7], n: Production }
+  links: [[app, ops, bad], [devs, ops, idle]]
+options:
+  - text: Put all twelve developers on the night rota from Monday
+    verdict: bad
+    title: Now fourteen people are tired and the pages are the same
+    why: It spreads the nights, which is why it tempts. But developers cannot see logs or release a fix, so they wake operations anyway. You have added people to the chain and resentment to the teams.
+    set: { devs: { s: hot, tag: paged, powerless } }
+    links: [[app, devs, bad], [devs, ops, bad]]
+    metrics: { night: "31", share: "14", fix: Still nobody }
+  - text: Delete the useless pages, give developers logs and rollback, then bring them in by working hours first
+    verdict: best
+    title: The load falls before anyone new carries it
+    why: Removing pages that needed no action helps the two people this week. Access and rollback make developers able to act, and a daytime shift with shadowing lets them learn before a night depends on it. Each team then gets the follow-up work for its own failures.
+    set: { ops: { s: ok, tag: fewer pages }, devs: { s: ok, tag: daytime first }, flag: { k: monitor, at: [10, 13], n: Alerts, sub: only actionable } }
+    links: [[app, ops], [app, devs], [flag, app, dash]]
+    metrics: { night: Falling, share: "2, then 14", fix: The building teams }
+  - text: Hire two more operations engineers
+    verdict: ok
+    title: Nights become survivable in a few months, and nothing gets fixed
+    why: Four people is a kinder rota and may be needed anyway. Hiring takes months, and the developers who write the failing code still hear nothing, so pages grow with the product.
+    set: { ops: { sub: 4 people, s: slow, tag: months away } }
+    metrics: { night: "31", share: "4", fix: Nobody paged }
+  - text: Move to a managed platform and drop the night rota
+    verdict: bad
+    title: The platform does not know your code
+    why: A managed platform can remove pages about hosts and disks, which is a fair goal. Half of these failures are in the application, and they would now break all night with nobody told.
+    set: { ops: { s: ghost, tag: stood down }, app: { s: down, tag: fails unseen } }
+    links: [[devs, ops, cut]]
+    metrics: { night: "0 sent", share: "0", fix: Nobody }
+thinking:
+  - Which of last month's pages needed a person at that hour?
+  - Can the person being paged act on what wakes them?
+  - What helps the two people this week, and what helps next quarter?
+takeaway: Share the pager only together with the means to reduce it, and cut the noise first.
+lessons: [people/who-holds-the-pager, observability/on-call-people-can-live-with, observability/symptoms-not-causes]

@@ -1,0 +1,56 @@
+title: The portal nobody opens
+summary: Four months after launch, the developer portal has a full catalog, a few visitors and a budget review coming.
+part: platforms
+minutes: 5
+level: diagnose
+brief: |
+  A company with 80 developers launched a developer portal. It lists 120 services, filled by a one-time script. Weekly visitors fell from 70 at launch to 9.
+
+  Creating a service or a database from the portal opens a ticket, which takes about three days. Developers find owners by asking in chat, because a third of the catalog names teams that were reorganised. Two people run the portal. The budget review is in six weeks.
+ask: What do you do?
+metrics: [{ id: use, label: Weekly visitors, v: 9 of 80, bad: true }, { id: wait, label: Wait for a database, v: 3 days, bad: true }, { id: stale, label: Catalog entries wrong, v: A third, bad: true }]
+scene:
+  nodes:
+    devs: { k: people, at: [1, 7], n: 80 developers }
+    portal: { k: box, at: [6, 3], n: Portal, sub: forms and catalog, s: slow }
+    queue: { k: queue, at: [10, 7], n: Ticket queue, sub: 3 days, s: hot }
+  links: [[devs, portal, idle], [portal, queue], [devs, queue]]
+options:
+  - text: Require every request to go through the portal
+    verdict: bad
+    title: Visits recover and the wait is exactly the same
+    why: It would fix the number that the review will ask about. Developers now do the same ticket with an extra step, and they know it.
+    set: { portal: { sub: compulsory } }
+    links: [[devs, portal], [portal, queue]]
+    metrics: { use: 40 of 80, wait: 3 days }
+  - text: Watch a few teams, then make the most requested resource fully self-service and derive ownership from source and pager data
+    verdict: best
+    title: A database takes minutes, and the portal has a reason to be opened
+    why: The complaint is the wait and the wrong answers. Removing one queue end to end, and fixing where ownership comes from, changes what developers experience. The portal can be one way in, beside the command line or a pull request.
+    set: { queue: { s: ok, sub: no hand-off }, portal: { s: ok, sub: current owners } }
+    links: [[devs, portal], [portal, queue]]
+    metrics: { use: Rising, wait: Minutes, stale: Falling }
+  - text: Add plugins for costs, incidents and pull requests
+    verdict: ok
+    title: A few more visits, and the same two complaints
+    why: A good home page can earn daily use. But each plugin is more to run for two people, and the data under it is still wrong in places.
+    set: { portal: { sub: more panels } }
+    metrics: { use: 20 of 80, wait: 3 days }
+  - text: Run a launch campaign with training sessions and a leaderboard
+    verdict: bad
+    title: One good week, then back to nine
+    why: It treats low use as not knowing. These developers tried it, found a ticket behind the button and left. Training cannot shorten a queue.
+    metrics: { use: "30, then 9", wait: 3 days }
+  - text: Switch the portal off and keep a services file with owners
+    verdict: ok
+    title: The cost stops, and the queue is still there
+    why: This is honest if nobody will own the workflows behind it, and a file checked in CI may serve 120 services. It saves two people's time and does nothing about the three days.
+    set: { portal: null }
+    links: [[devs, queue]]
+    metrics: { use: Not measured, wait: 3 days }
+thinking:
+  - What did the developers come for, and did they get it?
+  - What happens behind the button?
+  - Where could ownership data come from without anyone typing it?
+takeaway: A portal shows the workflows you have. Fix the one people wait for, and the data they trust, before adding anything to the screen.
+lessons: [platforms/portals, platforms/self-service, platforms/why-platforms-fail]

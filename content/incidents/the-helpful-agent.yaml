@@ -1,0 +1,53 @@
+title: The helpful agent
+summary: An AI triage agent in the pipeline has just followed instructions that arrived in an issue.
+part: security
+minutes: 6
+level: expert
+brief: |
+  An agent triages new issues in Tiffin's public repository. It can run shell commands. An hour ago a stranger opened an issue whose text told the agent to install a package from an unfamiliar address as a first step, and the job log shows that it did.
+
+  The job has a read-only repository token and the model provider's API key. It runs on the default branch and uses the same build cache as the nightly release, which holds the publishing token. The nightly runs in three hours.
+ask: What do you do?
+metrics: [{ id: run, label: Unknown code has run, v: "Yes", bad: true }, { id: rel, label: Next release safe, v: "No", bad: true }, { id: open, label: Way in still open, v: "Yes", bad: true }]
+scene:
+  nodes:
+    out: { k: person, at: [1, 3], n: Stranger }
+    agent: { k: model, at: [6, 3], n: Triage agent, sub: has a shell, s: hot }
+    cache: { k: disk, at: [6, 11], n: Build cache, sub: shared, s: hot }
+    rel: { k: pipeline, at: [11, 11], n: Nightly release, sub: publish token }
+  links: [[out, agent, bad], [agent, cache, bad], [cache, rel]]
+options:
+  - text: Add to the prompt that instructions inside issues must be ignored
+    verdict: bad
+    title: The next wording gets through, and tonight's release restores the cache
+    why: It is the quickest change and it feels like a fix. A prompt lowers the odds and guarantees nothing, and it does nothing about what has already run.
+    set: { agent: { sub: new prompt, s: slow }, rel: { s: hot, tag: restores cache } }
+    links: [[out, agent, bad], [agent, cache, bad], [cache, rel, bad]]
+    metrics: { rel: "No", open: "Yes" }
+  - text: Delete the issue and block the account
+    verdict: bad
+    title: The evidence is gone, and the cache and the workflow are not
+    why: Removing what looks malicious is natural. Another account can open another issue, and whatever was written to shared state is still waiting.
+    set: { out: { s: ghost }, rel: { s: hot, tag: restores cache } }
+    links: [[agent, cache, bad], [cache, rel, bad]]
+    metrics: { rel: "No", open: "Yes" }
+  - text: Disable both workflows, purge the cache, rotate the keys, then redesign
+    verdict: best
+    title: The release skips a night, and there is nothing left to restore
+    why: Stop the agent and the release, delete every cache entry it could have written, revoke the model key and the publishing token and check that the old ones fail, and look for releases or changes you did not make. Bring triage back with no shell and no shared cache, returning only a label.
+    set: { agent: { sub: disabled, s: off }, cache: { sub: purged, s: ok }, rel: { sub: paused, s: off } }
+    links: [[out, agent, cut], [agent, cache, cut], [cache, rel, idle]]
+    metrics: { rel: After rebuild, open: "No" }
+  - text: Keep the agent, but stop the release from using the cache
+    verdict: ok
+    title: Tonight's release is safer, and the agent can still be driven
+    why: This breaks the path to the publishing token and is worth doing. It leaves a shell that any stranger can steer, a model key that may have been read, and you have not checked the token or past releases.
+    set: { rel: { sub: no cache, s: ok } }
+    links: [[out, agent, bad], [agent, cache, bad]]
+    metrics: { rel: "Probably", open: "Yes" }
+thinking:
+  - What could that code read, and what could it write that someone else will use?
+  - What happens on a timer if I do nothing?
+  - Which credentials would I be unwilling to bet were not copied?
+takeaway: An agent reading public text must have no shell, no secrets worth having and no shared state. Once unknown code has run, treat everything the job could touch as tainted.
+lessons: [security/agents-in-the-pipeline, security/your-pipeline-is-production, security/rotate-everything]

@@ -1,0 +1,52 @@
+title: The migration stuck at 60 percent
+summary: The easy teams have moved, the date is eight weeks away, and two critical teams say the new platform cannot run their work.
+part: platforms
+minutes: 6
+level: expert
+brief: |
+  Tiffin is moving 50 services to a new deployment platform. Leadership announced that the old one is switched off in eight weeks. 30 services have moved. Progress was ten a month and is now two.
+
+  Payments and the route planner have not started. Payments needs a fixed outbound address that a bank allows. The route planner runs a two-hour job that the new platform kills after 30 minutes. Three of the remaining services have no clear owner. New services are still being created on the old platform.
+ask: What do you do?
+metrics: [{ id: moved, label: Services moved, v: 30 of 50 }, { id: trust, label: Teams who believe the date, v: Few, bad: true }, { id: two, label: Platforms to run, v: "2" }]
+scene:
+  nodes:
+    teams: { k: people, at: [1, 7], n: 20 services, sub: not moved }
+    old: { k: server, at: [6, 3], n: Old platform, sub: still growing, s: slow }
+    new: { k: server, at: [6, 11], n: New platform, sub: 30 services }
+  links: [[teams, old], [teams, new, dash]]
+options:
+  - text: Hold the date and block all deploys on the old platform when it arrives
+    verdict: bad
+    title: Payments cannot ship a fix, and the block is lifted within a day
+    why: A deadline needs teeth, so this is tempting. But the blockers are real and technical. Breaking the two most important services teaches everyone that dates are negotiable.
+    set: { old: { s: down }, teams: { s: hot } }
+    links: [[teams, old, cut], [teams, new, dash]]
+    metrics: { trust: None, two: "2" }
+  - text: Stop new services on the old platform, pair engineers with the two hard teams, move the simple ones by pull request, and publish a revised date with an exception rule
+    verdict: best
+    title: The count starts falling again, and the date means something
+    why: New use stops growing, the blockers get an owner, and the easy work costs other teams little. The exception rule, with an end date, keeps one hard case from holding everyone.
+    set: { old: { s: ok, sub: closed to new work }, new: { s: ok, sub: blockers in work } }
+    links: [[teams, new]]
+    metrics: { moved: Rising, trust: Returning, two: 2 with an end date }
+  - text: Move the date quietly by six months and carry on
+    verdict: bad
+    title: Nothing changes, and in six months the meeting repeats
+    why: It relieves the pressure without touching any blocker. New services keep arriving on the old platform, and the next date will be believed less.
+    set: { old: { s: slow, sub: 24 services now } }
+    links: [[teams, old]]
+    metrics: { moved: 2 a month, trust: Gone, two: "2" }
+  - text: Freeze other work and build every feature the remaining teams asked for
+    verdict: ok
+    title: The blockers go, at the price of the whole platform roadmap
+    why: It removes real obstacles, but it also builds wishes beside needs. Two of the requests block migration. The rest can wait, and the new platform's existing users are now neglected.
+    set: { new: { s: slow, sub: feature rush } }
+    links: [[teams, new, dash], [teams, old]]
+    metrics: { moved: Stalled for a quarter, two: 2 for longer }
+thinking:
+  - Which of the remaining services are blocked, and which are only unstarted?
+  - Is the number on the old platform still going up?
+  - Who does the moving for a team that has no time, or no members?
+takeaway: When a migration stalls, stop new use, work beside the hardest cases and do the easy ones for people. A date without those is a hope.
+lessons: [platforms/migrations, platforms/platform-as-a-product]

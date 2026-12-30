@@ -1,0 +1,97 @@
+title: A change that took six hours and nine days
+summary: Follow one small change to production, count the waiting, and pick the fix that would matter.
+part: people
+minutes: 7
+level: diagnose
+metrics: [{ id: days, label: Working days elapsed }, { id: hands, label: Hours of hands-on work }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 8], n: Asha }
+    work: { k: repo, at: [4, 8], n: The change, sub: tip on checkout }
+  links: [[dev, work, idle]]
+steps:
+  - short: The ask
+    title: A tip button at checkout
+    text: |
+      Tiffin wants customers to be able to tip the rider. It is a small change, and everyone agrees it is small.
+
+      We will follow it to production and write down two numbers at each step: the time someone worked on it, and the time that passed. A working day is 8 hours.
+    links: [[dev, work]]
+    metrics: { days: "0", hands: "0" }
+  - short: Write it
+    title: One day to write and test
+    text: |
+      Asha writes the code and its tests. That is 4 hours of work, spread over one day of meetings and another bug.
+
+      This is the step most people picture when they think about going faster.
+    set: { work: { sub: written } }
+    metrics: { days: "1", hands: "4" }
+  - short: Review
+    title: Two days for a half hour review
+    text: |
+      The pull request waits. Her reviewers each have their own features, and nobody's job says that reviews come first.
+
+      The review itself takes 30 minutes.
+    set: { rev: { k: queue, at: [7, 3], n: Review queue, s: slow, tag: waits 2 days } }
+    links: [[dev, work, idle], [work, rev]]
+    metrics: { days: "3", hands: "4.5" }
+  - short: Staging
+    title: Three days waiting for a tester
+    ask:
+      q: So far the change has had 4.5 hours of work in 3 days. What would you guess the longest wait is still to come?
+      options: ["The deployment itself", "A handover to people outside the team", "Writing the release notes"]
+      answer: 1
+      why: Waits are longest where work changes hands, because the next person has a queue you cannot see.
+    text: |
+      A separate test team checks changes by hand on a shared staging server. They take them in order. Asha's change waits, then takes an hour to check.
+    set: { qa: { k: people, at: [10, 3], n: Test team, s: slow, tag: waits 3 days }, stg: { k: server, at: [13, 3], n: Staging, sub: shared by all teams } }
+    links: [[work, rev, idle], [rev, qa], [qa, stg]]
+    metrics: { days: "6", hands: "5.5" }
+  - short: Approval
+    title: Two days for a fifteen minute yes
+    text: |
+      The change board meets twice a week. It approves the tip button in a quarter of an hour, from a ticket that does not show the code.
+    set: { cab: { k: gate, at: [10, 9], n: Change board, s: slow, tag: waits 2 days } }
+    links: [[rev, qa, idle], [qa, stg, idle], [stg, cab]]
+    metrics: { days: "8", hands: "5.75" }
+  - short: Window
+    title: One day for the deploy window
+    text: |
+      Releases go out on a fixed evening. The change is bundled with 30 others. The deploy takes 15 minutes of someone's attention.
+
+      If checkout breaks tonight, there are 31 suspects.
+    set: { prod: { k: server, at: [13, 13], n: Production, sub: 31 changes at once } }
+    links: [[stg, cab, idle], [cab, prod]]
+    metrics: { days: "9", hands: "6" }
+  - short: Add it up
+    title: Six hours of work, seventy two hours of clock
+    text: |
+      9 days is 72 working hours. 6 of them had someone working on the change, about 8%.
+
+      The waits, largest first: the test team, then review and the board, then coding and the window.
+    set: { rev: { tag: 2 days }, qa: { tag: 3 days }, cab: { tag: 2 days } }
+    links: [[work, rev, idle], [rev, qa, idle], [qa, stg, idle], [stg, cab, idle], [cab, prod, idle]]
+  - short: Pick a fix
+    title: Which fix would matter?
+    ask:
+      q: You may change one thing this month. Which buys the most?
+      options: ["Coding assistants, to halve the 4 hours of writing", "A build pipeline that runs in half the time it does", "Automated critical checks, to end the wait for testers", "A deploy tool that cuts the 15 minute deploy to 2"]
+      answer: 2
+      why: It attacks a 3 day wait. The others save minutes or hours out of 72.
+    text: |
+      Halving the writing saves 2 hours of 72. The test queue holds 24.
+
+      Testers do not disappear. They help write the checks and spend their time exploring what automation would miss.
+    set: { qa: { s: ok, tag: helps write checks }, ci: { k: pipeline, at: [7, 13], n: Automated checks, s: ok } }
+    links: [[work, rev], [rev, ci], [ci, cab], [cab, prod]]
+  - short: Again
+    title: The constraint moves
+    text: |
+      Suppose the checks now run in minutes. The same change takes about 6 days, and the longest waits are review and the board, 2 days each.
+
+      So next comes a team rule that reviews beat new work, and peer approval in place of the board for [ordinary changes](/learn/people/change-approval).
+    set: { stg: { tag: automated }, rev: { s: hot, tag: now the longest }, cab: { s: hot, tag: now the longest } }
+    metrics: { days: "about 6", hands: "5" }
+takeaway: Measure where one change waits before you buy anything that makes work faster.
+note: A made-up path with round numbers. Real changes loop back for rework, which adds more waiting at every handover.
+lessons: [people/flow, people/change-approval, safe-delivery/small-changes]

@@ -1,0 +1,46 @@
+- term: Platform engineering
+  def: Building shared tools, services and support as an internal product, so that other teams can ship and run software themselves.
+- term: Internal developer platform
+  def: The set of self-service capabilities a company offers its developers for building and running software.
+- term: Developer portal
+  def: A single screen over service ownership, documentation and actions. It is one way into a platform, not the platform.
+- term: Platform as a service (PaaS)
+  def: A vendor's ready-made platform that builds and runs your application on its own terms.
+- term: Thinnest viable platform
+  def: The least that makes product teams faster, which can be a page of agreed ways of working.
+- term: Golden path
+  def: An opinionated and supported route for building one common kind of thing. Also called a paved road.
+- term: Escape hatch
+  def: A stated way to go beyond what a platform offers, with what you then own.
+- term: Day two
+  def: Everything after creation, such as upgrades, scaling, incidents, restores and deletion.
+- term: Template drift
+  def: The growing difference between a template and the repositories once created from it.
+- term: Codemod
+  def: A program that edits source code, used to make the same change across many repositories.
+- term: Self-service
+  def: Getting an outcome without a person on the providing side doing anything.
+- term: Ticket-ops
+  def: A platform or operations team working as a queue of requests that it carries out by hand.
+- term: Guardrail
+  def: A rule that runs automatically every time, in place of a person approving.
+- term: Software catalog
+  def: An inventory of services and other parts, with their owners and links.
+- term: Scorecard
+  def: Automated checks of each service against agreed standards.
+- term: Ratchet
+  def: A check that allows existing uses of an old thing and refuses new ones.
+- term: Inner loop
+  def: The developer's cycle of edit, run and observe, before sharing a change.
+- term: Outer loop
+  def: The path from commit through review and delivery to production, and the feedback from it.
+- term: Cloud development environment
+  def: A development machine or container that runs remotely and is created from a definition.
+- term: Goodhart's law
+  def: When a measure becomes a target, it stops being a good measure.
+- term: SPACE
+  def: "A way to think about developer productivity in five dimensions: satisfaction, performance, activity, communication and efficiency."
+- term: J-curve
+  def: Early gains, then a dip, then recovery as a change matures. The recovery is not guaranteed.
+- term: Agent sandbox
+  def: An isolated, disposable environment where a coding agent can act without reaching anything that matters.

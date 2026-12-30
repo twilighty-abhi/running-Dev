@@ -1,0 +1,113 @@
+title: A poisoned package, and the walls in its way
+summary: Follow one compromised dependency towards a build, see what it could reach there, and add the walls that stop it.
+part: security
+minutes: 8
+level: design
+metrics: [{ id: run, label: Attacker code running in your build }, { id: reach, label: What it can take }]
+scene:
+  nodes:
+    out: { k: person, at: [1, 2], n: Intruder }
+    reg: { k: registry, at: [5, 2], n: Package registry, sub: chart-utils 4.1.0 }
+    repo: { k: repo, at: [1.5, 10], n: Tiffin repo, sub: lockfile 4.1.0 }
+    ci: { k: pipeline, at: [6, 10], n: Build job }
+  links: [[repo, ci], [reg, ci, idle]]
+steps:
+  - short: Ordinary day
+    title: A package you have never read
+    text: |
+      Tiffin's app uses a charting library, which uses a small helper called chart-utils. Nobody at Tiffin chose it. It arrives with something that was chosen.
+
+      The build job installs what the lockfile says, then compiles and tests.
+    metrics: { run: "No", reach: Nothing }
+  - short: Takeover
+    title: The maintainer's account is taken
+    text: |
+      An intruder gets the maintainer's publishing rights and releases 4.1.1. The name is the same, the version looks like a bug fix, and it carries an install script that collects credentials.
+
+      Nothing at Tiffin has changed.
+    links: [[out, reg, bad], [repo, ci], [reg, ci, idle]]
+    set: { reg: { s: hot, sub: chart-utils 4.1.1 } }
+    metrics: { run: "No", reach: Nothing }
+  - short: The open door
+    title: A build that resolves instead of installing
+    ask:
+      q: The build runs a plain install, the manifest allows any 4.x, and install scripts run. What happens at the next build?
+      options: ["The locked version is always used", "The new version can be taken and its script runs", "The registry asks Tiffin first"]
+      answer: 1
+      why: A resolving install takes what the registry offers within the range. No commit at Tiffin is needed.
+    text: |
+      Suppose the job is set up the loose way. It resolves afresh, picks up 4.1.1 and runs its script before any test starts.
+
+      The script has whatever the job has. Here that is a cloud key in an environment variable, a registry publishing token and an open route to the internet.
+    links: [[repo, ci], [reg, ci, bad]]
+    set: { ci: { s: hot, tag: script ran }, keys: { k: key, at: [6, 15.5], n: Stored keys, sub: cloud and publish, s: hot } }
+    metrics: { run: "Yes", reach: Cloud key and publish token }
+  - short: Spread
+    title: Out, and onwards
+    text: |
+      The keys leave over an ordinary HTTPS request. With the publishing token, the same code can add itself to Tiffin's own packages.
+
+      The Shai-Hulud worm of 2025 spread this way, from one maintainer's credentials to hundreds of packages.
+    links: [[repo, ci], [reg, ci, bad], [ci, out, bad], [ci, keys, bad]]
+    set: { out: { s: hot, tag: has the keys } }
+    metrics: { run: "Yes", reach: Your packages too }
+  - short: Wall one
+    title: Install exactly what was reviewed
+    text: |
+      Rewind. The job now uses a frozen install from a committed lockfile. The lockfile says 4.1.0 and records its hash.
+
+      4.1.1 exists and is never asked for. To get in, it must first appear in a pull request that changes the lockfile.
+    links: [[repo, ci], [reg, ci]]
+    set: { out: { s: null, tag: null }, ci: { s: ok, tag: frozen install }, keys: { s: null }, reg: { sub: "4.1.1 is out" } }
+    metrics: { run: "No", reach: Nothing }
+  - short: Wall two
+    title: Wait before taking anything new
+    text: |
+      A week later a bot proposes updates. With a seven day cooldown it will not offer a version younger than that.
+
+      Many bad releases are noticed and pulled well inside such a wait. Not all of them, so keep building walls.
+    set: { bot: { k: control, at: [1.5, 15.5], n: Update bot, sub: waits 7 days, s: ok } }
+    links: [[repo, ci], [reg, ci], [bot, repo, dash]]
+  - short: Wall three
+    title: No code at install time
+    text: |
+      Suppose it slips through and is merged. Install scripts are off unless a package is approved by name, so the script never starts.
+
+      The package's ordinary code still runs when tests import it. This wall narrows the door. It does not close it.
+    set: { repo: { sub: lockfile 4.1.1 }, ci: { s: slow, tag: scripts off } }
+    metrics: { run: Only when imported, reach: Whatever the job holds }
+  - short: Wall four
+    title: A job with nothing to take
+    ask:
+      q: The bad code now runs inside the test step. What decides how much this hurts?
+      options: ["How quickly the tests finish", "What credentials and network the job has", "Which language the tests use"]
+      answer: 1
+      why: Code in a job can do what the job can do. An empty job has little to lose.
+    text: |
+      The build and test job holds no stored keys, has a read-only token and cannot mint a cloud identity. Publishing and deploying happen in other jobs that run no tests.
+
+      The stored keys are gone altogether. Deploys use short-lived credentials issued to the deploy job.
+    set: { keys: null, ci: { s: ok, tag: no secrets }, dep: { k: gate, at: [11, 10], n: Deploy job, sub: short-lived access } }
+    links: [[repo, ci], [reg, ci], [ci, dep, dash]]
+    metrics: { run: In a test step, reach: The source it was given }
+  - short: Wall five
+    title: Nowhere to send it
+    text: |
+      The build may reach the package proxy and the image registry, and nothing else. A connection to an unknown address is refused and raises an alert.
+
+      That alert is how you learn about the package before an advisory tells you.
+    set: { proxy: { k: gate, at: [10.5, 2], n: Egress rule, sub: allow list, s: ok } }
+    links: [[repo, ci], [reg, ci], [ci, proxy, cut], [ci, dep, dash]]
+    metrics: { run: In a test step, reach: Cannot send it out }
+  - short: Clean up
+    title: What you still have to do
+    text: |
+      Pin back to 4.1.0, purge 4.1.1 from the proxy and its caches, and list every build that installed it. An SBOM per image answers which running services contain it.
+
+      If any of those builds held a credential, treat it as taken and rotate it.
+    set: { repo: { sub: lockfile 4.1.0 }, reg: { s: ok, sub: 4.1.1 pulled } }
+    links: [[repo, ci], [reg, ci], [ci, dep]]
+    metrics: { run: "No", reach: Nothing }
+takeaway: No single wall is enough. Lock the version, delay new ones, refuse install scripts, and above all run outside code in a job with nothing to take and nowhere to send it.
+note: The package and company are made up, and real attacks vary. Code that runs inside your application reaches production as well, where runtime controls and narrow permissions have to limit it.
+lessons: [security/pinning-and-lockfiles, security/your-pipeline-is-production, security/sbom-and-provenance]

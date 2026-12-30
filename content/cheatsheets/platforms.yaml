@@ -1,0 +1,56 @@
+title: Platforms and developer experience on one page
+sections:
+  - title: What to have at your size
+    table:
+      head: [Engineers, Platform, Owner]
+      cells:
+        - ["Up to 5", "README, one pipeline, PaaS", "Everyone"]
+        - ["5 to 20", "Template and shared pipeline", "Part of one person"]
+        - ["20 to 50", "Plus modules and previews", "One or two people"]
+        - ["50 to 200", "Golden path, self-service", "First platform team"]
+        - ["200 and up", "Several capabilities, fleet changes", "Teams with a product manager"]
+  - title: A golden path covers
+    items:
+      - "Create, deploy and roll back."
+      - "Logs, metrics, first alert, runbook."
+      - "Config, secrets, schema change."
+      - "Scaling, cost, upgrades."
+      - "Deletion, data included."
+      - "The exits, and what support is lost by taking one."
+  - title: Self-service test
+    items:
+      - "Outcome at 3 a.m. with nobody from the platform team."
+      - "Resize, restore, upgrade and delete, as well as create."
+      - "Refusals say the rule, the fix and where to ask."
+      - "Human approval only for the irreversible or very expensive."
+  - title: Stop drift, strongest first
+    items:
+      - "Reference by version: pipelines, images, libraries, modules."
+      - "Bot pull requests for versions."
+      - "Template updates as pull requests; check for conflict markers."
+      - "Report what version each repository is on."
+  - title: Migration order
+    items:
+      - "Hardest cases first, working beside those teams."
+      - "Stop new use of the old thing (a ratchet in CI)."
+      - "Automate the easy moves."
+      - "Track by team; staff the tail; switch off."
+  - title: Numbers to keep
+    numbers:
+      - { n: "10 min", what: "upper limit for a CI verdict (DORA)" }
+      - { n: "1 day", what: "longest wait to respond to a review (Google)" }
+      - { n: "+8% / -14%", what: "individual productivity and change stability for platform users (DORA 2024 survey, correlation)" }
+      - { n: "90% / 76%", what: "have a platform, have a dedicated platform team (DORA 2025)" }
+      - { n: "45 of 50", what: "survey answers needed for a 5 point margin at 95% confidence" }
+  - title: Payback sum
+    items:
+      - "developers x hours saved a week x weeks x hourly cost x share recovered."
+      - "100 x 1.5 x 46 x $90 x 0.5 = $310,500 a year (assumed inputs)."
+      - "Compare with the full cost of the team and tools."
+  - title: Measure
+    table:
+      head: [Level, Use, Never]
+      cells:
+        - [Tool, "Build, queue, flake, provision time", ""]
+        - [Team, "Delivery measures, survey", "League tables"]
+        - [Person, "Private self-view", "Counts in appraisals"]

@@ -1,0 +1,65 @@
+title: Security and the supply chain on one page
+sections:
+  - title: A pipeline job
+    items:
+      - Who can influence what it runs?
+      - What can it read, write or call?
+      - Never both untrusted influence and valuable reach
+      - Default token read-only, secrets only in jobs that need them
+      - No shared cache between outside code and releases
+  - title: GitHub Actions
+    items:
+      - User text goes through an environment variable, never straight into run
+      - "pull_request for fork code; never run it under pull_request_target"
+      - Lockfile with gh actions-lock, or pin full commit SHAs
+      - "id-token: write only on the job that needs an identity"
+      - No self-hosted runners for public repositories
+  - title: Dependencies
+    table:
+      head: [Control, How]
+      cells:
+        - [Frozen install, npm ci or equivalent]
+        - [Cooldown, "min-release-age=7, with an exception path"]
+        - [Install scripts, Off unless approved by name]
+        - [One source per name, "Proxy registry, scoped internal names"]
+  - title: A leaked secret, in order
+    items:
+      - Give the service a new credential (switch the old off first if abuse is active)
+      - Switch the old one off, and end sessions
+      - Read what it did, in every region
+      - Remove what it created
+      - Clean the repository last, if at all
+  - title: Which record answers what
+    table:
+      head: [Question, Record]
+      cells:
+        - [What is inside?, SBOM]
+        - [Does this flaw affect it?, VEX]
+        - [How was it built?, Provenance]
+        - [Who vouches for it?, "Signature, checked against a named identity"]
+  - title: Rank a finding by
+    items:
+      - Known exploited (CISA KEV)
+      - Likely exploited soon (EPSS)
+      - Reachable and exposed
+      - What it could reach
+      - Whether a fix exists
+  - title: Kubernetes
+    items:
+      - "Creating pods implies reading that namespace's Secrets"
+      - "Pod Security: enforce baseline, warn restricted, then tighten"
+      - Default deny egress, then allow DNS (UDP and TCP 53) and named flows
+      - Check that the network plugin enforces policy
+      - Quarantine a suspect pod, do not delete it
+  - title: Numbers
+    numbers:
+      - { n: "under 10%", what: "findings nobody acts on, Google's bar for a check in review" }
+      - { n: "1 hour", what: "default AWS session from a federated token" }
+      - { n: "15 July 2026", what: "new repositories get ID-based OIDC subjects" }
+      - { n: "24 h / 72 h", what: "EU CRA early warning and notification" }
+  - title: Agents in CI
+    items:
+      - No shell or write token where untrusted text is read
+      - Output from a fixed list, checked by ordinary code
+      - Egress denied by default
+      - A person approves merge, publish, deploy and delete

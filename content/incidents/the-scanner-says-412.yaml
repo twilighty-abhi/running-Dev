@@ -1,0 +1,50 @@
+title: The scanner says 412
+summary: 412 critical findings appear the day before a release, and someone has to decide what ships.
+part: security
+minutes: 6
+level: diagnose
+brief: |
+  Tiffin releases tomorrow. A new image scanner, switched on this morning, reports 412 critical findings and the pipeline is set to block on any critical.
+
+  Most come from the base image, which the current production release also uses. A first filter shows 6 with a fix available in a package the service loads, and 1 of those is listed as exploited in the wild, in the library that parses uploaded menu photos.
+ask: What do you do?
+metrics: [{ id: known, label: Exploited flaw in production, v: "Yes", bad: true }, { id: ship, label: Release, v: Blocked, bad: true }, { id: trust, label: Developers trust the gate, v: Too early to say }]
+scene:
+  nodes:
+    scan: { k: monitor, at: [1, 8], n: Scanner, sub: 412 critical, s: hot }
+    gate: { k: gate, at: [6, 8], n: Release gate, sub: closed }
+    prod: { k: server, at: [11, 8], n: Production, sub: same base image, s: slow }
+  links: [[scan, gate], [gate, prod, cut]]
+options:
+  - text: Hold the release until all 412 are fixed
+    verdict: bad
+    title: Nothing ships, and the exploited flaw stays live for weeks
+    why: It sounds strict. But most findings have no fix or sit in code you never load, and production already runs them. While you work through the list in order, the one that matters waits its turn.
+    metrics: { known: Still live, ship: Weeks late, trust: Gone }
+  - text: Turn the gate off, release, and look next week
+    verdict: bad
+    title: The release goes out with the exploited flaw and no date for it
+    why: The deadline is real and the noise is real. But you have thrown away the one useful signal with the noise, and a gate switched off under pressure tends to stay off.
+    set: { gate: { sub: removed, s: off }, prod: { s: hot, tag: still exposed } }
+    links: [[scan, gate, idle], [gate, prod]]
+    metrics: { known: Still live, ship: On time, trust: Gone }
+  - text: Upgrade the image library now, ship, and record the rest with owners and dates
+    verdict: best
+    title: The real risk is fixed today and the release goes out
+    why: Exploitation evidence, a reachable upload path and an available fix put one item above the others. Fix it, ask whether the other five fit today, and write time-limited exceptions for the rest. Then change the gate to block new exploited or fixable findings, so tomorrow's result means something.
+    set: { scan: { sub: triaged, s: ok }, gate: { sub: passes with exceptions, s: ok }, prod: { s: ok, tag: patched } }
+    links: [[scan, gate], [gate, prod]]
+    metrics: { known: Fixed, ship: On time, trust: Kept }
+  - text: Swap to a minimal base image tonight to clear the count
+    verdict: ok
+    title: The count falls sharply, and you are testing a new base the night before
+    why: A smaller base is a good change and will remove much of the noise. Doing it the night before a release risks a different failure, such as a missing library or certificate bundle, and the exploited flaw in your own dependency may still be there.
+    set: { prod: { sub: new base, tag: untested } }
+    links: [[scan, gate], [gate, prod]]
+    metrics: { known: "Perhaps", ship: At risk, trust: Unclear }
+thinking:
+  - Is any of this being exploited, and can an outsider reach that code?
+  - Does the release make production worse than it is now?
+  - What would make tomorrow's scan result actionable?
+takeaway: Rank by exploitation, reach and fix, not by count. Start a new scanner in report mode, and block only on what people can and should act on.
+lessons: [security/scanners-with-signal, security/images-with-nothing-to-steal]
