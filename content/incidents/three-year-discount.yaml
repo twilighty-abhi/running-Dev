@@ -1,0 +1,48 @@
+title: Three years for a bigger discount
+summary: A three-year commitment looks best on the slide, and your usage is about to change.
+part: cost
+minutes: 5
+level: design
+brief: |
+  Tiffin spends $10,000 a month on compute at list price. In nine months the reporting system, $4,000 of it, moves to a managed warehouse. You also plan to move the rest to Arm, which might cut it by a fifth. A customer worth 30% of traffic decides in four months whether to renew.
+
+  Finance has a proposal: a three-year commitment covering all $10,000, at 46% off, saving $4,600 a month.
+ask: What do you commit to?
+metrics: [{ id: save, label: Saved in the first months, v: $0 }, { id: lock, label: Promised, v: Nothing }, { id: after, label: "If usage falls to $4,800", v: "-" }]
+scene:
+  nodes:
+    app: { k: server, at: [2, 4], n: App fleet, sub: "$6,000" }
+    rep: { k: server, at: [2, 12], n: Reporting, sub: "$4,000, moves" }
+    deal: { k: bill, at: [10, 8], n: Commitment, sub: not signed }
+  links: [[app, deal, dash], [rep, deal, dash]]
+options:
+  - text: A one-year flexible plan covering about $4,800, and review again after the renewal and migrations
+    verdict: best
+    title: Save $1,344 a month on the part that stays, and keep your choices
+    why: At 28% off, $4,800 of usage costs $3,456. It covers what survives both changes, and a flexible plan follows you to Arm. When the warehouse move is done and the customer has answered, buy the next slice, perhaps for three years.
+    set: { deal: { sub: 1 year at the floor, s: ok } }
+    metrics: { save: "$1,344 a month", lock: "One year of $3,456 a month", after: Still saving }
+  - text: Sign the three-year plan for all $10,000
+    verdict: bad
+    title: Best for nine months, then you pay for machines you do not have
+    why: $4,600 a month is real at first. If both changes land, usage falls to $4,800 of list price while you pay $5,400, for 27 months, and more if the customer leaves.
+    set: { deal: { sub: "3 years at $5,400", s: hot }, rep: { s: ghost, sub: moved away } }
+    metrics: { save: "$4,600 a month", lock: "$5,400 a month, 36 months", after: Losing $600 a month }
+  - text: A three-year plan covering $4,800
+    verdict: ok
+    title: The largest saving, if your forecast holds
+    why: It saves about $2,200 a month. But the Arm figure is an estimate and the customer has not decided. If the floor drops to $3,400 you pay for the gap for three years. Reasonable when both questions are answered.
+    set: { deal: { sub: "3 years at $2,592", s: slow } }
+    metrics: { save: "$2,208 a month", lock: "$2,592 a month, 36 months", after: Still saving }
+  - text: Wait until every change is finished
+    verdict: ok
+    title: Safe, and you give up about $1,300 a month while you wait
+    why: Nothing can go wrong with a promise you did not make. But the floor that survives the changes is already visible, and a year of waiting costs about $16,000.
+    set: { deal: { sub: nothing yet, s: off } }
+    metrics: { save: $0, lock: Nothing, after: No loss }
+thinking:
+  - What usage will still exist whatever happens?
+  - Which of my forecasts has a date when it stops being a guess?
+  - What can I buy later that I cannot sell back now?
+takeaway: Commit to the usage that survives your plans, in slices. Buy length when the open questions have answers.
+lessons: [cost/commitments, cost/compute-pricing]
