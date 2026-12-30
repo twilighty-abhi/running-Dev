@@ -1,0 +1,88 @@
+title: The minutes after a node goes silent
+summary: A worker loses power. Follow what Kubernetes does at once, what it delays, and what it will not do.
+part: kubernetes
+minutes: 7
+level: diagnose
+metrics: [{ id: t, label: Time since failure }, { id: web, label: Web pods serving }, { id: db, label: Ledger replica }]
+scene:
+  nodes:
+    cp: { k: control, at: [7, 1.5], n: Control plane }
+    n1: { k: node, at: [3, 9], n: Node 1, sub: 2 web pods, s: ok }
+    n2: { k: node, at: [11, 9], n: Node 2, sub: 1 web, ledger-1, s: ok }
+  links: [[n1, cp], [n2, cp]]
+steps:
+  - short: Silence
+    title: Node 2 loses power
+    text: |
+      Tiffin runs three web pods and a ledger StatefulSet across two workers. Node 2 stops. Its kubelet no longer renews its heartbeat lease.
+
+      The control plane has no way to know why.
+    set: { n2: { s: down, tag: power lost } }
+    links: [[n1, cp], [n2, cp, cut]]
+    metrics: { t: 0 s, web: 2 of 3, db: Gone }
+  - short: Waiting
+    title: For a while, nothing happens
+    ask:
+      q: In the first half minute, where does Service traffic for the web pods go?
+      options: ["Only to the pods on node 1", "To all three, dead one too", "Nowhere until a pod moves", "To a new pod on node 1"]
+      answer: 1
+      why: The cluster has not yet declared the node unknown, so the dead pod is still listed as ready.
+    text: |
+      Kubernetes allows 50 seconds without a heartbeat. Until that passes, the dead pod is still an endpoint and some requests fail.
+
+      Client timeouts and retries are the only defence in this window.
+    metrics: { t: under 50 s, web: "2 of 3, some errors", db: Gone }
+  - short: Unknown
+    title: The node is marked unknown
+    text: |
+      The node controller sets the node's Ready condition to Unknown and taints it unreachable. Its pods are no longer ready, so traffic stops going to them.
+
+      The pods are not moved yet. Each tolerates an unreachable node for 300 seconds.
+    set: { n2: { tag: unreachable }, cp: { sub: taint added } }
+    metrics: { t: about 45 s, web: 2 of 3, db: Gone }
+  - short: Evict
+    title: Five minutes later, eviction
+    text: |
+      The tolerations expire and the pods are marked for deletion. No kubelet can confirm that anything stopped, so they stay Terminating.
+    set: { n2: { tag: pods Terminating } }
+    metrics: { t: about 6 min, web: 2 of 3, db: Gone }
+  - short: Replace
+    title: The Deployment does not wait
+    text: |
+      The ReplicaSet counts two usable pods where it wants three and creates one. The scheduler places it on node 1, which has room. Seconds later it serves.
+    set: { n1: { sub: 3 web pods }, cp: { sub: new pod placed } }
+    links: [[n1, cp], [n2, cp, cut]]
+    metrics: { t: about 6 min, web: 3 of 3, db: Gone }
+  - short: Stuck
+    title: The StatefulSet does wait
+    ask:
+      q: Why is no new ledger-1 created?
+      options: ["Node 1 has no room", "The old ledger-1 might still be running", "StatefulSets cannot move", "The disk is deleted"]
+      answer: 1
+      why: One identity must never run twice. Silence is not proof that the old pod stopped.
+    text: |
+      If node 2 were merely cut off, its ledger-1 could still be writing. A second one could corrupt the data. So Kubernetes leaves it, for hours if nobody acts.
+    set: { led: { k: disk, at: [11, 15], n: ledger-1 volume, sub: still attached } }
+    links: [[n1, cp], [n2, cp, cut], [n2, led, idle]]
+    metrics: { t: about 7 min, web: 3 of 3, db: Stuck }
+  - short: Confirm
+    title: A person confirms it is off
+    text: |
+      Ravi checks the cloud console. The machine is stopped. Only now does he taint the node `node.kubernetes.io/out-of-service`.
+
+      Kubernetes force deletes the pods and detaches the volume.
+    set: { n2: { tag: out of service }, led: { sub: detached } }
+    links: [[n1, cp], [n2, cp, cut]]
+    metrics: { t: when a person acts, web: 3 of 3, db: Moving }
+  - short: Back
+    title: ledger-1 starts on node 1
+    text: |
+      The StatefulSet creates ledger-1 with the same name and the same volume. The volume is network storage that node 1 can reach; a local disk would have stayed with the dead machine.
+
+      Ravi removes the taint after repairing node 2.
+    set: { n1: { sub: 3 web, ledger-1 }, led: { at: [3, 15], sub: attached }, n2: { tag: under repair } }
+    links: [[n1, cp], [n1, led]]
+    metrics: { t: when a person acts, web: 3 of 3, db: Running }
+takeaway: Stateless pods come back on their own after several minutes. Stateful ones wait for someone to prove the old copy is dead. If either wait is too long, run replicas that are already up.
+note: Timings are the defaults. The example assumes spare room on node 1 and a volume that can move between nodes.
+lessons: [kubernetes/when-a-node-dies, kubernetes/storage-and-statefulsets]

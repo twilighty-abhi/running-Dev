@@ -1,0 +1,93 @@
+title: From apply to a running pod
+summary: One command, then seven components that each do a small job and tell nobody but the API server.
+part: kubernetes
+minutes: 7
+level: operate
+metrics: [{ id: pods, label: Pods ready }, { id: told, label: What your terminal says }]
+scene:
+  nodes:
+    you: { k: person, at: [1, 8], n: Asha }
+    api: { k: control, at: [5.5, 8], n: API server }
+    etcd: { k: db, at: [5.5, 1.5], n: etcd }
+  links: [[you, api, idle]]
+steps:
+  - short: Apply
+    title: One command
+    text: |
+      Asha runs `kubectl apply` on a Deployment with three replicas of Tiffin's web app.
+
+      The API server checks who she is, whether she may do this, and whether the object is valid.
+    links: [[you, api]]
+    metrics: { pods: 0 of 3, told: Waiting }
+  - short: Stored
+    title: Written down, and that is all
+    ask:
+      q: The command returns "created". How many containers have started because of it?
+      options: ["Three", "One, as a check", "None", "It depends on the image size"]
+      answer: 2
+      why: The reply means the object was stored. Nothing has acted on it yet.
+    text: |
+      etcd has the Deployment on a majority of its members. The API server answers "created" and Asha's terminal is done.
+    set: { etcd: { sub: Deployment stored, s: ok } }
+    links: [[you, api, back], [api, etcd]]
+    metrics: { pods: 0 of 3, told: Created }
+  - short: ReplicaSet
+    title: The first controller notices
+    text: |
+      The Deployment controller is watching. It sees a Deployment with no ReplicaSet and creates one, named with a hash of the pod template.
+
+      It does not create pods. That is another loop's job.
+    set: { dep: { k: box, at: [9.5, 3], n: Deployment loop, sub: makes ReplicaSet } }
+    links: [[api, etcd], [dep, api]]
+  - short: Pods
+    title: Three Pod objects, no machine yet
+    text: |
+      The ReplicaSet controller sees that it should have three pods and has none. It creates three Pod objects. Each passes admission, where quota and webhooks can refuse it.
+
+      The pods are records with no node. They show as Pending.
+    set: { dep: { n: ReplicaSet loop, sub: makes 3 Pods }, etcd: { sub: 3 Pods Pending, s: ok } }
+    links: [[api, etcd], [dep, api]]
+  - short: Schedule
+    title: The scheduler picks a node
+    text: |
+      For each pod the scheduler filters out nodes that cannot take it, scores the rest and records the winner. It adds up requests, not live usage.
+    set: { sch: { k: switch, at: [9.5, 8], n: Scheduler, sub: filter, then score } }
+    links: [[sch, api], [dep, api, idle], [api, etcd]]
+  - short: Kubelet
+    title: The kubelet does the real work
+    ask:
+      q: A pod now sits in ContainerCreating for minutes. Which of these is a likely cause?
+      options: ["The scheduler cannot find a node", "An image pull or a volume mount is stuck", "The Deployment controller is down", "The readiness probe is failing"]
+      answer: 1
+      why: A node is already chosen. ContainerCreating covers network setup, volumes and image pulls.
+    text: |
+      The kubelet on the chosen node sees a pod with its name on it. The runtime creates a sandbox, the network plugin gives it an address, volumes are mounted, the image is pulled and the container starts.
+    set: { node: { k: node, at: [9.5, 14], n: Worker node, sub: kubelet, s: ok, tag: pulling image }, sch: { sub: node chosen } }
+    links: [[node, api], [sch, api, idle]]
+  - short: Ready
+    title: Probes decide when it counts
+    text: |
+      The kubelet runs the readiness probe. Until it passes, the pod is running and receives nothing. When it passes, the kubelet reports the pod as ready.
+    set: { node: { tag: 3 pods ready } }
+    links: [[node, api]]
+    metrics: { pods: 3 of 3, told: Created }
+  - short: Endpoints
+    title: The Service learns the addresses
+    text: |
+      The EndpointSlice controller adds the three pod addresses to the Service's slice. On every node, kube-proxy turns that into packet rules.
+
+      These updates reach nodes at slightly different moments.
+    set: { dep: { n: Slice loop, sub: 3 addresses }, sch: { n: kube-proxy, sub: on every node } }
+    links: [[dep, api], [sch, api]]
+  - short: Serving
+    title: The first request arrives
+    text: |
+      A customer's connection to the Service address is rewritten to one of the pod addresses. Only now has the change reached anyone.
+
+      `kubectl rollout status` would have told Asha this. `apply` could not.
+    set: { cust: { k: people, at: [13, 8], n: Customers }, node: { tag: serving } }
+    links: [[cust, node]]
+    metrics: { pods: 3 of 3, told: "Created, long ago" }
+takeaway: No component tells the next one what to do. Each watches the API, does one step and writes the result. To debug, find the last step that happened.
+note: Simplified. Admission runs again for each object created, and etcd, the controllers and the scheduler are each usually replicated.
+lessons: [kubernetes/from-yaml-to-packets, kubernetes/the-api-is-the-system, kubernetes/controllers]
