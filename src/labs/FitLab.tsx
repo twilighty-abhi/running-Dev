@@ -28,7 +28,7 @@ export default function FitLab() {
     <div className="lab result">
       <div className="stack g28"><h2>What does a million tokens cost?</h2>
         <Slider id="pr" label="Price of one GPU, an hour" value={price} min={0.5} max={10} step={0.5} show={`$${price.toFixed(2)}`} onChange={setPrice} />
-        <Slider id="rt" label="Tokens a second when busy" value={rate} min={100} max={10000} step={100} show={rate.toLocaleString('en')} onChange={setRate} />
+        <Slider id="rt" label="Tokens a second when busy, from all GPUs together" value={rate} min={100} max={10000} step={100} show={rate.toLocaleString('en')} onChange={setRate} />
         <Slider id="us" label="Share of the day it is busy" value={use} min={2} max={100} step={2} show={`${use}%`} onChange={setUse} /></div>
       <div className="stack g20"><span className="big">${cost >= 100 ? Math.round(cost) : cost.toFixed(2)}</span><p className="quiet">for a million generated tokens, on {n} GPU{n > 1 ? 's' : ''}. At full use it would be ${perMillion(price * n, rate, 1).toFixed(2)}.</p>
         <p>{use < 30 ? 'An idle GPU costs the same as a busy one. At this level of use, compare with the price of an API before you buy anything.' : use > 80 ? 'Hard to reach with people who sleep. Batch work at night is how most teams get here.' : `Compare this with an API price. You would break even with an API that charges $${fmt(cost)} for a million tokens, before paying anyone to run it.`}</p></div>
