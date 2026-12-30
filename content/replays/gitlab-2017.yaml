@@ -36,7 +36,7 @@ steps:
     text: |
       An engineer suspects that earlier attempts left files in the standby's data directory. In fact, waiting silently for the primary is normal behaviour for pg_basebackup, but that was written down neither in GitLab's runbooks nor in the tool's documentation.
 
-      It is late at night, the standby is useless, and you have two terminals on two hosts with similar names: db1 and db2.
+      It is late at night, the standby is useless, and the two hosts have similar names: db1 and db2.
     sources: [1]
     decide:
       ask: You want the data directory empty before trying again. How do you do it?
