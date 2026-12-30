@@ -1,0 +1,117 @@
+title: One maintenance command cut the backbone, and DNS withdrew itself
+org: Meta
+date: 4 October 2021
+summary: A command meant to measure backbone capacity disconnected every data centre, the DNS sites then withdrew their own routes, and the tools needed for repair went with them.
+part: networks
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: 5 h 30 min, what: "from about 15:50 to 21:20 UTC that facebook.com did not resolve, as seen by Cloudflare's resolver" }
+  - { n: 30x, what: the usual query load on that resolver as apps and people retried }
+  - { n: "3", what: "of the company's large services down: Facebook, Instagram and WhatsApp" }
+steps:
+  - t: before
+    title: A private backbone, and small sites at the edge
+    text: |
+      The company, then called Facebook, links its data centres with its own backbone. Smaller facilities connect that backbone to the internet, and among other jobs they answer DNS. Their name servers sit on well known addresses announced to the internet with BGP.
+
+      Meta's account gives no clock times. The times here are UTC, as Cloudflare observed them from outside.
+    sources: [2, 3]
+    decide:
+      ask: You run DNS at many edge sites. A site loses contact with your data centres. What should its name server do?
+      options:
+        - text: Withdraw its BGP announcement, so users are sent to a healthier site
+          why: This is what Meta's servers did, and for one cut-off site it is sensible. It has no answer for the day every site is cut off at once.
+        - text: Withdraw, but only while enough other sites are still announcing
+          right: true
+          why: Reasoning, not from Meta's posts. A floor keeps the safety behaviour for a local fault and stops it removing the whole service when the fault is shared. It needs a signal about the fleet that does not itself depend on the backbone.
+        - text: Never withdraw. Keep answering whatever happens
+          why: A broken site then goes on attracting users and sends them to places it cannot reach.
+  - t: "~15:40"
+    title: A capacity check takes the backbone down
+    text: |
+      During routine maintenance, a command is issued to assess how much backbone capacity is available. It takes down every backbone connection. A tool exists to audit commands like this and stop the dangerous ones. A bug in it lets this one through.
+
+      Cloudflare sees a burst of routing changes from the company at about this time.
+    sources: [2, 3]
+  - t: "15:51"
+    title: From outside it looks like a DNS failure
+    text: |
+      Cloudflare opens an incident because lookups for facebook.com return `SERVFAIL` on its resolver. By 15:58 it can see that the routes to the company's DNS prefixes are no longer announced.
+
+      The name servers are working. Cut off from the data centres, they have judged themselves unhealthy and withdrawn.
+    sources: [2, 3]
+  - t: then
+    title: The tools for fixing it are gone too
+    text: |
+      Engineers cannot reach the data centres the normal way, because the networks are down. Meta says its out-of-band access was down as well, and losing DNS broke many of the internal tools used to investigate.
+    sources: [1, 2]
+    decide:
+      ask: Remote access and out-of-band access are both unavailable. You design the next version. What must the last-resort path not depend on?
+      options:
+        - text: The primary backbone alone. A second link on it is enough
+          why: A second path over the same network and the same names fails with the first.
+        - text: The production network, production DNS and the production login service
+          right: true
+          why: Reasoning from the report's two obstacles, network access and DNS. A way in that shares any of them is missing exactly when you need it, and only a drill shows that it shares nothing.
+        - text: Nothing. Sending engineers to site is an adequate plan
+          why: It is what happened, and it was slow. These buildings and routers are built to be hard to get into and to change.
+  - t: then
+    title: Engineers go on site
+    text: |
+      People are sent to the data centres. Secure access procedures have to be activated before they can get in and work on the machines, which takes time. Only then can they confirm the fault and bring the backbone back.
+
+      Meta calls this a tradeoff it still believes in, with stronger day-to-day security paid for by slower recovery from a rare event.
+    sources: [2]
+  - t: "21:00"
+    title: Routes begin to return
+    text: |
+      Cloudflare sees renewed BGP activity from the company, peaking at 21:17. Inside, restoring the backbone brings the data centres back into contact.
+    sources: [2, 3]
+    decide:
+      ask: The backbone is up again. Traffic has been near zero for hours. How do you bring services back?
+      options:
+        - text: Everything at once, since users have waited long enough
+          why: Meta feared a new round of crashes. Individual data centres reported power use down by tens of megawatts, and reversing that suddenly could endanger electrical systems and caches.
+        - text: In a controlled order, raising load while you watch
+          right: true
+          why: Meta did this, drawing on drills in which it takes services, data centres or whole regions offline. It reports no further systemwide failures.
+        - text: Keep the services down until every component has been audited
+          why: Reasoning, not from the report. It lengthens the outage without testing how cold systems behave under load, which is the actual risk.
+  - t: "21:20"
+    title: facebook.com resolves again
+    text: |
+      The name returns on Cloudflare's resolver, and by 21:28 Facebook appears to be reconnected to the internet. Full recovery of the services takes longer.
+    sources: [3]
+  - t: after
+    title: What the company had not rehearsed
+    text: |
+      The storm drills gave the team confidence in managing load on the way back. They had never simulated losing the global backbone, and Meta says it will look for ways to do that.
+    sources: [2]
+trigger: A maintenance command intended to assess global backbone capacity, which disconnected the whole backbone.
+causes:
+  - The audit tool that should have blocked the command had a bug.
+  - A health rule that protects against one bad edge site withdrew every DNS site at once.
+  - Normal access, out-of-band access and internal tooling failed with the network and DNS.
+  - Physical and system security, sound for their own purpose, slowed hands-on repair.
+changed: Meta said it would strengthen testing, drills and overall resilience, including looking for ways to simulate a loss of the backbone. Its posts do not list specific engineering changes.
+lesson: |
+  Test every automatic safety behaviour against the question of what happens if it fires everywhere at once.
+
+  Then follow your recovery path on paper with the network and DNS removed. Include how people log in, where the runbook lives and how they get through the door.
+atYourSize:
+  small: Keep provider console access, recovery codes and your runbook somewhere that does not depend on your own domain or login.
+  medium: Put a floor under health-driven removal of DNS records and load balancer targets. Require a dry run or second approval for network-wide commands.
+  large: Give out-of-band access its own links, names and authentication, and drill a full backbone loss. Check that the guard on dangerous commands is itself tested with commands it must reject.
+unsure: Meta does not name the command, describe the bug in the audit tool or say why out-of-band access was down. Its posts give no timeline, so the times here are outside observations and do not mark when the command ran.
+sources:
+  - title: "Engineering at Meta: Update about the October 4th outage"
+    url: https://engineering.fb.com/2021/10/04/networking-traffic/outage/
+    note: The first statement, 4 October 2021
+  - title: "Engineering at Meta: More details about the October 4 outage"
+    url: https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/
+    note: The company's own account, 5 October 2021
+  - title: "Cloudflare: Understanding how Facebook disappeared from the Internet"
+    url: https://blog.cloudflare.com/october-2021-facebook-outage/
+    note: An outside view from another company, source of the times
