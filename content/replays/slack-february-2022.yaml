@@ -1,0 +1,99 @@
+title: An agent upgrade emptied the cache, and the database could not refill it
+org: Slack
+date: 22 February 2022
+summary: Restarting service discovery agents swapped cache nodes for empty ones at peak traffic, and a query that went to every shard on each miss kept the cache from coming back.
+part: databases
+minutes: 9
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: ~06:00, what: "Pacific Time, when tickets, pages and user problems began almost at once" }
+  - { n: 25%, what: "of the fleet in the upgrade step that tipped the system, after two identical steps without trouble" }
+  - { n: all shards, what: had to answer for each group message missing from the cache }
+steps:
+  - t: before
+    title: A cache ring that is kept up to date for you
+    text: |
+      Slack stores data in Vitess, sharded MySQL, with Memcached in front. Mcrouter spreads keys over cache hosts with consistent hashing. A newer component, Mcrib, watches the Consul service catalog and writes Mcrouter's list: when a host leaves, a spare takes its slot, and a host that comes back is flushed before reuse.
+
+      A spare or flushed node is empty. All times are Pacific.
+    sources: [1]
+  - t: before
+    title: The Consul agent is being upgraded
+    text: |
+      The upgrade goes out in percentage steps, restarting agents one after another and slowly. A stopping agent removes its node from the catalog and adds it back on start. On a cache host, that is enough for Mcrib to replace it with an empty one.
+
+      Two steps of 25% the week before pass without incident.
+    sources: [1]
+  - t: "06:00"
+    title: 22 February. Users cannot connect
+    text: |
+      Just after 06:00 come user tickets, internal reports and pages. The third 25% step is running as the day reaches peak traffic. Cache nodes leave one by one, Mcrib does its job, and the hit rate falls.
+
+      One Vitess keyspace, holding channel membership sharded by user, is severely overloaded. A heavy query, listing group direct messages by user, is normally answered from the cache.
+    sources: [1]
+  - t: then
+    title: Client boots are failing
+    text: |
+      A client that starts a session "boots" by fetching channels, preferences and recent conversations. Boots are now slow and often fail. They tie up database resources, so requests from users who are already connected fail too.
+    sources: [1]
+    decide:
+      ask: The database is overloaded, the cache will not fill and you do not yet know why. What do you do with the traffic?
+      options:
+        - text: Let it through. Every user deserves a try, and retries will succeed eventually
+          why: Queries time out, so the cache is not filled, and retries add load. The system stays overloaded.
+        - text: Throttle client boots hard and protect the users already connected
+          right: true
+          why: Slack did this. New sessions were refused while booted clients returned to near normal, and fewer queries timed out, which let the cache fill.
+        - text: Restart the cache tier to get it into a known state
+          why: Reasoning, not from the post. It empties every node that was still serving hits, which is the one thing holding some load off the database.
+  - t: then
+    title: The limit is raised too far
+    text: |
+      The throttle works to a degree. Slack then raises the number of boots allowed, by too much. Database load climbs past what it can sustain and failures rise again. They lower the limit and climb back in smaller steps.
+    sources: [1]
+  - t: then
+    title: The restarts are paused, and nothing changes
+    text: |
+      Early on, the team pauses the Consul restarts, though they do not yet suspect them. It no longer matters. Misses cause load, load causes timeouts, and timed-out queries cannot fill the cache. Client retries, already using exponential backoff and jitter, still add to it.
+    sources: [1]
+  - t: then
+    title: The expensive query is found
+    text: |
+      A booting client fetches the members of each of its group direct messages. The table being read is sharded by user, so finding the members of one group means a scatter query to every shard. With a long cache lifetime this is rarely paid. With much of the cache gone, nearly every user needs every shard to answer.
+    sources: [1]
+    decide:
+      ask: You have found a scatter query behind the cache. The data, the membership of a group message, never changes. What do you change during the incident?
+      options:
+        - text: Fetch only the entries missing from the cache, and allow replicas to serve them
+          right: true
+          why: Slack did both. Less is read for each miss, and because the data cannot change, a replica that lags costs nothing.
+        - text: Lengthen the cache lifetime
+          why: Reasoning, not from the post. It helps entries that are already there. The problem is entries that are gone and cannot be written back.
+        - text: Reshard the table by channel now
+          why: Slack did move the query to a table sharded by channel, as a lasting fix. Resharding under overload is a large change with its own load.
+  - t: then
+    title: The cache refills
+    text: |
+      Hit rates rise and database load falls. The boot limit is raised step by step to normal, keeping the database doing as much useful work as it can, until service is fully restored.
+    sources: [1]
+trigger: A percentage step of a Consul agent upgrade, restarting agents on cache hosts while traffic climbed to its daily peak.
+causes:
+  - Each agent restart made Mcrib replace a healthy cache node with an empty one.
+  - Mcrib repaired the ring faster than the older mechanism, which increased churn in the cache.
+  - A cached query for group message members went to every database shard on a miss.
+  - Overload made cache fills time out, so the system held itself down, and retries added load.
+changed: Slack changed how Consul rollouts are done, moved the query to a table sharded by channel, reviewed other high-volume scatter queries behind the cache and was rolling out changes to Mcrib so that a brief partition would not cause the same cascade.
+lesson: |
+  A cache with a high hit rate hides how expensive a miss is. Measure what the database sees at a lower hit rate, because one day it will.
+
+  Once misses stop fills, waiting does not help. Cut load until the cache can be written, then give the load back a little at a time.
+atYourSize:
+  small: Know what happens if you flush your cache at peak. If the answer is that the database falls over, do not flush at peak, and have a way to shed requests.
+  medium: Keep a tested throttle on the most expensive request path. Watch hit rate next to database load, and treat agent restarts on cache hosts as cache changes.
+  large: Find every cached query that fans out to all shards. Limit how fast the control plane may replace cache nodes, and test recovery from a cold slice under production-like load.
+unsure: The post gives only the start time, so it does not show how long the outage lasted or when each step happened. It does not say why the third 25% step tipped the system beyond its meeting peak traffic.
+sources:
+  - title: "Slack Engineering: Slack's Incident on 2-22-22"
+    url: https://slack.engineering/slacks-incident-on-2-22-22/
+    note: Slack's own account, by the incident commander
