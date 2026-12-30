@@ -1,0 +1,80 @@
+title: The same outage, told twice
+summary: One account stops at human error. The other keeps asking and finds the things that can be fixed.
+part: people
+minutes: 8
+level: operate
+metrics: [{ id: fixes, label: Things changed }, { id: again, label: Could the next person do it too }]
+scene:
+  nodes:
+    ravi: { k: person, at: [1, 8], n: Ravi }
+    term: { k: box, at: [5, 8], n: Terminal }
+    test: { k: db, at: [11, 3], n: Test database }
+    prod: { k: db, at: [11, 13], n: Production database }
+  links: [[ravi, term], [term, test, idle], [term, prod, idle]]
+steps:
+  - short: The event
+    title: Orders disappear at lunchtime
+    text: |
+      Ravi, an engineer at Tiffin, runs a script that clears out test orders. It runs against production. Customer orders vanish just before lunch.
+
+      The database is restored to a point before the script, and the orders placed since are recovered by hand.
+    set: { prod: { s: hot, tag: orders deleted } }
+    links: [[ravi, term], [term, prod, bad], [term, test, idle]]
+    metrics: { fixes: "0", again: "Yes" }
+  - short: First story
+    title: "Root cause: human error"
+    text: |
+      The first write-up takes ten minutes. Ravi ran the script against the wrong database. Action: Ravi to take more care, and a reminder goes to the team.
+
+      It feels complete. There is a cause, a person and an action.
+    set: { ravi: { tag: told to be careful } }
+    metrics: { fixes: "0", again: "Yes" }
+  - short: What it misses
+    title: Nothing in the system changed
+    ask:
+      q: A new engineer runs the same script next month. What protects them?
+      options: ["The reminder email", "Ravi's extra care", "Nothing that was not there before"]
+      answer: 2
+      why: The reminder lives in memory, and the new engineer was not there to receive it.
+    text: |
+      The script, the access and the screen are as they were. The team has also learned that reporting your own mistake gets your name in a document.
+    set: { new: { k: person, at: [1, 2], n: New engineer, sub: same script } }
+    links: [[new, term, dash], [term, prod, bad]]
+  - short: Second story
+    title: Ask how it looked at the time
+    text: |
+      This time the facilitator asks Ravi to walk through the morning, and nobody says "should have".
+
+      He had connected to production an hour earlier to answer a support question. That left the database address set in the terminal. He then went back to his feature and ran the cleanup he runs most days.
+    set: { new: null, ravi: { tag: walks through it }, term: { s: slow, tag: still set to prod } }
+    links: [[ravi, term], [term, prod, back]]
+  - short: Why it worked
+    title: Every step was ordinary
+    text: |
+      The script reads the address from the terminal and never says which database it chose. Both databases look alike. Support questions are answered by connecting to production with an account that can delete.
+
+      Others had done the same. They had simply closed the terminal first.
+    set: { term: { tag: no warning shown }, prod: { sub: engineers can write } }
+  - short: Fix the path
+    title: Remove the hazard, then limit the reach
+    ask:
+      q: Which change protects the most people with the least reliance on memory?
+      options: ["A checklist that each engineer reads before running a script", "Read only access for support, and a script that refuses production", "A training session on databases for everyone in the engineering team"]
+      answer: 1
+      why: Both make the wrong action impossible by that route. Checklists and training depend on someone remembering on a busy day.
+    text: |
+      Support questions now use a read only account. The cleanup script names its target and refuses anything that is not a test database. Production writes need a separate, short lived login.
+    set: { term: { s: ok, tag: refuses prod }, prod: { s: ok, sub: read only by default }, key: { k: key, at: [8, 13], n: Short lived login, sub: for writes } }
+    links: [[ravi, term], [term, test], [term, key, idle], [key, prod, idle]]
+    metrics: { fixes: "3", again: "Not this way" }
+  - short: Afterwards
+    title: What Ravi does next time
+    text: |
+      A month later another engineer reports that they nearly pointed a load test at production. No harm was done, and it takes an hour to close that path too.
+
+      That report is the return on how Ravi was treated.
+    set: { ravi: { tag: wrote the review }, test: { s: ok } }
+    metrics: { fixes: "4", again: "Not this way" }
+takeaway: "\"Human error\" is where the questions start. Ask what made the action look right, and change that."
+note: An invented incident. A real review would have several contributing factors and more than one person's account.
+lessons: [people/blame-and-learning, observability/reviews-that-change-something, people/complex-systems-fail]
