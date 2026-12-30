@@ -109,7 +109,8 @@ export const files = () => walk(CONTENT).filter(f => /\.(md|yaml)$/.test(f) && !
 /** The light index that every page can use: no bodies. */
 export function buildIndex() {
   const strip = (h = '') => String(h).replace(/<[^>]+>/g, '')
-  const course = renderYaml(readYaml(join(CONTENT, 'course.yaml')))
+  const raw = readYaml(join(CONTENT, 'course.yaml'))
+  const course = { parts: raw.parts.map((p: any) => ({ id: p.id, title: p.title, summary: mdInline(p.summary), lessons: Object.keys(p.plan) })) }
   const out: any = { course, lessons: {}, stories: {}, incidents: {}, replays: {}, blueprints: {}, companies: {}, cheatsheets: [], glossary: [] }
   const search: { u: string; k: string; t: string; s: string }[] = []
   for (const f of files()) {
