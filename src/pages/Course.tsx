@@ -12,7 +12,7 @@ export function Course() {
   useTitle('Course')
   const { done } = useStore(), total = parts.reduce((a, p) => a + lessonsOf(p).length, 0)
   return <div className="in band stack gl">
-    <Head title="The course"><p>{total} lessons in {parts.filter(p => lessonsOf(p).length).length} parts. Take them in order, or start where it hurts. Every part begins with a question, so you can skip what you already know.</p></Head>
+    <Head title="The course"><p>{total} lessons in {parts.filter(p => lessonsOf(p).length).length} parts. Take them in order, or start where it hurts. Every lesson opens with a question, so you find out quickly whether you need it.</p></Head>
     <ul className="list">{parts.map(p => { const g = progress(p, done); return <li key={p.id}>{g.of ? <Link className="item" to={`/course/${p.id}`}><span><b>{p.title}</b><br /><Html inline className="quiet" html={p.summary} /></span><span className={g.learned ? 'popc' : ''}>{g.n === g.of ? 'Done' : g.n ? `${g.n} of ${g.of}` : `${g.of} lessons`}</span></Link> : <div className="item"><span className="quiet"><b>{p.title}</b><br /><Html inline html={p.summary} /></span><span>Being written</span></div>}</li> })}</ul>
   </div>
 }
