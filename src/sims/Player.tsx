@@ -64,7 +64,7 @@ export function Player({ sim }: { sim: Sim }) {
             <div className="stack g8"><h2>{sim.ask}</h2><p className="quiet">Commit before you touch anything. The answer comes at the end.</p></div>
             <div className="opts">{sim.causes.map((c, i) => <button key={c} aria-pressed={guess === i} onClick={() => setGuess(i)}>{c}</button>)}</div>
             <div><span className="quiet">How sure are you?</span><Seg label="How sure are you?" value={conf ?? 0} options={[[50, '50%'], [70, '70%'], [90, '90%']]} onPick={setConf} /></div>
-            <div><button className="go pop" disabled={guess === undefined || !conf} onClick={() => { setPhase('run'); setOn(true) }}>Start the clock</button></div>
+            <div><button className="go pop" disabled={guess === undefined || !conf} onClick={() => { setPhase('run'); setOn(true); if (innerWidth <= 640) document.querySelector('.chartbox')?.scrollIntoView({ block: 'start' }) }}>Start the clock</button></div>
           </> : <>
             <h2>{phase === 'run' ? 'What do you do?' : 'What you did'}</h2>
             {phase === 'run' && <>
