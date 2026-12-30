@@ -29,3 +29,15 @@ No server is needed, and everyone gets the same one. The pool is small at first 
 ## D-007 The raw research is not published (2026-12-31)
 It was collected by agents, and much of it is unverified, including claims about real companies. Lessons are checked
 against primary sources when they are written, and list them.
+
+## D-008 The companion is a command line tool, not a local web app (2026-12-31)
+The plan was a local server with its own page. A command line tool needs no open port, no token and no defence against
+other websites, and its users already live in a terminal. It keeps its own kubeconfig and names its context in every call.
+
+## D-009 Every page is also plain HTML (2026-12-31)
+GitHub Pages answers unknown paths with a 404 status, even when the app then renders the page. Writing a file for each
+route fixes links, previews and search, and lets people read lessons without JavaScript.
+
+## D-010 0.9 until people have reviewed it (2026-12-31)
+Everything planned is written and every check passes. The checks cannot tell whether an experienced operator would agree
+with the advice. Version 1.0 waits for that review.

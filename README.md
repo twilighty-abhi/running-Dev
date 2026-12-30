@@ -21,12 +21,14 @@ what to do when it breaks. It is for engineers who already ship software.
 
 ## What is in it
 
-- **Lessons** that open with a decision, show the arithmetic, and say what to do at 100, 10,000 and 1,000,000 users.
+- **259 lessons in 18 parts,** about 40 hours of reading, that open with a decision, show the arithmetic, and say what to do at 100, 10,000 and 1,000,000 users.
   Each one also says when to ignore it.
-- **Live incidents.** The clock runs and the graphs move while you act. Everyone gets the same one each day.
-- **Real outages,** retold step by step from the companies' own reports. You decide before you see what they did.
-- **Labs and number drills** for the parts that only make sense when you push on them.
-- **Stories, blueprints, cheatsheets and a thinking toolkit.**
+- **Ten live incidents.** The clock runs and the graphs move while you act. Everyone gets the same one each day.
+- **Fifteen real outages,** retold step by step from the companies' own reports. You decide before you see what they did.
+- **16 labs and four number drills** for the parts that only make sense when you push on them.
+- **Stories, decisions, blueprints, capstones, cheatsheets and a thinking toolkit.**
+- **A home lab guide** for any budget, and [`rundev`](companion), a small tool that creates a real Kubernetes cluster on
+  your laptop, breaks it and checks your repair.
 - **Honest progress.** A weekly target with an error budget, a check on how often you are right when you feel sure, and
   spaced review. No accounts, no tracking, no streaks that reset.
 
@@ -36,11 +38,10 @@ what to do when it breaks. It is for engineers who already ship software.
 
 ## Status
 
-In active development. [The roadmap](docs/ROADMAP.md) shows what is written and what is next. Everything on the site is
-usable today, and unwritten parts are marked.
+Complete, and not yet reviewed by outside experts. That review is what stands between 0.9 and 1.0: see
+[the roadmap](docs/ROADMAP.md).
 
-Most of the content is written with AI agents and checked against the sources listed on each page. It has not all been
-reviewed by an outside expert. [Corrections are the most useful contribution you can make.](https://github.com/twilighty-abhi/running-Dev/issues/new?template=content.yml)
+Most of the content was written with AI agents and checked against the sources listed on each page. [Corrections are the most useful contribution you can make.](https://github.com/twilighty-abhi/running-Dev/issues/new?template=content.yml)
 
 ## Run it yourself
 
@@ -54,6 +55,17 @@ npm run dev
 ```
 
 Lessons are plain Markdown in [`content/lessons`](content/lessons), so you can also read them on GitHub.
+
+## What it covers
+
+| | |
+|---|---|
+| **Foundations** | Judgement: scale, cost and complexity. Safe delivery. Linux and containers |
+| **Operating** | Observability and SRE. Infrastructure as code. Kubernetes inside. Running clusters. Databases |
+| **Surviving** | Networks and your own hardware. Designing for failure. Disaster recovery. Security |
+| **Leading** | Cost and FinOps. Platforms and developer experience. People and organisations |
+| **Models** | MLOps. Serving models and LLMOps |
+| **Practice** | Your home lab |
 
 ## Contributing
 

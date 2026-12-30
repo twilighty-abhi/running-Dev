@@ -10,7 +10,7 @@ export function About() {
     <h2>How it is made</h2>
     <p>Most of the text and code was written with AI agents and checked against the sources listed on each page. That does not make it free of mistakes. No outside expert has reviewed every page yet. If something is wrong, please report it: the link is on every lesson.</p>
     <h2>Practise on real machines</h2>
-    <p>Simulations teach you what to do. Your hands still need real terminals. The home lab part shows how to build one at any budget, starting with the laptop you have. <a href="https://killercoda.com">Killercoda</a>, <a href="https://labs.iximiuz.com">iximiuz Labs</a> and <a href="https://sadservers.com">SadServers</a> are good places to practise.</p>
+    <p>Simulations teach you what to do. Your hands still need real terminals. The home lab part shows how to build one at any budget, starting with the laptop you have. The repository has <a href="https://github.com/twilighty-abhi/running-Dev/tree/main/companion">rundev</a>, a small tool that creates a real cluster, breaks it and checks your repair. <a href="https://killercoda.com">Killercoda</a>, <a href="https://labs.iximiuz.com">iximiuz Labs</a> and <a href="https://sadservers.com">SadServers</a> are good places to practise.</p>
     <h2>Your data</h2>
     <p>There is no account and no tracking. Your progress stays in this browser.</p>
     <h2>Keyboard</h2>
