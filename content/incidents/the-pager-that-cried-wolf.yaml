@@ -1,0 +1,50 @@
+title: The pager that cried wolf
+summary: A rota pages all night, mostly about nothing, and someone missed a real one.
+part: observability
+minutes: 5
+level: operate
+brief: |
+  Five people share on call. Last month there were 210 pages, about 7 a day. A sample shows that most cleared by themselves within ten minutes. The rules are mostly CPU, memory and pod restarts.
+
+  On Tuesday a real checkout outage was acknowledged and ignored for 25 minutes, because it arrived between two restart alerts. Your manager asks for a fix this week.
+ask: What do you do?
+metrics: [{ id: pages, label: Pages a day, v: "7", bad: true }, { id: real, label: Real outages noticed, v: Late, bad: true }, { id: sleep, label: The rota, v: Exhausted, bad: true }]
+scene:
+  nodes:
+    rules: { k: bill, at: [1.5, 6], n: Alert rules, sub: CPU and restarts }
+    pager: { k: phone, at: [6, 6], n: Pager, s: hot }
+    team: { k: people, at: [10.5, 6], n: On call rota, s: slow }
+  links: [[rules, pager, bad], [pager, team, bad]]
+options:
+  - text: Add a 30 minute delay to every rule
+    verdict: bad
+    title: Quieter, and you now learn about outages half an hour late
+    why: It is tempting because it would remove most self-clearing pages today. It delays a full outage by exactly as much as a blip, and a signal that flaps may never fire at all.
+    set: { rules: { sub: for 30m }, pager: { s: slow } }
+    metrics: { pages: "2", real: 30 min later, sleep: Better }
+  - text: Page on failed and slow checkouts from an error budget, and move cause alerts to tickets or dashboards
+    verdict: best
+    title: Pages fall to a few a week, and each one means customers are hurt
+    why: The page now measures the harm itself, so it also catches causes nobody wrote a rule for. Keep the few cause alerts that have no symptom, such as a disk about to fill, and review every page weekly.
+    set: { rules: { sub: symptoms and budget, s: ok }, pager: { s: ok }, team: { s: ok }, tickets: { k: box, at: [6, 13], n: Ticket queue, sub: causes } }
+    links: [[rules, pager], [pager, team], [rules, tickets, dash]]
+    metrics: { pages: Under 1, real: Within minutes, sleep: Sustainable }
+  - text: Add more people to the rota
+    verdict: ok
+    title: Each person is woken less, and the noise is untouched
+    why: A bigger rota is worth having, and five is thin. But hiring takes months, more people learn to ignore the pager, and the real outage would still sit between two restart alerts.
+    set: { team: { sub: eight people } }
+    metrics: { pages: "7", real: Still late, sleep: A little better }
+  - text: Send pages to the team chat channel instead at night
+    verdict: bad
+    title: Nobody is woken, including for the outage
+    why: It feels like keeping the information without the pain. A night-time channel is read at breakfast.
+    set: { pager: { s: off }, team: { s: ok } }
+    links: [[rules, pager, cut], [pager, team, cut]]
+    metrics: { pages: "0", real: Next morning, sleep: Fine, until then }
+thinking:
+  - For each page last month, what did the person do? If nothing, why did it page?
+  - What would a customer have noticed?
+  - Which alerts warn of a cliff that has no symptom yet?
+takeaway: Fix what pages before you fix who is paged. Page on customer harm, ticket the rest, and count pages every week.
+lessons: [observability/symptoms-not-causes, observability/burn-rate-alerts, observability/on-call-people-can-live-with]
