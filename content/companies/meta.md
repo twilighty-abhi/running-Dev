@@ -37,7 +37,7 @@ Note the order in which they got there: half of employees first, then 0.1%, 1% a
 
 Configuration moves faster still. A 2015 paper reports thousands of live configuration changes a day, controlling rollouts, experiments, load balancing and ranking models. It treats them as something that needs its own tooling.
 
-By 2023 the deployment tool, Conveyor, ran more than 30,000 pipelines. 97% of them deployed with no manual step: 55% deploy continuously, and most of the rest on a fixed daily or weekly schedule. Scheduled is not a failure. Nearly half of a very automated estate chooses it.
+By 2023 the deployment tool, Conveyor, ran more than 30,000 pipelines. Of those for services in containers, 97% deployed with no manual step: 55% continuously, and 42% on a fixed schedule, mostly daily or weekly. Scheduled is not a failure. Nearly half of a very automated estate chooses it.
 
 ## Who runs it
 

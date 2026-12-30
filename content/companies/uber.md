@@ -45,7 +45,7 @@ The test came when Mesos, the old scheduler, was deprecated. Uber moved shared s
 
 A monorepo lets one commit change a library used everywhere. Uber's 2025 analysis of 500,000 commits in its Go repository found 1.4% touched more than 100 services and 0.3% touched more than 1,000. With automatic deployment, a bad one of those can reach a great deal before any single team's checks add up to a picture.
 
-The answer treats such a commit as one rollout across services. Cohorts go by service tier, least critical first, and the next waits until enough of the previous one succeeded. Too many failures flag the commit and block it. It cost something: the first pacing held some important services back for about 40 hours, and they had to tune it to finish within a day.
+The answer treats such a commit as one rollout across services. Cohorts go by service tier, least critical first, and the next waits until enough of the previous one succeeded. Too many failures flag the commit and block it. It costs time. Their own simulation of an early design predicted that some important services would wait about 40 hours, so they tuned it, aiming for no more than a day.
 
 ## What you can copy
 

@@ -7,8 +7,8 @@ sources:
   - title: "Cloudflare: Safe change at any scale (2025)"
     url: https://blog.cloudflare.com/safe-change-at-any-scale/
     note: Health Mediated Deployments for software
-  - title: "Cloudflare: Quicksilver v2, part 1 (2025)"
-    url: https://blog.cloudflare.com/quicksilver-v2-evolution-of-a-globally-distributed-key-value-store-part-1/
+  - title: "Cloudflare: Quicksilver v2, part 2 (2025)"
+    url: https://blog.cloudflare.com/quicksilver-v2-evolution-of-a-globally-distributed-key-value-store-part-2-of-2/
     note: The store that carries configuration to every server
   - title: "Cloudflare: 18 November 2025 outage"
     url: https://blog.cloudflare.com/18-november-2025-outage/
