@@ -18,6 +18,7 @@ export function content(): Plugin {
     },
     transform(src, id) {
       if (!id.startsWith(CONTENT) || !/\.(md|yaml)$/.test(id)) return null
+      if (process.env.LENIENT) { try { if (id.endsWith('.md')) parseLesson(src); else parse(src) } catch { return js(null) } }
       if (id.endsWith('.yaml')) return js(renderYaml(parse(src)))
       const { meta, segs, heads } = parseLesson(src)
       return js({ meta, segs, heads })

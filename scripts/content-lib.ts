@@ -104,7 +104,9 @@ export function renderYaml(v: any, key = ''): any {
 }
 
 export const readYaml = (f: string) => parse(readFileSync(f, 'utf8'))
-export const files = () => walk(CONTENT).filter(f => /\.(md|yaml)$/.test(f) && !/\/_/.test(f))
+/** LENIENT=1 skips files that cannot be read yet, for local work while others are writing. CI never sets it. */
+const readable = (f: string) => { if (!process.env.LENIENT) return true; try { const s = readFileSync(f, 'utf8'); if (f.endsWith('.md')) parseLesson(s); else parse(s); return true } catch { return false } }
+export const files = () => walk(CONTENT).filter(f => /\.(md|yaml)$/.test(f) && !/\/_/.test(f) && readable(f))
 
 /** The light index that every page can use: no bodies. */
 export function buildIndex() {
