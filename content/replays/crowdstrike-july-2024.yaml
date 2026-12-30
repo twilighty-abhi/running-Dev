@@ -94,7 +94,7 @@ causes:
   - Tests and earlier rules used a wildcard in that field, so the gap stayed hidden.
   - The Content Validator had a logic error and passed the rule.
   - New rules were not deployed in stages, and customers could not choose when to take them.
-changed: CrowdStrike reports compile-time checks on field counts, runtime bounds checks, wider test cases, new validator checks, testing of every new rule, ringed deployment with bake time, customer control over when content arrives, and two independent reviews of code and process.
+changed: CrowdStrike reports compile-time checks on field counts, runtime bounds checks, wider test cases, new validator checks, testing of every new rule, ringed deployment with bake time, customer control over when content arrives, and independent third-party reviews of code and process.
 lesson: |
   Data that changes what code does is a change, and needs what a change needs: tests on the real consumer, stages and a way to stop. Calling it content does not make it safer.
 

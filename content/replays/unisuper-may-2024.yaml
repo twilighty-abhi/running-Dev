@@ -14,7 +14,7 @@ steps:
   - t: before
     title: A fund runs on a managed VMware service
     text: |
-      UniSuper, in Australia, uses Google Cloud VMware Engine, where VMware clusters are grouped into private clouds. It has more than one. The one in this story spans two zones. Google's account gives dates only to the month or quarter.
+      UniSuper, in Australia, uses Google Cloud VMware Engine, where VMware clusters are grouped into private clouds. It has more than one. The one in this story spans two zones. Google's account gives only rough dates, such as a quarter.
     sources: [1]
   - t: "early 2023"
     title: An exception path, an internal tool, an empty box
