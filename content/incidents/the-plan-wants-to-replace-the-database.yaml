@@ -1,0 +1,52 @@
+title: The plan wants to replace the database
+summary: A routine module upgrade proposes to destroy production data.
+part: infrastructure
+minutes: 6
+level: diagnose
+brief: |
+  You upgrade the shared Postgres module from version 2 to version 3 to get a new alarm. The plan for production says `-/+ aws_db_instance.this must be replaced`.
+
+  The marked line reads `storage_encrypted = false -> true # forces replacement`. Version 3 turns encryption on by default. The security team wants encryption, and the alarm is wanted this week.
+ask: What do you do?
+metrics: [{ id: data, label: Data at risk, v: "None yet" }, { id: down, label: Downtime, v: "0" }, { id: enc, label: Encrypted, v: "No" }]
+scene:
+  nodes:
+    code: { k: repo, at: [1, 6], n: Module, sub: version 3 }
+    plan: { k: pipeline, at: [6, 6], n: Plan, tag: replace, s: hot }
+    db: { k: db, at: [11, 6], n: Orders database, sub: unencrypted }
+  links: [[code, plan], [plan, db, dash]]
+options:
+  - text: Pin version 2 again, then plan encryption as its own migration
+    verdict: best
+    title: The data is untouched, and encryption gets a proper plan
+    why: A provider cannot encrypt this database in place, so the change is a data migration. Going back to version 2 gives an empty plan today. The migration is then designed with a copy, a cutover and a way back. The alarm can be added on its own in the meantime.
+    set: { code: { sub: version 2 }, plan: { s: ok, tag: no changes } }
+    links: [[code, plan], [plan, db, idle]]
+    metrics: { data: "None", down: "0", enc: "Planned" }
+  - text: Apply it in a maintenance window, because backups are on
+    verdict: bad
+    title: You get a new, empty, encrypted database
+    why: A replacement deletes the instance and creates another with no rows in it. Automated backups can be removed with the instance. Deletion protection, if set, would have refused the call. A final snapshot, if configured, would save data only if someone then restores it.
+    set: { db: { s: down, sub: "empty", tag: replaced }, plan: { tag: applied } }
+    links: [[code, plan], [plan, db, bad]]
+    metrics: { data: Everything, down: Hours or more, enc: "Yes" }
+  - text: Add ignore_changes for storage_encrypted and take version 3
+    verdict: ok
+    title: The alarm ships, and the database quietly stays unencrypted
+    why: The replacement disappears from the plan. But the code now claims encryption while the resource has none, and nobody is reminded. It needs an edit to the shared module, which then ignores the setting for every caller. Acceptable only with a ticket and a date, and setting the module input is better if it has one.
+    set: { plan: { s: slow, tag: difference hidden } }
+    links: [[code, plan], [plan, db]]
+    metrics: { data: "None", down: "0", enc: "No, and hidden" }
+  - text: Remove the database from state, then apply version 3
+    verdict: bad
+    title: The tool forgets your database and tries to create another
+    why: With no record of the old one, the plan creates a new instance. It fails on the identifier that is still taken, or succeeds under a new name and leaves production unmanaged.
+    set: { db: { s: ghost, tag: unmanaged }, plan: { s: hot, tag: create new } }
+    links: [[code, plan], [plan, db, cut]]
+    metrics: { data: "Unmanaged", down: Unknown, enc: "No" }
+thinking:
+  - Which attribute forces the replacement, and can the cloud change it in place at all?
+  - What is the smallest step that returns the plan to no destroys?
+  - What would have stopped this if nobody had read the plan?
+takeaway: A forced replacement of stored data is a migration wearing a diff. Stop, get back to a plan with no destroys, and design the move on purpose.
+lessons: [infrastructure/refactor-without-destroying, infrastructure/modules-worth-having, databases/expand-and-contract]
