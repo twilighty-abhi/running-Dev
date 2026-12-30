@@ -1,0 +1,126 @@
+title: Tiffin, from one server to a region
+summary: A lunch delivery app at every size, with the reason for each part and the things it still does without.
+part: judgement
+assumes: |
+  Users means people who use the app each day. Each makes about 100 requests, and the lunch peak is five times the daily average, so 10,000 users is roughly 60 requests a second at peak. Costs are rough monthly infrastructure figures without salaries, payment fees or heavy media. They are estimates to reason with, not quotes.
+scene:
+  nodes:
+    users: { k: people, at: [1, 9], n: Customers, about: "Everyone orders between 12:30 and 1:30. Size for that hour, not for the daily average." }
+stages:
+  - title: One server you understand
+    users: 100 users
+    cost: $0 to $50 a month
+    page: An uptime alert on your phone
+    skip: Kubernetes, caches, queues, a second server
+    text: |
+      The app and Postgres share one machine. At this size the peak is under one request a second, so nothing here is about speed. It is about being able to change the app quickly and get the data back.
+
+      Two things are already worth doing properly, because they are painful to add later: a tested backup that lives somewhere else, and a deploy that is one command with a way back.
+    set:
+      vm: { k: vm, at: [5, 7], n: One server, part: linux, about: "The app and Postgres on one machine. At 100 daily users the peak is under one request a second." }
+      bak: { k: box, at: [9, 9], n: Backups, part: recovery, about: "Copies kept off the server. A backup only counts once you have restored from it." }
+    links: [[users, vm], [vm, bak]]
+    watch: ["Deploys make you nervous, because everyone notices them.", "You have no idea whether it was slow yesterday."]
+  - title: The database moves out
+    users: 1,000 users
+    trigger: The server needed a reboot for a security update, and the shop was closed for ten minutes at noon.
+    cost: $30 to $300 a month
+    page: Best effort, in working hours
+    skip: Read replicas, Kafka, Kubernetes
+    text: |
+      A managed database takes over backups, patching and recovery to a point in time. The server now holds nothing you cannot recreate, so replacing it is dull, which is the goal.
+
+      Slow jobs such as receipts move out of the request. A table in Postgres is a perfectly good queue at this size.
+    set:
+      vm: { k: server, at: [5, 7], n: App server, sub: "", part: safe-delivery, about: "It holds no data now. You can delete it and make another from a script." }
+      db: { k: db, at: [8.5, 7], n: Managed Postgres, part: databases, about: "One database that someone else patches, with recovery to any minute of the last week." }
+      bak: { at: [11.5, 8.5], about: "Point-in-time recovery comes with the service. The restore drill is still yours." }
+      cdn: { k: cdn, at: [3, 4.5], n: CDN, part: designing-for-failure, about: "Sends images and scripts, so the app server does not have to." }
+    links: [[users, vm], [users, cdn], [vm, db], [db, bak]]
+    watch: ["A crash or a deploy at lunch costs real orders.", "One slow report makes the whole app slow."]
+  - title: Nothing important is alone
+    users: 10,000 users
+    trigger: The only app server ran out of memory at 12:50. It restarted in two minutes, and lost the busiest two minutes of the day.
+    cost: $200 to $2,000 a month
+    page: A simple rota of 2 to 5 people
+    skip: Sharding, service mesh, a platform team
+    text: |
+      The second server and the standby are not here for speed. One server could carry the load. They are here so that one machine can die, or be replaced during a release, without anyone ordering lunch noticing.
+
+      This is also when you write down what "working" means. One target that customers would recognise is worth more than fifty graphs.
+    set:
+      cdn: { at: [3, 2.5] }
+      lb: { k: lb, at: [4, 7.5], n: Load balancer, part: networks, about: "Lets you deploy without downtime and lose a server without anyone noticing. Throughput is not the reason yet." }
+      vm: { k: server, at: [7, 5], n: App server, about: "The same single codebase as before. It holds no state, so any copy can take any request." }
+      a2: { k: server, at: [7, 10.5], n: App server, part: safe-delivery, about: "The second copy. One can fail, or be replaced during a release." }
+      db: { at: [10, 7.5], n: Postgres, about: "Still one primary database. At this stage it is usually the next thing to run hot." }
+      sb: { k: db, at: [12.5, 5], n: Standby, part: databases, about: "A copy ready to take over. Failing over is a skill, so practise it." }
+      bak: { at: [12.5, 10] }
+      slo: { k: monitor, at: [1, 4], n: SLO and tracing, part: observability, about: "One target that users would recognise, and traces on the paths that matter." }
+    links: [[users, lb], [users, cdn], [lb, vm], [lb, a2], [vm, db], [a2, db], [db, sb, dash], [db, bak]]
+    watch: ["The database is above half busy at lunch.", "Deploys queue behind each other.", "The same query runs thousands of times a minute with the same answer."]
+  - title: The first real load problems
+    users: 100,000 users
+    trigger: A celebrity posted about Tiffin. Demand tripled in a minute, every request retried, and the app stayed down after the crowd had left.
+    cost: $2,000 to $20,000 a month
+    page: A real rota, with someone to escalate to
+    skip: Live copies in two regions, services split by org chart
+    text: |
+      About 600 requests a second at peak. The database is now the thing everyone shares and everyone can break, so work goes into protecting it: a cache for the menu, a queue for work that can wait, replicas for reads that can be a little old.
+
+      Turning some requests away early becomes a feature. Without it, a spike becomes an outage that outlives the spike.
+    set:
+      lb: { k: gate, n: Load shedder, part: designing-for-failure, about: "Turns some requests away early so the rest succeed. You earn it by learning how overload feeds itself." }
+      vm: { n: App fleet, about: "Copies are added before the lunch peak, not during it. New ones take minutes to be useful." }
+      a2: { n: Canary, about: "Releases reach a few servers first and wait. That habit is what safe delivery is about." }
+      ca: { k: cache, at: [9.5, 2.5], n: Cache, part: databases, about: "Takes repeated reads off the database, and becomes something you cannot restart carelessly." }
+      q: { k: queue, at: [9.5, 12.5], n: Queue, part: designing-for-failure, about: "Holds work until workers can take it. Watch the age of the oldest job, not only the count." }
+    links: [[users, lb], [users, cdn], [lb, vm], [lb, a2], [vm, ca], [vm, db], [a2, db], [a2, q], [db, sb, dash], [db, bak]]
+    watch: ["Teams wait for each other to release.", "One table takes most of the writes.", "Nobody can say what a single order costs to serve."]
+  - title: Many teams, one product
+    users: 1,000,000 users
+    trigger: Eleven teams, one release train. A change to coupons waited nine days behind a change to maps.
+    cost: $20,000 to $200,000 a month
+    page: A full rota, with a primary and a secondary
+    skip: Your own database engine, orchestrator or CI system
+    text: |
+      About 6,000 requests a second at peak. The new problem is people. Kubernetes and a small platform team earn their keep here because many teams need the same things: a way to ship, to see, and to get a database without a ticket.
+
+      The money is now large enough that a few percent pays someone's salary, so cost becomes engineering work.
+    set:
+      vm: { k: node, n: Cluster, part: kubernetes, about: "Several teams share machines and ship on their own. This is the problem Kubernetes is good at." }
+      a2: { k: node, n: Cluster, sub: another zone, part: clusters, about: "The same cluster in a second zone. A zone can go away at lunch." }
+      cp: { k: pipeline, at: [4, 13], n: Paved road, part: platforms, about: "One supported way to ship a service, good enough that teams choose it." }
+      sec: { k: key, at: [6.5, 1], n: Workload identity, part: security, about: "Services prove who they are with short-lived credentials. There is no long-lived key to leak." }
+      iac: { k: repo, at: [1, 13], n: Everything in Git, part: infrastructure, about: "Every machine, network and permission is written down, reviewed and rebuildable." }
+      sb: { n: Replicas, about: "One is ready to take over. The others answer reads that can be slightly old." }
+      bak: { about: "In a separate account, so one stolen key cannot delete both the data and its copy." }
+      bill: { k: bill, at: [12.5, 15.5], n: Cost per order, part: cost, about: "The number that tells you whether growth is good news." }
+    links: [[users, lb], [users, cdn], [lb, vm], [lb, a2], [vm, ca], [vm, db], [a2, db], [a2, q], [db, sb, dash], [db, bak], [iac, cp, dash], [cp, a2, dash]]
+    watch: ["Every team's bad day is everyone's bad day.", "Writes approach what the biggest database machine can take.", "Machine learning goes from a script to something customers wait for."]
+  - title: Cells, regions and models
+    users: 10,000,000 users
+    trigger: A single bad row in one shared table stopped lunch in four countries.
+    cost: $200,000 a month and up
+    page: Dedicated reliability engineers, and teams on call for their own services
+    skip: Anything you cannot staff
+    text: |
+      The aim changes from preventing failure to deciding who feels it. Customers are divided into cells that share nothing, so one bad day belongs to a few percent of them. A second region exists, and it is practised, because an unpractised one is a cost and not a safety net.
+
+      Delivery estimates and search now come from models. They fail quietly, and they are often the largest line on the bill.
+    set:
+      vm: { n: Cell A, sub: "" }
+      a2: { n: Cell B, sub: "", about: "A complete copy that shares nothing with its neighbour. A bad deploy or a bad customer stays inside it." }
+      ml: { k: model, at: [7, 16], n: Estimates, part: mlops, about: "Predicts arrival times. It degrades without an error, so it needs its own kind of monitoring." }
+      gpu: { k: gpu, at: [9.7, 17], n: Model serving, part: model-serving, about: "GPUs are expensive when idle and slow when full. Running them well is a skill of its own." }
+      sb: { n: Second region, about: "Practised every quarter. Failing over is easy to promise and hard to do." }
+      q: { at: [10, 12] }
+      org: { k: person, at: [1, 17], n: Who owns what, part: people, about: "Cells of software need cells of people. Most delays at this size are between teams." }
+    links: [[users, lb], [users, cdn], [lb, vm], [lb, a2], [vm, ca], [vm, db], [a2, db], [a2, q], [db, sb, dash], [db, bak], [iac, cp, dash], [cp, a2, dash], [a2, ml], [ml, gpu]]
+    watch: ["You will know. By now you have people whose job is to notice."]
+thinking:
+  - Name the thing that hurts before you name the tool that fixes it.
+  - Add a part when its absence has cost you something you can point to, or clearly will before you could add it.
+  - Every part you add can page you. Count that as part of the price.
+  - Two copies are for surviving. Many copies are for speed. Know which one you are buying.
+lessons: [judgement/smallest-thing-that-works, judgement/do-we-need-this-yet]

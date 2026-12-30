@@ -1,0 +1,15 @@
+name: Mistake in the course
+description: Something in a lesson, incident or other page is wrong, unclear or out of date.
+labels: [content, correction]
+body:
+  - type: input
+    id: page
+    attributes: { label: Page, placeholder: https://twilighty-abhi.github.io/running-Dev/learn/... }
+    validations: { required: true }
+  - type: textarea
+    id: wrong
+    attributes: { label: What is wrong or unclear?, description: Quote the sentence if you can. }
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: Source, description: A link that shows the right answer, if you have one. }

@@ -1,0 +1,80 @@
+title: One deploy, end to end
+summary: Follow a one-line change from a laptop to every server, and see where each check earns its place.
+part: safe-delivery
+minutes: 7
+level: operate
+metrics: [{ id: v, label: Servers on the new version }, { id: seen, label: Customers who could meet a bug }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 7], n: Asha }
+    repo: { k: repo, at: [3.5, 5.75], n: Main branch }
+    app1: { k: server, at: [11.5, 1.5], n: Server 1, sub: v41 }
+    app2: { k: server, at: [11.5, 7.25], n: Server 2, sub: v41 }
+    app3: { k: server, at: [11.5, 13], n: Server 3, sub: v41 }
+  links: [[dev, repo, idle]]
+steps:
+  - short: A change
+    title: A one-line change
+    text: |
+      Asha fixes a rounding bug in delivery fees. It is one line. It merges to main twenty minutes after she started, because small changes are quick to review.
+
+      Three servers run version 41. Nothing about them has changed yet.
+    links: [[dev, repo]]
+    metrics: { v: 0 of 3, seen: "None" }
+  - short: Build
+    title: Build once
+    text: |
+      The pipeline builds the app and runs the tests that take minutes, not hours. It produces one image, named by a hash of its content.
+
+      Everything after this point moves that exact image. If you build again for production, you are shipping something that nobody tested.
+    set: { ci: { k: pipeline, at: [6, 7], n: Build and test }, reg: { k: registry, at: [8.5, 5.75], n: Registry, sub: image v42 } }
+    links: [[repo, ci], [ci, reg]]
+  - short: First server
+    title: One server first
+    ask:
+      q: Tests are green. What is the most useful thing the first server gives you?
+      options: ["Proof that the release is correct", "A look at real traffic while few people are exposed", "Time for reviewers to read the code", "A backup of the old version"]
+      answer: 1
+      why: Tests check what you thought of. Real traffic brings the rest. One server in three limits who meets it.
+    text: |
+      Version 42 goes to server 1 only. Load balancing sends it a third of the orders. This is the first time the change meets real customers, real data and real phones.
+    set: { app1: { sub: v42, s: ok, tag: v42 } }
+    links: [[reg, app1], [repo, ci, idle], [ci, reg, idle]]
+    metrics: { v: 1 of 3, seen: A third }
+  - short: Trouble
+    title: Something is wrong
+    text: |
+      Errors on server 1 climb. The fee is right, but the new code reads a setting that exists in the test environment and not in production.
+
+      Nobody was careless. The difference between the two environments was the bug.
+    set: { app1: { s: hot, tag: errors 4% } }
+    links: [[reg, app1, idle], [repo, ci, idle], [ci, reg, idle]]
+    metrics: { v: 1 of 3, seen: A third }
+  - short: Way back
+    title: The way back is boring
+    text: |
+      The pipeline compares server 1 with the others, sees the gap and puts version 41 back. The image is still in the registry, so this takes seconds and needs no meeting.
+
+      Finding the cause comes later. First stop the damage, then get curious.
+    set: { app1: { s: ok, tag: v41 } }
+    links: [[reg, app1, back], [repo, ci, idle], [ci, reg, idle]]
+    metrics: { v: 0 of 3, seen: "None" }
+  - short: Again
+    title: Fixed, and through again
+    text: |
+      Asha adds the missing setting and a check that fails at startup when it is absent. Now the mistake cannot reach a customer even if someone repeats it.
+
+      Version 43 goes to server 1, waits, and looks the same as its neighbours.
+    set: { reg: { sub: image v43 }, app1: { tag: v43 } }
+    links: [[dev, repo], [repo, ci], [ci, reg], [reg, app1]]
+    metrics: { v: 1 of 3, seen: A third }
+  - short: Everywhere
+    title: Everywhere, without ceremony
+    text: |
+      Servers 2 and 3 follow. Asha is already on the next change. A release is an ordinary event, and that is the achievement: teams that ship rarely get no practice at it.
+    set: { app2: { tag: v43 }, app3: { tag: v43 } }
+    links: [[reg, app1], [reg, app2], [reg, app3]]
+    metrics: { v: 3 of 3, seen: Nobody needs to care }
+takeaway: Each stage answers one question that the stage before it could not. If a stage has never caught anything, ask what question it answers.
+note: A simplified pipeline with three servers. Real ones also handle database changes, which need their own path.
+lessons: [safe-delivery/build-once, safe-delivery/canary-size, safe-delivery/way-back]

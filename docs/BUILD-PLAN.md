@@ -1,6 +1,7 @@
-# DevOps in Depth: build plan
+# Build plan (archive)
 
-Status: draft for the owner's approval, 2026-12-31. Nothing is built yet. Research is in `research/`; start with
+The plan as approved on 31 December 2026, when the working title was DevOps in Depth. The research it mentions is
+private. [ROADMAP.md](ROADMAP.md) and [DECISIONS.md](../DECISIONS.md) are current; where they differ, they win. Research is in `research/`; start with
 `research/SYNTHESIS.md`.
 
 ## Goal

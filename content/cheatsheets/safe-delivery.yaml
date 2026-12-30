@@ -1,0 +1,6 @@
+title: Safe delivery on one page
+sections:
+  - title: Numbers to start from
+    numbers:
+      - { n: "10", what: extra failures to see before you call a canary bad }
+      - { n: "50%", what: a sensible canary share when you have two servers }

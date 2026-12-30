@@ -1,0 +1,225 @@
+# The thinking toolkit. `id` is stable: lessons refer to it in `models`.
+- id: follow-one-request
+  name: "Follow one request"
+  group: Finding out
+  oneLine: "Trace a single request from the user to the disk and back, and name everything it touches."
+  idea: "Systems are too big to hold in your head. One request is not. Following it turns a diagram full of boxes into a line with a beginning and an end, and the thing you forgot shows up as a gap in the line."
+  whenToUse: []
+  howTo:
+    - "Pick a real request that matters, such as placing an order."
+    - "Name each hop, and who owns it."
+    - "At each hop ask: what if this is slow, and what if it is gone?"
+    - "Mark every hop you could not name. Start there."
+  example: "Checkout feels slow. Following one order shows that it asks the tax service for a rate, once per dish. Nobody had put the tax service on the diagram."
+  pitfalls:
+    - "It shows one path. Background jobs and batch work need their own walk."
+- id: what-changed
+  name: "What changed?"
+  group: Finding out
+  oneLine: "Working systems rarely break by themselves. Look for the change, including the ones that were not deploys."
+  idea: "Most incidents follow a change. Teams check the deploy log and stop there. Config, feature flags, certificates, data, traffic and a provider's own release are changes too, and they usually skip the careful path that code takes."
+  whenToUse: []
+  howTo:
+    - "Write down when it started, to the minute."
+    - "List changes in the hour before, from every source and not only deploys."
+    - "Undo the most likely one if undoing it is safe."
+    - "If nothing changed on your side, look at load, time and expiry dates."
+  example: "Locations fail one by one and the deploy log is empty. The change was a rules file that a job rebuilds every five minutes."
+  pitfalls:
+    - "Slow problems, such as a leak or a filling disk, started long before the symptom."
+    - "Two changes can each be harmless and fail together."
+- id: trigger-or-loop
+  name: "Trigger or loop?"
+  group: Finding out
+  oneLine: "What started the failure and what keeps it going can be different things."
+  idea: "A spike or a bad release can push a system into a state that holds itself there: retries create load, load creates failures, failures create retries. Removing the trigger does nothing. You have to break the loop."
+  whenToUse: []
+  howTo:
+    - "Ask: if I remove the trigger, would this recover?"
+    - "Look for load that failure itself creates, such as retries, reconnects and cold caches."
+    - "Cut that load, usually by letting in less traffic."
+    - "Bring traffic back in steps."
+  example: "The bad release is rolled back, and checkout stays down. The database is busy with retries of requests that already gave up."
+  pitfalls:
+    - "Not every stubborn outage is a loop. Check that the trigger is really gone first."
+- id: find-the-constraint
+  name: "Find the constraint"
+  group: Finding out
+  oneLine: "One thing limits the whole. Improving anything else changes nothing."
+  idea: "Every flow has a narrowest point, whether it carries requests or releases. Work before it only builds a longer queue. Work after it waits. Find it, get the most out of it, and expect it to move."
+  whenToUse: []
+  howTo:
+    - "Find where work piles up. That is the constraint, or it is right after the pile."
+    - "Make sure the constraint never waits for anything cheap."
+    - "Only then add capacity to it."
+    - "Look again, because it has moved."
+  example: "The build takes 9 minutes and review takes two days. Making the build faster changes nothing about when code ships."
+  pitfalls:
+    - "The queue you can see is not always the longest one. Work also waits in people's heads."
+- id: smallest-version
+  name: "What is the smallest version?"
+  group: Deciding
+  oneLine: "Ask what the least you could run would be, then say what it fails to do."
+  idea: "Big designs hide their assumptions. Starting from the smallest one makes you justify each addition with a failure it prevents. You often find that most of them were there for a system you do not have."
+  whenToUse: []
+  howTo:
+    - "Describe the design with as few parts as possible."
+    - "Say exactly what breaks, for whom, and how often."
+    - "Add the one part that fixes the worst of it."
+    - "Stop when the next failure is cheaper than the next part."
+  example: "Search for 2,000 products. A SQL query with an index answers in milliseconds, so the search cluster can wait."
+  pitfalls:
+    - "Some things cannot be added later at a fair price, such as tenant IDs, backups and audit records."
+- id: one-way-door
+  name: "Can I walk back through this door?"
+  group: Deciding
+  oneLine: "Spend care on decisions you cannot undo, and speed on the ones you can."
+  idea: "Teams tend to argue about reversible choices and rush irreversible ones, because the second kind looks like an ordinary command. Sorting decisions first tells you how much thought each deserves."
+  whenToUse: []
+  howTo:
+    - "Ask what undoing it would take: a click, a week, or a letter to every customer."
+    - "If it is cheap to undo, decide now and watch."
+    - "If it is not, make it smaller or make it reversible first."
+    - "If you cannot do either, write down why, and get a second pair of eyes."
+  example: "Dropping a column cannot be undone. Stopping reads from it can. Do that first and wait a week."
+  pitfalls:
+    - "Reversible in theory is not reversible at 3 a.m. Try the way back once."
+- id: count-the-pagers
+  name: "Count what can page you"
+  group: Deciding
+  oneLine: "Every part you add is a new thing that can wake someone."
+  idea: "The price of a component is its bill plus the attention it needs: upgrades, backups, alerts, and a person who understands it. That second price never appears on the invoice, and small teams run out of it first."
+  whenToUse: []
+  howTo:
+    - "List every part that could cause an alert."
+    - "Beside each, write who can fix it without looking anything up."
+    - "A part with no name beside it is a risk, or a reason not to add it."
+  example: "Adding Redis for sessions saves 5 ms and adds a system whose failure logs everyone out."
+  pitfalls:
+    - "Managed services move this cost. They do not remove it."
+- id: blast-radius
+  name: "Who gets hurt?"
+  group: Designing
+  oneLine: "Before you ask how likely a failure is, ask how many people it reaches."
+  idea: "You cannot stop everything from failing. You can decide how far a failure travels. Stages, zones, cells, separate accounts and small permissions all do the same job: they put a wall between one mistake and everyone."
+  whenToUse: []
+  howTo:
+    - "Name one thing that will fail."
+    - "List everyone it touches, including your own tools."
+    - "Look for the cheapest wall that halves the list."
+    - "Check that nothing shared jumps over the wall."
+  example: "One Terraform state file holds production, staging and the DNS zone. A mistake in staging can take away the domain."
+  pitfalls:
+    - "Walls cost money and make changes slower. A small team does not need ten."
+- id: static-stability
+  name: "Would it keep running if nobody could touch it?"
+  group: Designing
+  oneLine: "Design so that losing the ability to change things does not stop the things already running."
+  idea: "Systems that create and change resources are complicated and fail more often than the resources themselves. If your recovery depends on launching new machines, you need the most fragile part to work on the worst day."
+  whenToUse: []
+  howTo:
+    - "Separate what serves customers from what manages it."
+    - "Ask what happens if the managing part is gone for a day."
+    - "Have the spare capacity already running."
+    - "Keep the last known good answer, and use it."
+  example: "Two zones, each running at 40%. When one goes away the other carries on. No scaling is needed at the moment scaling is broken."
+  pitfalls:
+    - "Spare capacity is a real cost. Decide which services deserve it."
+- id: replication-is-not-backup
+  name: "Would the copy have the same problem?"
+  group: Designing
+  oneLine: "A live copy repeats your mistakes within milliseconds."
+  idea: "Replicas protect you from broken machines. They do nothing against a bad command, a bad release or a thief, because they faithfully copy the damage. For those you need a copy that is older, separate, and out of reach."
+  whenToUse: []
+  howTo:
+    - "List what could destroy the data: hardware, people, code, attackers, your provider."
+    - "For each, ask which copy survives."
+    - "If none does, you have found the backup you are missing."
+    - "Restore from it once, and time it."
+  example: "A `DELETE` without a `WHERE` reaches the standby before you have let go of the key."
+  pitfalls:
+    - "A backup nobody has restored is only a hope."
+- id: queues-explode
+  name: "The last 20% costs the most"
+  group: Designing
+  oneLine: "Waiting time climbs slowly, then suddenly, as something gets busy."
+  idea: "At half load a queue is short. Near full load, small bumps in demand create waits that take a long time to drain. This is why a system can look fine at 70% and be on fire at 90%, with no change in the code."
+  whenToUse: []
+  howTo:
+    - "Find how busy the shared thing is at peak, not on average."
+    - "Plan to keep it well under full, often 60 to 70%."
+    - "Limit how long the queue may grow."
+    - "Decide what you will turn away when it does."
+  example: "Moving a database from 85% to 60% busy can improve response times more than any query you tune."
+  pitfalls:
+    - "Batch work does not care about waiting. Run it close to full."
+- id: make-it-visible
+  name: "How would I know?"
+  group: Running
+  oneLine: "If a thing broke right now, what would tell you, and how soon?"
+  idea: "Silent failure is the worst kind, because the damage grows while everyone relaxes. Before you rely on something, find out how it looks when it stops working, including when it simply stops reporting."
+  whenToUse: []
+  howTo:
+    - "Say what a customer would notice first."
+    - "Find the signal that shows it."
+    - "Alert on its absence as well as on bad values."
+    - "Break it on purpose and see whether you hear about it."
+  example: "Backups have failed for six weeks. The job emails on error, and the mail server refuses the message."
+  pitfalls:
+    - "More alerts are not more visibility. An ignored alert is worse than none."
+- id: undo-first
+  name: "Stop the damage, then get curious"
+  group: Running
+  oneLine: "Restore service before you explain it."
+  idea: "The cause is interesting and the customers are waiting. Going back to the last good state usually takes less time than understanding the bad one, and it gives you calm in which to look properly."
+  whenToUse: []
+  howTo:
+    - "Ask what the last known good state was."
+    - "Go back to it if that is safe."
+    - "Save what you will need later: logs, graphs, one broken machine."
+    - "Then investigate."
+  example: "Take one bad server out of the pool and keep it running for later. Replace the rest."
+  pitfalls:
+    - "Going back is not safe if the new version changed the data. Check before you type."
+- id: one-change-at-a-time
+  name: "One change at a time"
+  group: Running
+  oneLine: "If two people fix it at once, nobody knows what worked."
+  idea: "Under pressure everyone wants to help, and help arrives as parallel changes. Then things improve or get worse, and there is no way to tell why. Slowing down to one change makes the incident shorter."
+  whenToUse: []
+  howTo:
+    - "Put one person in charge of what gets changed."
+    - "Say what you expect before each change."
+    - "Wait long enough to see it."
+    - "Undo what did not help."
+  example: "One person restarts the database while another adds servers. It gets worse, and both changes stay in place."
+  pitfalls:
+    - "When the house is on fire, do several safe things at once. The rule is about changes that can interact."
+- id: numbers-before-opinions
+  name: "Do the sum first"
+  group: Deciding
+  oneLine: "A rough number ends most arguments, and it takes two minutes."
+  idea: "Many design debates are about quantities that nobody has written down. An estimate that is wrong by a factor of two still tells you whether you need one server or fifty."
+  whenToUse: []
+  howTo:
+    - "Write down users, requests each, and the peak."
+    - "Round hard. Use 100,000 seconds in a day."
+    - "Compare with what one machine can do."
+    - "If the answer is close to a limit, measure. If it is far away, move on."
+  example: "Someone proposes Kafka for 40,000 events a day. That is one every two seconds."
+  pitfalls:
+    - "The average hides the peak, and the peak is what breaks you."
+- id: chestertons-fence
+  name: "Why is this here?"
+  group: Deciding
+  oneLine: "Do not remove something until you know what it was for."
+  idea: "Odd settings and strange scripts are often scars. Someone learned something the hard way and left a fix without a note. Finding the reason takes an hour. Learning it again takes an outage."
+  whenToUse: []
+  howTo:
+    - "Look at the history: the commit, the ticket, the person."
+    - "Ask what would happen without it."
+    - "If nobody knows, remove it in a way you can reverse, and watch."
+    - "Leave a note for the next person."
+  example: "A five-second sleep before shutdown looks silly, until you remove it and every deploy drops a few requests."
+  pitfalls:
+    - "Some fences really are pointless. Not knowing is a reason to look, not a reason to keep it for ever."

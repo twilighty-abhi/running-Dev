@@ -1,0 +1,14 @@
+name: New lesson, incident or feature
+description: Suggest something to add.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What should a learner be able to do afterwards? }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: Your idea, description: "For an incident: the situation, the tempting wrong answers, and the right one." }
+  - type: textarea
+    id: sources
+    attributes: { label: Sources you would use }
