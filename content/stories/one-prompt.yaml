@@ -1,0 +1,105 @@
+title: One prompt through a serving engine
+summary: Follow a question into the queue, through prefill and decode, beside other people's requests, and back as a stream.
+part: model-serving
+minutes: 7
+level: operate
+verified: 2026-12-31
+metrics: [{ id: wait, label: Time so far }, { id: batch, label: Requests in the batch }, { id: cache, label: KV cache used }]
+scene:
+  nodes:
+    user: { k: person, at: [0.5, 7], n: Meera }
+    gw: { k: lb, at: [3.5, 7], n: Gateway }
+    q: { k: queue, at: [7, 7], n: Waiting line }
+    gpu: { k: gpu, at: [10.5, 7], n: Engine on GPU, sub: others generating }
+    mem: { k: cache, at: [10.5, 1.5], n: KV cache, sub: blocks of memory }
+  links: [[user, gw, idle], [gpu, mem]]
+steps:
+  - short: Asked
+    title: A question arrives
+    text: |
+      Meera asks Tiffin's meal assistant what is vegetarian under 500 calories today. The app sends a fixed system prompt, today's menu and her question. In all, 3,000 tokens (pieces of words).
+
+      The gateway checks who is calling and whether this caller is inside their token limit.
+    links: [[user, gw], [gpu, mem]]
+    metrics: { wait: 5 ms, batch: "20", cache: 60% }
+  - short: Queued
+    title: A short wait
+    text: |
+      The engine does not start instantly. The request joins a line until the next step has room in its token budget and there are cache blocks free.
+
+      On a healthy server this wait is close to nothing. When it is not, it is the first number to grow.
+    links: [[gw, q], [gpu, mem]]
+    metrics: { wait: 20 ms, batch: "20", cache: 60% }
+  - short: Prefix found
+    title: Most of it was read already
+    ask:
+      q: The system prompt and menu are identical for everyone this morning. Her question is last. What can the engine reuse?
+      options: ["Nothing, every request starts from zero", "The cached blocks for the shared beginning", "Another person's finished answer", "Only the weights from disk"]
+      answer: 1
+      why: Prefix caching matches from the first token. The shared part is found, and only what follows it has to be read.
+    text: |
+      The first 2,800 tokens match blocks already in the KV cache, the store of what the model computed for each earlier token. The engine points to them and does not compute them again.
+
+      Had the app put her name or the time at the top, nothing would have matched.
+    set: { mem: { s: ok, tag: prefix hit } }
+    links: [[gw, q], [q, gpu], [gpu, mem, back]]
+    metrics: { wait: 25 ms, batch: "21", cache: 60% }
+  - short: Prefill
+    title: Read the rest
+    text: |
+      The remaining 200 tokens are prefill: the model reads them all in parallel. It shares this step with the 20 answers already being written, which are scheduled first. A long document would be cut into chunks so that they are not held up.
+
+      At the end of prefill the first token of her answer exists.
+    set: { gpu: { s: hot, tag: prefill + decode } }
+    links: [[gpu, mem]]
+    metrics: { wait: 180 ms, batch: "21", cache: 61% }
+  - short: First token
+    title: The first word leaves
+    text: |
+      The token is turned back into text and sent at once. This moment is the time to first token, and it is what Meera feels as "has it heard me".
+
+      The connection stays open. Every proxy on the way must pass pieces through without collecting them.
+    set: { gpu: { s: ok, tag: decoding } }
+    links: [[gpu, gw, back], [gw, user, back], [gpu, mem]]
+    metrics: { wait: 200 ms, batch: "21", cache: 61% }
+  - short: Decode
+    title: One token at a time, together
+    ask:
+      q: Another request in the batch finishes now. What happens to Meera's?
+      options: ["It waits for the slowest request to finish", "It carries on, and a waiting request takes the free place at the next step", "It restarts from the beginning", "It gets twice as much memory for good"]
+      answer: 1
+      why: Continuous batching lets requests join and leave between steps.
+    text: |
+      Each step produces one more token for every request in the batch. Meera's answer grows, and so does her share of the cache.
+
+      Others finish and new ones join between steps. Nobody waits for the longest answer.
+    set: { gpu: { sub: batch changes each step } }
+    links: [[gpu, gw, back], [gw, user, back], [gpu, mem]]
+    metrics: { wait: 2 s, batch: "23", cache: 68% }
+  - short: Pressure
+    title: The cache runs short
+    text: |
+      Someone pastes a long report and free blocks run out. The engine preempts a request: it drops that request's blocks and will recompute them later. Meera's carries on; the unlucky one stalls.
+
+      Nothing has failed, and no error is logged for the user. The preemption counter goes up by one.
+    set: { mem: { s: hot, tag: full } }
+    metrics: { wait: 3 s, batch: "22", cache: 100% }
+  - short: Done
+    title: Stop, record, free
+    text: |
+      The model produces its end token after 250 tokens. The engine frees Meera's own blocks. The shared prefix stays cached for the next person.
+
+      The log records model and prompt version, tokens in and out, time to first token and total. If she had closed the app halfway, the gateway should have cancelled the request so that no one paid for unread words.
+    set: { mem: { s: ok, tag: blocks freed } }
+    links: [[gpu, gw, back], [gw, user, back], [gpu, mem]]
+    metrics: { wait: 5 s, batch: "22", cache: 70% }
+takeaway: A request costs tokens held over time. Keep prompts short, put the shared part first, and watch the queue and the cache.
+note: Simplified to one engine and one replica. The times and percentages are illustrative, not measurements.
+lessons: [model-serving/inside-an-llm-server, model-serving/will-it-fit, model-serving/metrics-that-matter]
+sources:
+  - title: "vLLM: Optimization and tuning"
+    url: https://github.com/vllm-project/vllm/blob/v0.36.0/docs/configuration/optimization.md
+    note: Scheduling of prefill and decode, chunked prefill, preemption
+  - title: "vLLM: Automatic prefix caching"
+    url: https://github.com/vllm-project/vllm/blob/v0.36.0/docs/features/automatic_prefix_caching.md
+    note: Reuse from the start of the prompt
