@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use or reference Running Dev, please cite it like this."
+title: "Running Dev"
+abstract: "A free, open-source, interactive course on advanced DevOps: lessons sized for real systems, playable incidents, replays of real outages, labs and drills."
+type: software
+authors:
+  - given-names: "Abhiram"
+    family-names: "N J"
+    website: "https://abhiramnj.com"
+repository-code: "https://github.com/twilighty-abhi/running-Dev"
+url: "https://twilighty-abhi.github.io/running-Dev/"
+license: MIT
+keywords: [devops, sre, kubernetes, mlops, platform engineering, incident response, education]

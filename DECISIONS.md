@@ -1,0 +1,31 @@
+# Decisions
+
+Short records of choices that are not obvious from the code. Newest last.
+
+## D-001 A separate repository from Design with Machines Lab (2026-12-31)
+Different subject and audience. The learning model (stories, incidents, drills, blueprints, thinking toolkit) carries over.
+The code does not, apart from ideas: the look is new, and a smaller scene engine fits it better than the original.
+
+## D-002 Content is Markdown and YAML, not TypeScript (2026-12-31)
+The Go course keeps content in TypeScript. Here most contributors are operators, and Markdown is easier to write, review
+and read on GitHub. The price is our own checker, `scripts/check-content.ts`.
+
+## D-003 Our own cluster models instead of webernetes (2026-12-31)
+ngrok's webernetes ports parts of Kubernetes to TypeScript. It is experimental (0.6.1 at the time) and lacks resource
+requests, storage and RBAC, which this course needs. Small focused models are easier to test and to explain. Worth another
+look if we ever want a sandbox cluster.
+
+## D-004 259 planned lessons, not 400 to 450 (2026-12-31)
+The research proposed more than 600 lessons with heavy overlap. Merging them gave 259. Fewer, denser lessons are easier to
+verify and to keep current, which matters more in this field than coverage.
+
+## D-005 A weekly budget instead of streaks (2026-12-31)
+Streaks punish a missed day and reward showing up over learning. A target with an error budget teaches the idea it is
+named after, and it never resets to zero. No XP, no leaderboards, no locked lessons.
+
+## D-006 The daily incident is chosen by date, on the client (2026-12-31)
+No server is needed, and everyone gets the same one. The pool is small at first and repeats. It grows with the course.
+
+## D-007 The raw research is not published (2026-12-31)
+It was collected by agents, and much of it is unverified, including claims about real companies. Lessons are checked
+against primary sources when they are written, and list them.
