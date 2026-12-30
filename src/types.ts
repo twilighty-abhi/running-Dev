@@ -43,7 +43,7 @@ export interface Model { id: string; name: string; oneLine: Html; group: string;
 /* ---- Index ---- */
 export interface Part { id: string; title: string; summary: Html; lessons: string[] }
 export interface Index {
-  course: { parts: Part[]; daily: string[] }
+  course: { parts: Part[] }
   lessons: Record<string, { title: string; summary: Html; level: Level; minutes: number; check: number }>
   stories: Record<string, Entry>; incidents: Record<string, Entry>; replays: Record<string, Entry>; blueprints: Record<string, Entry>
   companies: Record<string, { title: string; summary: Html; order: number }>
