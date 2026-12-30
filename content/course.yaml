@@ -1,0 +1,334 @@
+# The curriculum. Order here is the order in the app. Each plan entry is `slug: what the lesson must teach`.
+# A lesson appears in the app once content/lessons/<part>/<slug>.md exists.
+parts:
+  - id: judgement
+    title: "Judgement: scale, cost and complexity"
+    summary: Build for the users you have, know what comes next, and leave out the rest.
+    plan:
+      smallest-thing-that-works: Right-sizing as a skill; the cheapest system that meets the need; complexity as a running cost.
+      users-are-not-requests: Estimating load from users; averages, peaks and headroom.
+      what-one-machine-can-do: What one server and one Postgres can really carry, with sourced numbers.
+      day-one-decisions: What is expensive to change later (data model, IDs, tenancy, backups, auth, idempotency) and must be right early.
+      one-way-doors: Reversible and irreversible decisions; matching care to reversibility; ADRs.
+      build-the-seams: Leaving room to grow without building it; modular monolith; strangler fig.
+      do-we-need-this-yet: Honest triggers for Kubernetes, Kafka, microservices, sharding, mesh and multi-region.
+      boring-technology: Innovation tokens, operational cost per component, complexity budgets.
+      monolith-or-services: When splitting pays, the distributed monolith, and sourced reversals.
+      find-the-bottleneck: Measure first; Theory of Constraints; Knuth in full; when not to optimise.
+      queues-and-busy-servers: Little's law, utilisation against latency, why 90% busy hurts; USL.
+      when-small-was-too-small: Under-building; systems that failed to scale and what would have been enough.
+      when-big-was-too-big: Over-building and its reversals, with the real scope of each claim.
+      rewrites: Why rewrites fail, when they are right, and growing out of a design instead.
+  - id: safe-delivery
+    title: Safe delivery
+    summary: Ship small changes often, find the bad ones early, and always have a way back.
+    plan:
+      small-changes: Batch size, trunk-based development, short branches, why small changes fail smaller.
+      pipeline-as-a-graph: Stages, fail fast, critical path, fan-out; making the pipeline fast enough to use.
+      tests-that-gate: Which tests block a merge; test size; contract tests; what to run after merge.
+      flaky-tests: Detecting, quarantining and fixing flakes; the arithmetic of trust.
+      build-once: Immutable artifacts, digests, promotion, reproducible and hermetic builds, caching safely.
+      canary-size: How much traffic and time a canary needs at your size.
+      waves-and-bake-time: One-box, waves, rings, bake time; Amazon's published recipe.
+      deploy-is-not-release: Feature flags, dark launches, flag debt.
+      way-back: Rollback against roll forward; two-phase changes; when rollback is unsafe.
+      config-is-a-deploy: Config, data, rules and flags need the same staged path as code.
+      gitops: The reconcile loop, drift, break-glass, repo layout and promotion.
+      merge-queues: Green is not mergeable; speculation; when a queue is worth it.
+      pipeline-metrics: DORA metrics for a delivery pipeline without gaming them.
+  - id: linux
+    title: Linux and containers underneath
+    summary: What a container really is, and the kernel limits that turn into outages.
+    plan:
+      a-container-is-a-process: Namespaces, cgroups and a filesystem; proving it by hand.
+      cgroups-v2: The files that run your cluster; memory and CPU accounting; pressure (PSI).
+      images-and-layers: Layers, digests, cache order, multi-stage, size against pull time.
+      dockerfiles-for-production: Mistakes that reach production; non-root, pinned, signals, cache and secret mounts.
+      pid-1-and-graceful-shutdown: Signals, zombies, drain, the endpoint race.
+      cpu-throttling: CFS quota, why low average CPU still throttles, the limits debate.
+      memory-and-the-oom-killer: Page cache, overcommit, kinds of OOM kill, reading the evidence.
+      limits-you-forget: File descriptors, PIDs, inodes, inotify, conntrack, ephemeral ports.
+      follow-a-packet: From socket to wire; veth, bridge, netfilter, conntrack, overlays, MTU.
+      dns-in-containers: ndots, search domains, glibc and musl, the 5-second delay.
+      disks-and-fsync: IOPS, throughput, latency, fsync, why cloud disks behave as they do.
+      first-sixty-seconds: A method for a sick host; USE; what each command tells you.
+      flame-graphs-and-ebpf: On-CPU and off-CPU, profiling safely, what eBPF tools can see.
+      debug-live-systems: kubectl debug, nsenter, crictl, reading /proc without making it worse.
+  - id: observability
+    title: Observability and SRE
+    summary: Know that it is broken before customers do, and respond like you have done it before.
+    plan:
+      symptoms-not-causes: What to page on; golden signals, RED and USE; alert fatigue.
+      choosing-slis: Indicators users would recognise; where to measure; specification and implementation.
+      error-budgets: Targets, budgets, policies that survive a product manager.
+      burn-rate-alerts: Multi-window multi-burn-rate alerting built step by step.
+      cardinality: How Prometheus stores series; the multiplication that takes it down; histograms.
+      logs-worth-paying-for: Structured logs, cost, index designs, retention.
+      tracing-and-sampling: Context propagation, head and tail sampling, what traces miss.
+      opentelemetry: Signals, the Collector, status at the end of 2026, adopting it without a rewrite.
+      dashboards: Dashboards that answer a question; what to put on the first screen.
+      running-an-incident: Roles, one change at a time, communication, severity.
+      on-call-people-can-live-with: Rota size, load, handover, health.
+      reviews-that-change-something: Blameless review, contributing causes, action items that land.
+      why-mttr-misleads: Averages over few skewed incidents; what to measure instead.
+      load-tests-and-capacity: Open and closed load models, finding the knee, headroom.
+      chaos-with-a-hypothesis: Game days and fault injection, safely, at each size.
+      ai-in-operations: What assistants can and cannot do in incidents; evidence and guardrails.
+  - id: infrastructure
+    title: Infrastructure as code and project structure
+    summary: Describe it, review it, rebuild it, and keep one mistake from reaching everything.
+    plan:
+      desired-state: Declarative tools, idempotency, drift, immutable and mutable machines.
+      what-plan-really-does: Refresh, the graph, unknowns, what a plan cannot tell you.
+      state-is-the-dangerous-file: Remote state, locking, secrets, encryption, recovery.
+      splitting-state: Blast radius, layers, how to cut and how not to.
+      modules-worth-having: Modules that encode decisions; versioning; when copying is better.
+      environments: Directories, workspaces, accounts, ephemeral environments, parity.
+      refactor-without-destroying: moved, import, removed, prevent_destroy; a safe routine.
+      plan-on-pull-request: IaC pipelines, split identities, plan as code execution, drift detection.
+      terraform-or-opentofu: The fork, what differs at the end of 2026, choosing and switching.
+      bake-or-configure: Images, cloud-init, Ansible, where each fits.
+      yaml-will-hurt-you: Helm, Kustomize, typed config, rendered manifests.
+      repository-layout: App and config repos, monorepo or not, promotion, ownership.
+      ready-for-production-from-day-one: Twelve-factor revised, health checks, shutdown, config, readiness checklist.
+      policy-as-code: OPA, Kyverno, CEL; where to enforce; rolling out without a revolt.
+      control-planes: Crossplane, kro and the Kubernetes resource model as an infrastructure API.
+  - id: kubernetes
+    title: Kubernetes inside
+    summary: The loops behind the API, so that you can debug a cluster and not only use one.
+    plan:
+      the-api-is-the-system: Objects, loops, and why apply succeeding means little.
+      from-yaml-to-packets: One Deployment followed end to end through every component.
+      controllers: Level-triggered reconciliation, informers, queues, leader election.
+      deletion: Owners, garbage collection, finalizers and stuck objects.
+      etcd-and-quorum: Raft, quorum, fsync, compaction, size limits.
+      request-path: Authentication to storage; admission; priority and fairness; the watch cache.
+      scheduling: Filter, score, spread, taints, priority and preemption.
+      requests-limits-qos: What each does; eviction; in-place resize.
+      probes-without-self-harm: Liveness, readiness, startup; how probes cause outages.
+      zero-downtime-rollouts: surge, unavailable, readiness, termination and PodDisruptionBudgets.
+      services-and-kube-proxy: Services, EndpointSlices, iptables, nftables, eBPF, long connections.
+      gateway-api: Ingress, Gateway API, life after ingress-nginx.
+      autoscaling: HPA maths, KEDA, VPA, Karpenter, fighting loops.
+      storage-and-statefulsets: PV binding, topology, StatefulSet guarantees, snapshots.
+      admission-without-outages: Webhooks, failurePolicy, ValidatingAdmissionPolicy and CEL.
+      when-a-node-dies: Leases, eviction timing, what keeps running.
+      what-breaks-first-at-scale: Limits, noisy clients, list storms.
+  - id: clusters
+    title: Running clusters
+    summary: Build one that survives a dead machine, upgrade it without fear, and know when not to have one.
+    plan:
+      which-kubernetes: Managed, K3s, Talos, kubeadm, OpenShift; who owns what; when none.
+      local-clusters: kind, k3d, Minikube and what they cannot teach.
+      k3s-from-one-node-to-ha: Architecture, datastores, embedded etcd, the steps to three servers.
+      three-or-five: Quorum maths, failure domains, the two-zone trap, stacked or external etcd.
+      one-address-for-the-api: kube-vip, keepalived, HAProxy, and what breaks without them.
+      kubeadm-ha: Building an HA cluster by hand and what each step creates.
+      when-the-control-plane-is-gone: What keeps working, what stops, DNS caches that hide it.
+      certificates-before-they-bite: What expires, rotation, monitoring.
+      etcd-care: Latency, defrag, alarms, member replacement, snapshots and restore.
+      upgrades: Skew, order, drain, removals, in-place or blue/green, rollback options.
+      nodes-as-cattle: Images, autoscaling, spot, repair.
+      backups-that-restore: Velero, etcd, Git; what each restores and does not.
+      tenancy: Namespaces, quotas, virtual clusters, separate clusters.
+      one-big-or-many-small: Fleets, Cluster API, blast radius and overhead.
+      cluster-readiness: A review before real traffic.
+  - id: databases
+    title: Databases and stateful systems
+    summary: Keep the data, change it while it runs, and scale it without regret.
+    plan:
+      what-saved-means: WAL, fsync, commit; where data is when the client hears yes.
+      backups-you-have-restored: Base backups, WAL, PITR, drills.
+      replication-and-slots: Physical and logical, lag, slots that fill disks.
+      choosing-your-data-loss: Synchronous or not; RPO and RTO as design inputs.
+      failover-and-split-brain: Patroni, consensus, fencing.
+      connections-and-pooling: Why connections are expensive; PgBouncer modes.
+      vacuum-and-wraparound: MVCC, bloat, transaction ID wraparound.
+      locks-that-stop-the-world: Lock queues, lock_timeout, safe DDL.
+      expand-and-contract: Changing schema with old and new code live; backfills.
+      major-upgrades: pg_upgrade, logical replication switchovers.
+      replicas-caches-and-staleness: Read scaling, invalidation, stampedes.
+      partitioning-and-sharding: Order of moves, shard keys, resharding, sourced case studies.
+      databases-on-kubernetes: Operators, storage, when to say no.
+      kafka-in-production: Partitions, ISR, lag, KRaft, delivery semantics.
+      redis-and-valkey: Durability, eviction, clusters, licences.
+      isolation-names-lie: What isolation levels promise; Jepsen findings.
+  - id: networks
+    title: Networks and your own hardware
+    summary: Addresses, routes, certificates and machines that you run yourself, and whether you should.
+    plan:
+      addresses-you-wont-regret: Subnets, overlap, VLANs, planning.
+      nat-and-cgnat: Why the port forward fails; hairpin; IPv6 as the way out.
+      dns-you-run: Authoritative and recursive, TTL strategy, split horizon, DNSSEC risks.
+      firewalls-and-zones: Default deny, egress, segmentation.
+      certificates-that-renew: ACME, DNS-01, internal CAs, shorter lifetimes.
+      load-balancers-you-own: HAProxy, VRRP, direct return, health checks.
+      vpns-and-tunnels: WireGuard, Tailscale, tunnels and their trade-offs.
+      bgp-for-operators: What BGP does, leaks, RPKI, anycast.
+      debug-the-network: tcpdump, mtr, MTU black holes; a method.
+      buying-and-renting-servers: CPU, ECC, NVMe, NICs, BMCs, rented against owned.
+      from-bare-disk-to-running-host: PXE, images, immutable OS, Proxmox.
+      zfs-ceph-and-raid: What each protects from; minimum sensible sizes.
+      ha-with-two-sites: Quorum, witnesses, what cannot be made redundant.
+      cloud-or-metal: An honest cost model and sourced cases both ways.
+  - id: designing-for-failure
+    title: Designing for failure
+    summary: Decide in advance how it breaks, so that a small fault stays small.
+    plan:
+      failure-domains: Availability arithmetic, dependencies, blast radius.
+      timeouts-and-deadlines: Picking numbers from percentiles; propagation.
+      retries-without-self-harm: Backoff, jitter, budgets, which layer retries.
+      idempotency: Keys, dedupe, exactly-once effects.
+      load-shedding: Rejecting early, priorities, backpressure, queue limits.
+      metastable-failures: Triggers against sustaining loops; how to get out.
+      degrade-or-fall-back: Graceful degradation; why fallbacks are risky.
+      health-checks-that-kill: Deep checks, fail-open, fleet-wide ejection.
+      load-balancing: Algorithms, power of two choices, subsetting, draining.
+      dns-as-infrastructure: TTLs, failover, the outages behind the joke.
+      static-stability: Control and data planes, constant work, pre-provisioning.
+      cells-and-shuffle-sharding: Limiting who is hurt; when it is worth it.
+      tail-latency: Fan-out, hedging, percentiles.
+      regions: Active-passive and active-active, honest cost, evacuation.
+  - id: recovery
+    title: Disaster recovery and continuity
+    summary: Get everything back after the worst day, and prove that you can before it comes.
+    plan:
+      replication-is-not-backup: HA, backup, DR and continuity; what survives each threat.
+      what-the-business-can-lose: Impact analysis, RTO, RPO, tiers; cost of downtime.
+      restore-arithmetic: Data size over real throughput; hidden time.
+      backups-as-a-system: 3-2-1-1-0, immutability, separate accounts, monitoring absence.
+      what-nobody-backs-up: SaaS data, DNS, state, keys, CI, runbooks.
+      choosing-a-strategy: Restore, pilot light, warm standby, active-active; per service and per threat.
+      rebuild-from-nothing: Bootstrap order, circular dependencies, break-glass.
+      deciding-to-fail-over: Who decides, on what signal; failback and reconciliation.
+      after-ransomware: Clean rooms and clean backups; how it differs from ordinary DR.
+      exercises: Tabletops to full failover; scoring; how often.
+      losing-a-supplier: Account suspension, SaaS and cloud exit, key people.
+      a-plan-on-one-page: Plans by size; owners; regulation that asks for proof, including India.
+  - id: security
+    title: Security and the supply chain
+    summary: Assume one thing is already compromised, and make that survivable.
+    plan:
+      breaches-are-chains: How small failures link; threat modelling a pipeline.
+      scanners-with-signal: Where each scanner belongs; gates people do not bypass.
+      your-pipeline-is-production: CI as an attack target; untrusted input; runner isolation.
+      pinning-and-lockfiles: Dependencies, actions, cooldowns; what changed in 2026.
+      no-stored-keys: OIDC federation, workload identity.
+      secrets: Stores, dynamic credentials, rotation; revoke, do not delete.
+      sbom-and-provenance: SBOM, VEX, SLSA, Sigstore; what each proves and does not.
+      images-with-nothing-to-steal: Minimal, non-root, patched.
+      iam-that-survives-a-leak: Least privilege, break-glass, just-in-time.
+      cluster-hardening: RBAC escalation, Pod Security, network policy, admission.
+      runtime-detection: Falco, Tetragon, sandboxes, responding.
+      rotate-everything: Credential incidents at scale.
+      compliance-from-good-engineering: SOC 2, ISO 27001, PCI as evidence you already make.
+      agents-in-the-pipeline: Prompt injection, least agency, review tiers.
+  - id: cost
+    title: Cost and FinOps
+    summary: Know what each request costs, cut waste safely, and know when it is not worth your time.
+    plan:
+      the-bill-is-a-design-document: Usage times rate; reading an export.
+      compute-pricing: On-demand, commitments, spot, ARM, burstable traps.
+      data-transfer: Follow one request; zones, NAT, egress.
+      storage-and-requests: Classes, lifecycle, small objects, snapshots.
+      serverless-or-always-on: The crossover sum.
+      unit-economics: Cost per request, customer and tenant.
+      allocation: Accounts, tags, shared costs.
+      guardrails: Budgets lag; caps, quotas, kill switches; bill shocks.
+      the-waste-sweep: Idle, orphaned, oversized; doing it reversibly.
+      rightsizing-without-an-outage: Percentiles, headroom, cost cuts that caused incidents.
+      commitments: Coverage, utilisation, laddering.
+      kubernetes-cost: Requests against use, packing, Karpenter, allocation.
+      observability-cost: Volume, cardinality, sampling, tiers.
+      gpu-and-token-cost: Utilisation, cost per million tokens, API or self-host.
+      when-not-to-optimise: Engineer time against savings; frugal architecture.
+  - id: platforms
+    title: Platforms and developer experience
+    summary: Give other teams a good default, and earn their use of it.
+    plan:
+      what-five-people-need-instead: Platform sizing from 5 to 5,000 engineers.
+      thinnest-viable-platform: A README, a template and a shared pipeline.
+      golden-paths: Designing one, day two, escape hatches.
+      template-drift: Keeping hundreds of repos in step.
+      self-service: A database without a ticket; guardrails, not gates.
+      how-much-to-hide: Abstraction levels, Score, Crossplane, kro, KubeVela.
+      portals: Backstage and alternatives; what they cost to run; when it is the wrong first step.
+      platform-as-a-product: Research, adoption, support, on-call.
+      migrations: Deprecation campaigns that finish.
+      feedback-loops: Inner loop, local and remote dev, CI speed.
+      onboarding-and-docs: First deploy, docs that stay true.
+      measuring-without-harm: DORA, SPACE, DX Core 4, Goodhart.
+      why-platforms-fail: Published failures and the DORA findings.
+      agents-as-users: What platforms need for coding agents.
+  - id: mlops
+    title: MLOps
+    summary: Run systems whose behaviour comes from data as well as code.
+    plan:
+      why-ci-is-not-enough: Code, data, model; hidden technical debt.
+      batch-first: Batch, online, streaming; pick the boring one; maturity levels.
+      versioning-data: DVC, lakeFS, table formats, lineage.
+      data-checks: Validation people do not mute; contracts.
+      training-serving-skew: Skew, leakage, point-in-time correctness.
+      feature-stores: What they solve and when not to.
+      tracking-and-registry: Experiments, aliases, promotion, audit.
+      training-pipelines: Orchestrators compared; idempotency, backfills.
+      kubeflow-and-ray: State of the ecosystem at the end of 2026; Kueue; gang scheduling.
+      gates-for-models: Tests for data, code and behaviour; slices; ML Test Score.
+      rolling-out-a-model: Shadow, canary, A/B, rollback.
+      drift-without-panic: Drift maths, delayed labels, alerts that work.
+      retraining: Triggers, guardrails, feedback loops.
+      governance: EU AI Act, model risk, records an engineer must keep.
+      ml-failures: Zillow and others; what operations could have caught.
+  - id: model-serving
+    title: Serving models and LLMOps
+    summary: Host models people depend on, at a cost you can explain.
+    plan:
+      anatomy-of-a-prediction: Stages, formats, batching, latency against throughput.
+      will-it-fit: VRAM sizing; weights, KV cache, concurrency.
+      choosing-a-server: Serving frameworks and their status at the end of 2026.
+      choosing-an-engine: vLLM, SGLang, llama.cpp, TensorRT-LLM; what each is for.
+      inside-an-llm-server: Prefill, decode, continuous batching, paging, prefix cache.
+      quantisation: Methods, savings, and what it costs in quality.
+      metrics-that-matter: TTFT, inter-token latency, queue time; benchmarking honestly.
+      gpus-on-kubernetes: Drivers, operator, device plugin, DRA.
+      sharing-gpus: Time-slicing, MPS, MIG and isolation.
+      autoscaling-models: Signals, cold starts, weight loading, scale to zero.
+      multi-gpu-and-routing: Tensor parallel, multi-node, inference-aware routing, disaggregation.
+      own-gpu-or-api: Cost per million tokens and break-even.
+      evals-as-gates: Offline evals, prompts and configs as releases.
+      ai-gateways: Limits, fallbacks, caching, budgets; gateway risk.
+      rag-operations: Indexes, freshness, rebuilds.
+      quality-failures-are-silent: Detecting degradation; published postmortems.
+      securing-model-systems: Unsafe formats, prompt injection, tool access, tenant isolation.
+      one-gpu-box-to-a-fleet: A growth path.
+  - id: people
+    title: People and organisations
+    summary: Most delivery problems are not in the pipeline.
+    plan:
+      why-devops-happened: The conflict it answered; Three Ways; what the word means now.
+      flow: Constraints, work in progress, batch size, value stream mapping.
+      what-dora-found: The five metrics, the evidence, and its limits.
+      blame-and-learning: Westrum culture, just culture, second stories.
+      complex-systems-fail: Cook, Safety-II, resilience.
+      sre-as-designed: Toil, error budgets, engagement models; variations.
+      who-holds-the-pager: You build it, you run it; when it fails.
+      conways-law: Team Topologies, cognitive load, reorganising on purpose.
+      change-approval: What the evidence says about CABs; better controls.
+      copying-other-companies: The Spotify model and other borrowed charts.
+      when-code-is-cheap: AI agents, and the constraint moving to review and operations.
+  - id: home-lab
+    title: Your home lab
+    summary: Real machines to practise on, at any budget, starting with the laptop you have.
+    plan:
+      start-with-your-laptop: Tier 0; multi-node kind or k3d; what fits in 8, 16 and 32 GB; breaking it on purpose.
+      free-cloud: What is still free at the end of 2026, and how to avoid a bill.
+      choose-a-tier: All tiers compared; money, power, noise, what each teaches.
+      an-old-machine: Tier 1; headless Linux or Proxmox on what you have.
+      one-mini-pc: Tier 2; buying used, Proxmox, faking a cluster.
+      three-nodes: Tier 3; real HA with K3s or Talos, virtual IP, load balancer.
+      storage-and-network: Tier 4; NAS, VLANs, 2.5 GbE, UPS.
+      gpu-lab: Tier 5; which GPU, passthrough, serving a model, when to rent.
+      racks: Tier 6; what they teach, noise and power, why many regret it.
+      join-a-cheap-server: Tier 7; a VPS, WireGuard, public ingress behind CGNAT.
+      the-lab-stack: GitOps, certificates, monitoring, secrets, in an order that works.
+      rebuild-it: Backups, a full rebuild, and keeping the lab small.
