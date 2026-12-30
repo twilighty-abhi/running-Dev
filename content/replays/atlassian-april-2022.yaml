@@ -1,0 +1,113 @@
+title: A script given the wrong IDs deleted 883 sites, and restoring took two weeks
+org: Atlassian
+date: 5 April 2022
+summary: A cleanup script received site IDs instead of app IDs, the delete API accepted them, and the backups existed but no quick way to restore hundreds of customers at once did.
+part: recovery
+minutes: 10
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: "883", what: "sites deleted, belonging to 775 customers, in 23 minutes" }
+  - { n: 14 days, what: the longest outage for some of those customers }
+  - { n: 5 min, what: the cap on data lost, with the restore point set five minutes before deletion }
+steps:
+  - t: before
+    title: Backups that can restore one site
+    text: |
+      Many customers share each data store. Atlassian keeps standby copies across zones and immutable backups retained for 30 days, and regularly restores single customers who delete their own data. A customer's site is spread over many services and stores.
+
+      Restoring a large set of sites into the running environment, without touching anyone else, has not been automated. All times are UTC.
+    sources: [1]
+  - t: before
+    title: A legacy app has to be removed
+    text: |
+      A standalone app, now built into Jira Service Management, must be deleted from the sites that have it. The team asking for the deletion hands the team running it a list of IDs. A first production run on 30 sites goes correctly.
+
+      For the second run, the list holds the IDs of whole sites. The API takes either kind of ID and deletes whatever it is given.
+    sources: [1]
+    decide:
+      ask: You are reviewing a bulk deletion script before it runs on production. It passed staging and a first batch of 30. What do you insist on?
+      options:
+        - text: A second reviewer for the code and the endpoint it calls
+          why: The script did get peer review, of which endpoint was called and how. Nobody checked what the IDs pointed at.
+        - text: Resolve every ID to its type and name, and make the delete reversible
+          right: true
+          why: The fault was in the data fed to correct code. Looking the IDs up shows that they are sites, and a soft delete turns the mistake into a flag to flip back. Atlassian committed to soft deletes everywhere.
+        - text: Run it in staging again with the new list
+          why: The report says the IDs did not exist in staging, so a run there could not have shown the mistake.
+  - t: "07:38"
+    title: 5 April. The script runs
+    text: |
+      It deletes sites one after another until 08:01. Monitoring says nothing, because deletion through the normal workflow is a normal event. A customer raises the first support ticket at 07:46.
+    sources: [1]
+  - t: "08:53"
+    title: The ticket is linked to the script
+    text: |
+      The incident process started at 08:17 and was raised to critical seven minutes later. Now the cause is known. The site records are gone, and with them the site URLs and administrator contacts, so most affected customers cannot even file a ticket through the normal form.
+    sources: [1]
+  - t: "12:38"
+    title: Highest severity, and a hard problem
+    text: |
+      A single site can be restored. The process for hundreds is not defined. It means recreating each site and then restoring metadata, identity, databases, attachments and third-party apps in turn, in data stores that live customers are using.
+    sources: [1]
+    decide:
+      ask: How do you restore several hundred tenants out of shared data stores?
+      options:
+        - text: Roll the affected data stores back to just before 07:38
+          why: Reasoning from the report's architecture. The stores also hold customers who lost nothing and have been writing since, and they would lose that work.
+        - text: Extract the deleted tenants from backups and reinsert them in batches, automating as you go
+          right: true
+          why: This is the only route that leaves everyone else untouched. Atlassian split into one group restoring sites by hand and another automating the steps.
+        - text: Give each affected customer a fresh empty site at once and load data later
+          why: Reasoning, not from the report. People could log in sooner, then write into a site whose old data has to be merged in afterwards.
+  - t: "Days 1 to 4"
+    title: The first method makes new sites
+    text: |
+      Restoration 1 creates a replacement site, with new identifiers that are embedded in records everywhere and must be remapped. It is about 70 steps, mostly in sequence, and once tuned takes about 48 hours per batch. The first customers are back on 8 April.
+    sources: [1]
+  - t: "9 April"
+    title: A second method reuses the old IDs
+    text: |
+      At the current rate all sites would take three weeks. Restoration 2 recreates the old records under the old identifiers, which removes more than half the steps and lets much of the rest run in parallel. It takes about 12 hours per site. It also has to be tested while the first method keeps running.
+    sources: [1]
+    decide:
+      ask: Four days in, you have a slow method that works and a faster design that is untested. What do you do?
+      options:
+        - text: Stay with the method that works until the end
+          why: At about three weeks for everyone, the slowness is itself the harm.
+        - text: Build and validate the new method alongside, keeping the old one running
+          right: true
+          why: Atlassian did this, and accepted the cost of managing two kinds of batch and repeating validation work.
+        - text: Stop restoring and move everything to the new method now
+          why: Reasoning, not from the report. Customers in the old pipeline wait longer, and an untested restore into shared stores can add damage.
+  - t: "14 April"
+    title: The faster method takes over
+    text: |
+      Between 14 and 17 April Restoration 2 handles 771 of the sites, with about 47% of affected users. The first method, used from 5 to 14 April, restored 112 sites holding 53% of them. More than 450 support engineers check restored sites.
+    sources: [1]
+  - t: "18 April"
+    title: All sites are back
+    text: |
+      A later audit found that 57 customers restored early had some Confluence or Insight databases taken from a point more than five minutes before the deletion. Atlassian recovered the missing data and worked with them to restore it.
+    sources: [1]
+trigger: A bulk deletion run with a list of site IDs where app IDs were intended.
+causes:
+  - The request passed between two teams lost the difference between a site ID and an app ID.
+  - The delete API accepted both and gave no warning, and the deletion was immediate and permanent in production.
+  - Review checked the call, not the identifiers, and staging could not exercise them.
+  - Restoring many tenants at once out of shared stores was not automated.
+  - Customer URLs and contacts lived with the data that was deleted.
+changed: Atlassian blocked bulk site deletion, committed to soft deletes with staged rollout and tested rollback, to automating and regularly exercising multi-site restores, to large scale incident and communication playbooks, and to keeping customer contacts outside the product.
+lesson: |
+  A backup is a means, and the thing you owe users is a restore in a stated time. Measure it at the scale of your worst deletion, not at one tenant. Atlassian met its recovery point objective and missed its recovery time objective.
+
+  Destructive tools should need proof of what they are about to destroy, and should be reversible for long enough to notice.
+atYourSize:
+  small: Turn on deletion protection and soft delete where your tools offer them. Restore a single customer or table into the live system once, and time it.
+  medium: Make bulk operations print what each ID resolves to and stop above a count. Keep an export of customer contacts outside the product and its database.
+  large: Write and drill the runbook for restoring hundreds of tenants from shared stores. Set the recovery time objective for that case, and keep identifiers reusable.
+unsure: The report does not say how the two teams exchanged the list. Its batch time for the first method and per-site time for the second are not directly comparable.
+sources:
+  - title: "Atlassian: Post-Incident Review on the April 2022 outage"
+    url: https://www.atlassian.com/blog/how-we-build/post-incident-review-april-2022-outage
+    note: Atlassian's own review
