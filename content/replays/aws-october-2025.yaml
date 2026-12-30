@@ -1,0 +1,129 @@
+title: A stale DNS plan emptied a record, and recovery became a second incident
+org: Amazon Web Services
+date: 19 October 2025
+summary: A race in DynamoDB's DNS automation removed every address for the us-east-1 endpoint, and the systems that had waited for it could not all come back at once.
+part: designing-for-failure
+minutes: 10
+level: design
+verified: 2026-12-31
+impact:
+  - { n: 2 h 52 min, what: "from 23:48 until the last cached DNS answers expired and DynamoDB was reachable, 02:40" }
+  - { n: 14 h 32 min, what: from 23:48 until the event ended at 14:20 }
+  - { n: "3", what: "distinct periods of customer impact: DynamoDB, EC2 launches and Network Load Balancer" }
+steps:
+  - t: before
+    title: A planner writes DNS plans and three enactors apply them
+    text: |
+      DynamoDB steers traffic with DNS. A DNS Planner watches load balancer health and capacity and produces numbered plans: which load balancers, with what weights. Three DNS Enactors, one in each of three Availability Zones, apply the plans to Route 53 independently.
+
+      Each Enactor checks once, before it starts, that its plan is newer than the one already applied. Then it works through the endpoints, retrying where another Enactor gets in the way. After applying a plan it deletes plans that are much older. All times are Pacific Daylight Time (PDT).
+    sources: [1]
+    decide:
+      ask: You are reviewing this design. Several identical workers apply versioned plans, and any of them may be slow. Where should the version check live?
+      options:
+        - text: Before the worker starts, as now, with a timeout on the whole run
+          why: A timeout narrows the window and does not close it. The report says this one-time check was stale by the time an unusually delayed Enactor wrote the regional endpoint.
+        - text: In the write itself, so the store rejects any plan older than the one in place
+          right: true
+          why: Reasoning, not the report's wording. A check made at the moment of the change cannot go stale, however slow the worker was. AWS said it would fix the race and add protections against applying incorrect plans, without saying how.
+        - text: Run a single Enactor, so there is nothing to race with
+          why: It removes the race and also the redundancy. The three independent Enactors exist so that DNS keeps being maintained when a zone fails.
+  - t: "23:48"
+    title: 19 October. The regional endpoint has no addresses
+    text: |
+      One Enactor has been unusually slow, retrying on several endpoints. A second applies a much newer plan quickly and starts cleaning up old ones. At the same moment the slow one writes its old plan over the regional endpoint. The cleanup then deletes that plan as obsolete, and every IP address for `dynamodb.us-east-1.amazonaws.com` goes with it.
+
+      With the active plan gone, no Enactor can apply a later one. Customers and AWS's own services fail to resolve the endpoint.
+    sources: [1]
+  - t: "00:38"
+    title: 20 October. The DNS state is identified
+    text: |
+      Engineers trace the outage to DynamoDB's DNS state. By 01:15 temporary mitigations let some internal services connect, which repairs key internal tooling and unblocks further recovery.
+
+      The automation cannot mend the record. It takes manual intervention.
+    sources: [1]
+  - t: "02:25"
+    title: DNS is restored
+    text: |
+      All DNS information is back. As cached answers expire, between 02:25 and 02:40, customers can connect again. Global table replicas are caught up by 02:32.
+
+      The first failure is over. Errors from EC2 continue.
+    sources: [1]
+  - t: "02:25"
+    title: The server manager cannot catch up
+    text: |
+      EC2 uses DropletWorkflow Manager (DWFM) to hold a lease on each physical server, which AWS calls a droplet. Its regular state checks depend on DynamoDB, so since 23:48 leases have been timing out. Running instances are unaffected, but a server without a lease takes no new launches.
+
+      Now DWFM tries to re-establish leases across a very large fleet. The work takes so long that it times out before it finishes and is queued again. The report calls this congestive collapse, and says there was no established procedure for recovering from it.
+    sources: [1]
+    decide:
+      ask: The queue only grows, no runbook covers it, and launches are failing across the region. What do you try?
+      options:
+        - text: Let the queue retry until it drains
+          why: Each failed attempt is already queued again. More attempts add load to a system that cannot finish the work it has.
+        - text: Throttle incoming work, then restart DWFM hosts a few at a time
+          right: true
+          why: This is what engineers did at 04:14. The restarts cleared the queues, processing times fell and leases could be established.
+        - text: Restart the whole DWFM fleet at once
+          why: Reasoning, not from the report. It empties the queues, and may then present every lease to a cold fleet at the same moment, with no way to watch a first batch.
+  - t: "04:14"
+    title: Throttle, then selective restarts
+    text: |
+      After several other mitigations, engineers throttle incoming work and begin restarting DWFM hosts selectively. By 05:28 every droplet in the region has a lease and launches start to succeed, although many requests are refused with `request limit exceeded` because of the throttle.
+
+      Meanwhile Lambda's SQS polling subsystem, which did not recover by itself, is restored at 04:40.
+    sources: [1]
+  - t: "06:21"
+    title: New instances start without a working network
+    text: |
+      Network Manager, which pushes network configuration to new instances, begins at 05:28 to work through everything that was delayed. By 06:21 its propagation is slow. Instances now launch, and lack connectivity for a while.
+    sources: [1]
+  - t: "06:52"
+    title: Health checks remove healthy capacity
+    text: |
+      Network Load Balancer health checks have been bringing in new EC2 instances whose network state has not arrived. Checks on healthy nodes fail, pass, then fail again, and nodes are pulled from DNS and put back. Monitoring picks this up at 06:52, though the report dates the impact from 05:30.
+
+      The flapping loads the health check system until it degrades, and automatic Availability Zone DNS failover takes capacity out of service on multi-AZ load balancers.
+    sources: [1]
+    decide:
+      ask: Automatic failover is removing capacity because health results cannot be trusted. What do you do?
+      options:
+        - text: Leave it. Removing unhealthy capacity is what failover is for
+          why: It acts on the health signal, and here the signal is wrong. Where the remaining capacity could not carry the load, applications got connection errors.
+        - text: Turn automatic failover off and put all available capacity back
+          right: true
+          why: AWS did this at 09:36, and it resolved the increased connection errors. It was turned on again at 14:09, after EC2 recovered.
+        - text: Make the health checks more aggressive to weed out bad nodes faster
+          why: Reasoning, not from the report. The check system is already overloaded and the nodes are mostly fine, so faster checks give more wrong answers sooner.
+  - t: "09:36"
+    title: Automatic health check failover is disabled
+    text: |
+      All available healthy NLB nodes and targets are brought back. Elsewhere the knock-on effects continue: Lambda is short of capacity after NLB health failures terminated instances, and is throttling asynchronous work to protect synchronous calls.
+    sources: [1]
+  - t: "10:36"
+    title: Network propagation is normal again
+    text: |
+      New launches work properly. At 11:23 engineers begin relaxing the request throttles, a step at a time. EC2 is fully normal at 13:50 and the event ends at 14:20. Some Redshift clusters, stuck replacing hosts while launches were failing, are not restored until 04:05 on 21 October.
+    sources: [1]
+trigger: |
+  An unusually delayed DNS Enactor applied an old plan over a newer one just as another Enactor was cleaning up old plans.
+causes:
+  - The check that a plan was newer ran once at the start, and was stale by the time of the write.
+  - Cleanup could delete the plan that was live, leaving an empty record that the automation could not repair.
+  - Internal services, including parts of EC2 and some of the tools needed for recovery, depended on that endpoint.
+  - DWFM had a backlog too large to clear before its own timeouts, and no established recovery procedure.
+  - Load balancer health checks judged instances before their network configuration had arrived, and automatic failover acted on the result.
+changed: AWS disabled the DNS Planner and Enactor automation worldwide until the race is fixed and further protections are added. It is adding a limit on how much capacity an NLB can remove during failover, a test suite for DWFM recovery, and throttling in EC2 data propagation based on queue size.
+lesson: |
+  A check followed by a slow action is not a check. Put the condition inside the write, and never let cleanup delete what is currently in use.
+
+  Then plan for the hour after the fix. A dependency that has been gone for hours leaves expired leases, queued work and half-configured machines, and the systems that process them may never have handled that much at once.
+atYourSize:
+  small: Know which single region and which managed service would stop you. Decide in advance whether you wait it out or run somewhere else, and tell customers which it is.
+  medium: Make reconcilers and cron cleanups refuse to delete anything live, or to leave a record set empty. Give restart queues a concurrency limit and jitter.
+  large: For every control plane, test recovery from a backlog of the whole fleet. Cap how much capacity automation may remove, and keep a switch that stops health-driven failover.
+unsure: The report does not say why the first Enactor was so slow, or what the manual DNS repair consisted of. It times the NLB impact from 05:30, before the 06:21 slowdown in network propagation that it describes, and does not reconcile the two.
+sources:
+  - title: "AWS: Summary of the Amazon DynamoDB Service Disruption in US-EAST-1"
+    url: https://aws.amazon.com/message/101925/
+    note: AWS's own post-event summary
