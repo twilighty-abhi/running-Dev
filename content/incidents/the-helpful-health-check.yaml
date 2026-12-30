@@ -1,0 +1,52 @@
+title: Every server says it is unhealthy
+summary: The health check was improved last week to test the database, and the database has just slowed down.
+part: designing-for-failure
+minutes: 5
+level: diagnose
+brief: |
+  Tiffin runs six app servers behind a load balancer. Last week the health check was changed to run a query, so that broken servers would be noticed sooner.
+
+  At 12:40 a report job slows the database. Queries take 3 seconds and the check times out at 2. The balancer, which has no fail-open setting, is marking servers unhealthy one by one. Two of six are left. Menu pages come from a cache and need no database.
+ask: What do you do first?
+metrics: [{ id: up, label: Servers in rotation, v: 2 of 6, bad: true }, { id: menu, label: Menu pages served, v: 60%, bad: true }, { id: order, label: Orders completing, v: 20%, bad: true }]
+scene:
+  nodes:
+    lb: { k: lb, at: [2, 8], n: Load balancer }
+    app: { k: server, at: [7, 8], n: App servers, sub: 6, s: hot, tag: 4 removed }
+    db: { k: db, at: [12, 8], n: Database, s: slow }
+  links: [[lb, app, bad], [app, db, bad]]
+options:
+  - text: Point the health check at a path that does not touch the database
+    verdict: best
+    title: All six come back and the menu loads
+    why: The servers were never broken. Taking the database out of the check ends the removals, so menu pages work at once and orders recover as far as a slow database allows. Now deal with the report job, with the pressure off.
+    set: { app: { s: ok, tag: 6 in rotation } }
+    links: [[lb, app], [app, db, bad]]
+    metrics: { up: 6 of 6, menu: 100%, order: 50% }
+  - text: Stop the report job
+    verdict: ok
+    title: It recovers, after a few more minutes of pages down
+    why: This removes the trigger and it is worth doing next. But cancelling, letting the database drain and waiting for servers to pass several checks all take time, and the check still has the same trap for next time.
+    set: { app: { s: ok, tag: returning }, db: { s: ok } }
+    links: [[lb, app], [app, db]]
+    metrics: { up: 6 of 6 in a few minutes, menu: 100% later, order: 100% later }
+  - text: Restart the app servers
+    verdict: bad
+    title: Now nothing is serving
+    why: The processes are healthy. Restarting drops the two that still work, empties their caches and adds a burst of new database connections to a database that is already slow.
+    set: { app: { s: down, tag: restarting } }
+    links: [[lb, app, cut], [app, db, cut]]
+    metrics: { up: 0 of 6, menu: 0%, order: 0% }
+  - text: Add six more app servers
+    verdict: bad
+    title: The new ones fail the same check
+    why: It feels like a capacity problem because the pool is shrinking. Every new server queries the same slow database, so it never passes, and it adds connections while trying.
+    set: { app: { sub: "12", tag: none pass } }
+    links: [[lb, app, bad], [app, db, bad]]
+    metrics: { up: 2 of 12, menu: 60%, order: 10% }
+thinking:
+  - Is anything wrong with these servers, or with something they all share?
+  - What can users still do without the database?
+  - Which change stops the automation from making it worse?
+takeaway: A load balancer check should fail only when removing that one server helps. Watch shared dependencies with alerts.
+lessons: [designing-for-failure/health-checks-that-kill, kubernetes/probes-without-self-harm]
