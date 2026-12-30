@@ -4,7 +4,7 @@ import { idx } from '../data.ts'
 import { Gauges, Seg, Slider } from '../ui.tsx'
 import { advise, GOALS, kwh, type Goal } from './tiers.ts'
 
-const USD = [0, 50, 100, 150, 300, 450, 700, 900, 1500, 2000, 3000], INR = [0, 3000, 8000, 15000, 30000, 50000, 80000, 100000, 150000, 200000, 300000]
+const USD = [0, 50, 100, 150, 300, 450, 700, 900, 1500, 2000, 3000], INR = [0, 4000, 10000, 20000, 35000, 70000, 80000, 90000, 150000, 200000, 300000]
 export default function TierLab() {
   const [inr, setInr] = useState(false), [b, setB] = useState(3), [goals, setGoals] = useState<Goal[]>(['k8s']), [rate, setRate] = useState(17), money = inr ? INR : USD
   const cur = (n: number) => (inr ? '₹' + n.toLocaleString('en-IN') : '$' + n.toLocaleString('en')), r = advise(money[b], inr, goals), t = r.best, month = kwh(t.watts) * (inr ? rate : rate / 100), id = `home-lab/${t.slug}`
