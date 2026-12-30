@@ -1,0 +1,51 @@
+title: Fail over, or wait?
+summary: A third of requests fail and the provider says it is investigating.
+part: recovery
+minutes: 6
+level: expert
+brief: |
+  It is 12:05, the start of the lunch rush. In your only active region, a third of orders fail. The provider's status page says: investigating increased error rates.
+
+  A warm standby in a second region is 30 seconds behind and last took real traffic four months ago. A failover takes about 25 minutes if nothing surprises you, and returning later means a planned evening of work. Your agreed rule: tier 1 may be degraded for 20 minutes without a credible estimate, and up to a minute of writes may be lost.
+ask: What do you do?
+metrics: [{ id: fail, label: Orders failing, v: 33%, bad: true }, { id: loss, label: Writes at risk, v: "0" }, { id: eta, label: Time to recovery, v: Unknown }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    r1: { k: server, at: [7, 2], n: Region one, s: hot }
+    r2: { k: server, at: [7, 12], n: Region two, sub: standby }
+  links: [[users, r1, bad], [r1, r2, dash]]
+options:
+  - text: Fail over immediately
+    verdict: ok
+    title: It may work, ten minutes sooner than it might have
+    why: The data loss is within what was agreed. But you have not checked whether this is your own change, whether region two is healthy or has the quota, and whether the errors are already falling. A few minutes of checks in parallel cost little.
+    set: { r2: { s: slow, tag: scaling } }
+    links: [[users, r2], [r1, r2, cut]]
+    metrics: { fail: 100% during switch, loss: about 30 s, eta: 25 min or more }
+  - text: Wait for the provider to resolve it
+    verdict: bad
+    title: Lunch ends while the status stays the same
+    why: Waiting is reasonable only with an end. With no limit, each update that says nothing buys another ten minutes, and you give up the choice the standby was bought for.
+    set: { r1: { s: down } }
+    metrics: { fail: 33% or worse, loss: "0", eta: Unknown }
+  - text: Start a 20 minute timebox, shed what you can, check region two, and fail over at the limit unless there is a credible estimate
+    verdict: best
+    title: You act on a clock you chose in calm
+    why: In the window you rule out your own deploy, pause background jobs, scale the standby and confirm quotas. None of that commits you. At the limit you fence region one and switch, or you have a real estimate shorter than your failover and you stay.
+    set: { r2: { s: ok, tag: ready }, card: { k: flag, at: [11, 7], n: Decision at 12 25, s: ok } }
+    links: [[users, r1, bad], [r1, r2, dash], [card, r2]]
+    metrics: { fail: 33% until decided, loss: under 60 s, eta: By about 12 50 at worst }
+  - text: Restore from last night's backup into region two
+    verdict: bad
+    title: You throw away a day to avoid losing 30 seconds
+    why: You have a standby that is seconds behind. A restore is for data that is damaged or gone, and it takes far longer than a promotion.
+    set: { r2: { s: slow, tag: restoring } }
+    links: [[users, r1, bad]]
+    metrics: { fail: 33% for hours, loss: since last night, eta: Hours }
+thinking:
+  - Is this theirs, or something we changed?
+  - What can I prepare that does not commit me?
+  - At what time do I decide, and what would change my mind?
+takeaway: You will not get complete information. Agree the limit and the acceptable loss beforehand, then use the waiting time to make the switch safer.
+lessons: [recovery/deciding-to-fail-over, designing-for-failure/regions]
