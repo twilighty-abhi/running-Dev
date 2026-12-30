@@ -45,7 +45,7 @@ export function Ask({ id, q, onDone, compact }: { id: string; q: Question; onDon
 export function Sources({ list, verified, applies }: { list: Source[]; verified?: string; applies?: string }) {
   return <div className="stack g8 small">
     <h3>Sources</h3>
-    <ul className="quiet" style={{ paddingLeft: 20, display: 'grid', gap: 6 }}>{list.map(s => <li key={s.url}><a href={s.url}>{s.title}</a>{s.note ? `. ${s.note}` : ''}</li>)}</ul>
+    <ul className="quiet" style={{ paddingLeft: 20, display: 'grid', gap: 6 }}>{list.map(s => <li key={s.url}><a href={s.url}>{s.title}</a>{s.note && <>. <Html inline html={s.note} /></>}</li>)}</ul>
     {verified && <p className="quiet">Checked on {new Date(verified + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}{applies ? `, for ${applies}` : ''}.</p>}
   </div>
 }
