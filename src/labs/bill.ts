@@ -11,7 +11,7 @@ export const LINES: Line[] = [
   { id: 'bak', name: 'Backup copies in a second account', cost: 700, hours: 3, saves: 0, found: 'The only copy that survives a stolen key or a bad script in the main account.', risk: 'Now one leaked key can delete the data and every copy of it.' },
   { id: 'cdn', name: 'CDN', cost: 1400, hours: 8, saves: 200, found: 'It hits 94% of the time and keeps far more expensive traffic away from your servers.' },
   { id: 'old', name: 'Managed Kubernetes, extended support', cost: 1310, hours: 16, saves: 1090, found: 'Three clusters are on a version past its standard support, which costs six times the normal control plane fee. An upgrade ends it, and you owed yourself that upgrade anyway.' },
-  { id: 'ip', name: 'Public IPv4 addresses', cost: 290, hours: 5, saves: 150, found: 'Forty addresses, twenty of them attached to nothing.' },
+  { id: 'ip', name: 'Public IPv4 addresses', cost: 290, hours: 5, saves: 150, found: 'Eighty addresses at $3.65 a month each, forty of them attached to nothing.' },
   { id: 'gpu', name: 'GPU notebook servers', cost: 3800, hours: 2, saves: 3300, found: 'Four machines, left running since a demo in March. Used for two hours last week.' },
 ]
 export const TOTAL = LINES.reduce((a, l) => a + l.cost, 0)

@@ -1,0 +1,52 @@
+title: The model provider is failing
+summary: Your API provider returns errors at lunch. A backup model is configured and has never been used.
+part: model-serving
+minutes: 5
+level: diagnose
+brief: |
+  It is 12:30. Tiffin's support assistant calls one hosted model. For ten minutes, 40% of calls have failed with "overloaded" errors. The rest succeed, slowly.
+
+  A backup model from a second provider sits in the gateway config, added six months ago. It has never taken traffic. The assistant can look up orders and issue refunds through tools. Each call is retried three times by the app and twice by the gateway.
+ask: What do you do?
+metrics: [{ id: ok, label: Chats answered, v: 60%, bad: true }, { id: load, label: Calls sent per chat message, v: "12", bad: true }, { id: refunds, label: Wrong refunds, v: "0" }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    gw: { k: lb, at: [5.5, 7], n: Gateway }
+    main: { k: model, at: [10.5, 4], n: Main provider, s: hot, tag: overloaded }
+    backup: { k: model, at: [10.5, 11], n: Backup provider, sub: never used }
+  links: [[users, gw], [gw, main, bad], [gw, backup, idle]]
+options:
+  - text: Raise the retries so that more calls get through
+    verdict: bad
+    title: You add load to a service that is refusing load
+    why: Retries help with a blip. In an overload they multiply the calls, spend your rate limit and keep users waiting longer for the same failure.
+    set: { main: { s: down, tag: still failing } }
+    metrics: { ok: 45%, load: "18" }
+  - text: Send all traffic to the backup model, with every tool
+    verdict: bad
+    title: Chats get answers, and some refunds are wrong
+    why: It is what the config promises. But the model has never seen your prompt or tools, and it reads the refund tool differently. Its rate limit was also set for testing, so much of your traffic is refused there.
+    set: { backup: { s: hot, tag: rate limited } }
+    links: [[users, gw], [gw, main, idle], [gw, backup, bad]]
+    metrics: { ok: 55%, load: "3", refunds: "7" }
+  - text: One retry, backup for read-only chats, and hand refunds to a person
+    verdict: best
+    title: Most people are helped and nothing irreversible goes wrong
+    why: You stop multiplying load, use the backup only where a poor answer is cheap, watch its errors as you raise the share, and keep actions that move money with people until the main model returns. Tell users that refunds are delayed.
+    set: { backup: { s: ok, tag: answering questions }, person: { k: person, at: [5.5, 13], n: Support staff, sub: refunds } }
+    links: [[users, gw], [gw, main], [gw, backup], [gw, person]]
+    metrics: { ok: 90%, load: "2", refunds: "0" }
+  - text: Show "assistant unavailable" and send everyone to the support form
+    verdict: ok
+    title: Safe, honest, and every chat is lost until the provider recovers
+    why: A clear message beats a spinner, and for a risky assistant this is a respectable choice. You also give up the 60% that was working and fill the support queue.
+    set: { gw: { s: off, tag: maintenance page } }
+    links: [[users, gw], [gw, main, cut], [gw, backup, idle]]
+    metrics: { ok: 0%, load: "0" }
+thinking:
+  - How many layers are retrying, and what do they multiply to?
+  - Has the backup ever run this prompt with these tools?
+  - Which actions cannot be taken back if the answer is wrong?
+takeaway: A fallback is a second product. Test it with your evals, size its limit for full load, send it a little traffic every day, and decide in advance which features it may not have.
+lessons: [model-serving/ai-gateways, model-serving/evals-as-gates, designing-for-failure/retries-without-self-harm]

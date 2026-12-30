@@ -1,0 +1,48 @@
+- term: Infrastructure as code
+  def: Describing servers, networks and services in files that are reviewed and applied by a tool, so that they can be rebuilt.
+- term: Declarative
+  def: You state the result you want and the tool works out the steps. A script, by contrast, states the steps.
+- term: Idempotent
+  def: Running it twice has the same effect as running it once, which makes re-running a safe way to recover.
+- term: Configuration drift
+  def: The difference between what the code says and what is really running, usually from a change made outside the tool.
+- term: Plan
+  def: The list of changes an infrastructure tool proposes, computed before anything is changed.
+- term: State file
+  def: Terraform's and OpenTofu's record of which real object belongs to which block of code. It can contain secrets.
+- term: State locking
+  def: A lock that stops two runs writing the same state at once.
+- term: Root module
+  def: The directory you run Terraform or OpenTofu in. It has its own state.
+- term: Module
+  def: A reusable group of resources with inputs and outputs, ideally carrying one decision about how something is built.
+- term: Forces replacement
+  def: A change the provider cannot make in place, so the object is destroyed and created again.
+- term: moved block
+  def: A line of code that tells the tool a resource has a new address, so that it is renamed and not recreated.
+- term: Ephemeral value
+  def: A value used during a run and never written to state or plan files.
+- term: Saved plan
+  def: A plan written to a file so that exactly what was reviewed is applied. It may hold secrets.
+- term: Landing zone
+  def: The ready-made base of accounts, access rules, logging and networks that workloads are placed into.
+- term: Preview environment
+  def: A temporary copy of a system for one pull request, removed when the request closes or its time runs out.
+- term: Snowflake server
+  def: A machine shaped by hand until nobody can build it again.
+- term: Golden image
+  def: A tested machine image with everything installed, from which servers are started and replaced.
+- term: Rendered manifests
+  def: The final YAML produced from templates or overlays, especially when committed and reviewed before deployment.
+- term: Monorepo
+  def: One repository holding many projects, with ownership and pipelines divided by path.
+- term: CODEOWNERS
+  def: A file that names who must be asked to review changes to each path in a repository.
+- term: Policy as code
+  def: Rules about what is allowed, written as testable code and enforced by a tool.
+- term: CEL
+  def: Common Expression Language, a small expression language used to write rules inside Kubernetes and other tools.
+- term: CustomResourceDefinition
+  def: A way to add your own object type to the Kubernetes API. Deleting the definition deletes its objects.
+- term: Crossplane
+  def: A project that manages cloud resources from Kubernetes objects and lets a platform team define its own APIs over them.

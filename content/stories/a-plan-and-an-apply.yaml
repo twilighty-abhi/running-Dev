@@ -1,0 +1,102 @@
+title: A plan and an apply, from the inside
+summary: Follow one change through state, refresh, graph, approval and apply, then see what a stale or missing state does.
+part: infrastructure
+minutes: 8
+level: operate
+metrics: [{ id: changed, label: Real objects changed }, { id: risk, label: Danger }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 8], n: Meera }
+    code: { k: repo, at: [4, 8], n: Code, sub: in Git }
+    state: { k: disk, at: [8, 1], n: State, sub: serial 41 }
+    app: { k: server, at: [12.5, 3], n: App servers, sub: size small }
+    db: { k: db, at: [12.5, 11], n: Database }
+  links: [[dev, code, idle]]
+steps:
+  - short: A change
+    title: One line changes
+    text: |
+      Meera makes the app servers one size bigger. The code now says medium. State and the cloud both say small.
+
+      Three pictures, and one of them has just moved.
+    links: [[dev, code]]
+    metrics: { changed: "0", risk: "None" }
+  - short: Lock and read
+    title: Lock, then read the memory
+    text: |
+      The tool takes a lock on the state so that nobody else writes it while it works. Then it reads the file.
+
+      State says which real object belongs to each block of code. Without it the tool cannot tell that "app" means these servers.
+    set: { tool: { k: control, at: [8, 8], n: OpenTofu, sub: plan }, state: { tag: locked, s: ok } }
+    links: [[code, tool], [state, tool]]
+    metrics: { changed: "0", risk: "None" }
+  - short: Refresh
+    title: Ask the cloud what is true
+    text: |
+      For every object in state the tool asks the provider how it looks now. A state with 500 objects means at least 500 reads.
+
+      If someone edited a setting by hand yesterday, this is where it shows up.
+    links: [[code, tool], [state, tool], [tool, app, dash], [tool, db, dash]]
+    metrics: { changed: "0", risk: "None" }
+  - short: Graph
+    title: Order the work
+    text: |
+      References between blocks form a graph. The app reads the database address, so the database comes first.
+
+      The tool compares each node with what the refresh returned. The database matches. The servers differ in size.
+    set: { app: { tag: differs, s: slow }, db: { tag: no change, s: ok } }
+    links: [[code, tool], [state, tool], [db, app, dash]]
+    metrics: { changed: "0", risk: "None" }
+  - short: The plan
+    title: A proposal to read
+    ask:
+      q: The plan shows one server group changed in place. What can it not tell you?
+      options: ["Which attribute changes", "Whether the cloud has capacity for the new size", "Whether the database is replaced"]
+      answer: 1
+      why: The plan shows attributes and actions. Capacity, quotas and many permissions are only tested when apply makes the call.
+    text: |
+      `0 to add, 1 to change, 0 to destroy.` Meera saves the plan to a file. The file records the state it was made from, serial 41.
+
+      It can contain secrets, so it is stored like one.
+    set: { plan: { k: flag, at: [4, 2], n: Saved plan, sub: from serial 41 } }
+    links: [[tool, plan]]
+    metrics: { changed: "0", risk: "None" }
+  - short: Approval
+    title: A second pair of eyes
+    text: |
+      A colleague reads the last line, then every destroy and replace. There are none, and they approve.
+
+      What they approved is this file, not the code in general.
+    set: { rev: { k: person, at: [1, 2], n: Reviewer } }
+    links: [[rev, plan]]
+    metrics: { changed: "0", risk: "Low" }
+  - short: Apply
+    title: Walk the graph
+    text: |
+      The apply performs the one change and writes each result to state as it goes. If it failed halfway, the finished parts would be recorded, and running again would continue.
+
+      There is no automatic undo.
+    set: { rev: null, app: { sub: size medium, tag: updated, s: ok }, state: { sub: serial 42, tag: written, s: ok }, tool: { sub: apply } }
+    links: [[plan, tool], [tool, app], [tool, state]]
+    metrics: { changed: "1", risk: "Low" }
+  - short: Stale plan
+    title: The world moved while you waited
+    text: |
+      Replay it, but before the apply a colleague applies a change to the same state. It is now at serial 42 and the saved plan was made from 41.
+
+      The tool refuses: `Saved plan is stale`. Plan again and review again. This protects you from changes made through the state, not from a console edit made after the refresh.
+    set: { other: { k: person, at: [8, 14], n: Colleague }, plan: { s: hot, tag: stale }, app: { sub: size small, s: ok, tag: unchanged }, state: { tag: moved on } }
+    links: [[other, state, dash], [plan, tool, cut]]
+    metrics: { changed: "0 by this plan", risk: "Caught" }
+  - short: Wrong state
+    title: The same code with an empty memory
+    text: |
+      Now run it from a laptop that has no state. The tool sees code and nothing recorded, so it concludes nothing exists.
+
+      The plan says create everything. Applying it makes duplicates, or fails on names already taken. Cleaning up in a hurry is how people destroy the originals. Stop and find the right state.
+    set: { other: null, plan: null, state: { s: down, sub: empty, tag: wrong place }, app: { sub: size medium, s: ghost, tag: forgotten }, db: { s: ghost, tag: forgotten } }
+    links: [[code, tool], [state, tool, cut]]
+    metrics: { changed: "Duplicates", risk: "High" }
+takeaway: A plan compares code, memory and reality at one moment. Protect the memory, and apply only the plan you read.
+note: Simplified. Refresh and planning are interleaved per resource in the graph, and backends differ in how they lock.
+lessons: [infrastructure/what-plan-really-does, infrastructure/state-is-the-dangerous-file, infrastructure/plan-on-pull-request]

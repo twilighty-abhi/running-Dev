@@ -1,0 +1,46 @@
+- term: Usage type
+  def: The name of a single meter on a cloud bill, such as NAT gateway bytes or snapshot storage.
+- term: Egress
+  def: Data leaving a zone, region or cloud. Providers charge for much of it, while incoming data is usually free.
+- term: Gateway endpoint
+  def: A free route inside AWS from a private network to S3 or DynamoDB, which keeps that traffic off the NAT gateway.
+- term: Savings plan
+  def: A promise to spend a set amount an hour on compute for one or three years in return for a lower price.
+- term: Committed use discount
+  def: Google Cloud's discount for committing to resources or hourly spend for one or three years.
+- term: Commitment coverage
+  def: The share of eligible usage that a commitment discounts.
+- term: Commitment utilisation
+  def: The share of a commitment that you actually use. The rest is paid for and wasted.
+- term: Effective savings rate
+  def: How much less you paid than the same usage would have cost on demand, as a share of the on-demand price.
+- term: Laddering
+  def: Buying commitments in slices at different times, so that some expire soon and can follow your usage.
+- term: Amortised cost
+  def: Cost with upfront payments spread across the term they cover, not shown on the day they were paid.
+- term: Unit economics
+  def: Cost and revenue per unit the business sells, such as an order or a customer.
+- term: Gross margin
+  def: Revenue minus the cost of delivering the product, as a share of revenue.
+- term: Cost allocation tag
+  def: A label on a resource that billing reports can group by. In AWS it must be activated first.
+- term: Showback
+  def: Showing teams what their systems cost, without moving money between budgets.
+- term: Chargeback
+  def: Charging cloud cost to the budget of the team that caused it.
+- term: Extended support
+  def: A paid extra period of patches for a version past its normal support, billed on top until you upgrade.
+- term: Storage class
+  def: A price and access tier for stored objects. Colder classes cost less to hold and more to read, move or delete early.
+- term: Lifecycle rule
+  def: A rule that moves or deletes stored data automatically as it ages.
+- term: Minimum storage duration
+  def: The shortest period a storage class bills for, even if the data is deleted sooner.
+- term: Spend cap
+  def: A limit that pauses a service when estimated spend reaches it. It stops real users as well as runaway code.
+- term: Cluster idle
+  def: Node capacity that you pay for and no pod has requested.
+- term: Prompt caching
+  def: Billing a repeated, identical start of a prompt at a much lower price than new input.
+- term: Payback period
+  def: The months it takes for a saving, after upkeep, to repay the work of making it.

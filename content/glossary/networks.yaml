@@ -1,0 +1,54 @@
+- term: CIDR
+  def: Writing an address block as a prefix and a length, such as 10.20.0.0/16. The longer the length, the smaller the block.
+- term: NAT
+  def: Network address translation. A device rewrites addresses as packets pass and remembers the pairs so that replies find their way back.
+- term: Hairpin NAT
+  def: A router letting an inside client reach an inside server by its public address. Without it, the name works from outside and fails at home.
+- term: Split horizon DNS
+  def: Giving inside and outside clients different answers for the same name.
+- term: Authoritative server
+  def: A DNS server that publishes the records of a zone, as opposed to looking them up for clients.
+- term: Recursive resolver
+  def: A DNS server that finds answers on behalf of your machines and caches them. It should answer only your own clients.
+- term: DNSSEC
+  def: Signatures on DNS records that let a resolver reject forgeries. Broken signatures make the name fail to resolve.
+- term: Egress filtering
+  def: Limiting what machines may connect out to, so that a broken-into host cannot reach anywhere it likes.
+- term: DMZ
+  def: A network zone for the machines the internet can reach, kept apart from data and management.
+- term: ACME
+  def: The protocol by which a client proves it controls a name and gets a certificate without a person.
+- term: ARI
+  def: ACME Renewal Information. The certificate authority tells the client when to renew each certificate.
+- term: WireGuard
+  def: A small VPN protocol over UDP in which each peer is a public key and a list of allowed addresses.
+- term: Direct server return
+  def: A load balancing method where requests pass through the balancer and replies go straight from server to client.
+- term: BGP
+  def: The protocol by which networks tell each other which address blocks they can reach.
+- term: Autonomous system
+  def: A network under one routing policy, identified by a number (ASN).
+- term: Route leak
+  def: Real routes passed further than agreed, often pulling traffic through a network that cannot carry it.
+- term: RPKI
+  def: Signed statements of which network may originate an address block, which routers can check. It does not stop leaks.
+- term: Anycast
+  def: One address announced from several places, with routing choosing which one each client reaches.
+- term: Path MTU discovery
+  def: Learning the largest packet a route can carry from the "too big" messages sent back by routers.
+- term: Black hole
+  def: A place where packets are dropped and nobody is told.
+- term: ECC memory
+  def: Memory that detects and corrects single-bit errors and reports that it did.
+- term: Power-loss protection
+  def: Stored energy in an SSD that lets it keep acknowledged writes through a power cut.
+- term: iPXE
+  def: A network boot program that can fetch over HTTP and run scripts, usually loaded by a machine's own PXE firmware.
+- term: Scrub
+  def: A read of all data in a storage pool to find and repair silent corruption before it is needed.
+- term: Resilver
+  def: Filling a replacement disk in a ZFS pool from the surviving copies or parity.
+- term: Colocation
+  def: Running your own hardware in a building someone else provides with space, power and network access.
+- term: Witness
+  def: A voting member in a third place that holds no data and lets one side of a split win.

@@ -1,0 +1,58 @@
+title: The hang at 1400 bytes
+summary: Login works, small pages load, and every large response from the new site stalls.
+part: networks
+minutes: 5
+level: diagnose
+brief: |
+  Tiffin moved its reporting service to a second office, reached over a new WireGuard tunnel. The health check is green. Login works. Any report longer than a screen spins until the browser gives up.
+
+  On the server, the log shows the response being written. `ping` between the sites is clean. `ping -M do -s 1372` gets replies and `-s 1472` gets silence, not an error.
+ask: What do you do?
+metrics: [{ id: rep, label: Large reports loading, v: 0%, bad: true }, { id: risk, label: New risk, v: "None" }, { id: time, label: Time until fixed, v: "-" }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Staff }
+    gw1: { k: gate, at: [5, 7], n: Office gateway }
+    gw2: { k: gate, at: [9, 7], n: Branch gateway, sub: WireGuard }
+    app: { k: server, at: [13, 7], n: Reports, s: slow, tag: large replies lost }
+  links: [[users, gw1], [gw1, gw2], [gw2, app]]
+options:
+  - text: Raise the timeouts on the proxy and in the browser app
+    verdict: bad
+    title: The same stall, only longer
+    why: It is tempting because the symptom is a timeout. The packets are not slow. They are being dropped, and each retransmission is the same size.
+    set: { app: { s: hot, tag: still stuck } }
+    links: [[users, gw1], [gw1, gw2, bad], [gw2, app]]
+    metrics: { rep: 0%, risk: Held connections, time: Never }
+  - text: Set the tunnel MTU to fit the path, clamp TCP's segment size on both gateways, and allow the ICMP "too big" messages
+    verdict: best
+    title: Reports load, and the next protocol works too
+    why: The ping sizes show a limit below 1500 and no message saying so. A correct MTU fixes the tunnel, clamping covers TCP, and letting ICMP through repairs discovery for everything else.
+    set: { app: { s: ok, tag: reports load } }
+    links: [[users, gw1], [gw1, gw2], [gw2, app]]
+    metrics: { rep: 100%, risk: "None", time: 20 min }
+  - text: Compress responses so they are smaller
+    verdict: bad
+    title: Small reports work, big ones still hang
+    why: Compression shrinks the total, not the packets. Anything longer than one full packet still sends full packets.
+    set: { app: { tag: some still hang } }
+    metrics: { rep: Some, risk: Harder to debug, time: Unknown }
+  - text: Set the MTU to 1200 on every server in both offices
+    verdict: ok
+    title: It works, and you pay for it everywhere
+    why: Lower interface MTUs stop the big packets. You have now changed dozens of machines to work round one link, added overhead on local traffic, and the next new server will forget.
+    set: { app: { s: ok, tag: MTU 1200 }, gw1: { tag: unchanged } }
+    metrics: { rep: 100%, risk: Settings drift, time: Hours }
+  - text: Replace the tunnel with a different VPN product
+    verdict: bad
+    title: A week of work, and possibly the same fault
+    why: A new tool feels like a clean start. Every tunnel adds headers, and if the path still swallows ICMP the hang comes back.
+    set: { gw1: { s: off }, gw2: { s: off } }
+    links: [[users, gw1], [gw1, gw2, cut], [gw2, app]]
+    metrics: { rep: 0%, risk: New unknowns, time: Days }
+thinking:
+  - What differs between the requests that work and those that do not?
+  - Which message should have told the sender, and who dropped it?
+  - Can I fix it on the two machines that know about the tunnel?
+takeaway: When small works and large hangs across a tunnel, measure the path MTU before touching the application.
+lessons: [networks/debug-the-network, networks/vpns-and-tunnels]

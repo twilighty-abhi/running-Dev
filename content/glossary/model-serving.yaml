@@ -1,0 +1,54 @@
+- term: Inference
+  def: Running a trained model on new input to get an answer.
+- term: Weights
+  def: The numbers a model learned in training. Their count and precision set the size of the model file.
+- term: Token
+  def: A word or piece of a word, the unit a language model reads and writes.
+- term: VRAM
+  def: The memory on a GPU, which must hold the weights, the caches for active requests and working space.
+- term: KV cache
+  def: Stored keys and values for every token a model has already processed, so that it does not compute them again.
+- term: Prefill
+  def: The first phase of a request, where the model reads the whole prompt in parallel.
+- term: Decode
+  def: The second phase, where the model produces the answer one token at a time.
+- term: Continuous batching
+  def: Scheduling one model step at a time, so requests join and leave the batch without waiting for each other.
+- term: PagedAttention
+  def: Managing the KV cache in small blocks that need not be next to each other, like pages of memory.
+- term: Chunked prefill
+  def: Reading a long prompt in pieces beside ongoing answers, so that they keep flowing.
+- term: Prefix caching
+  def: Reusing cached work for requests that begin with exactly the same tokens.
+- term: Speculative decoding
+  def: Guessing several tokens cheaply and letting the large model check them in one step.
+- term: Quantisation
+  def: Storing a model's numbers in fewer bits to save memory and often time, at some risk to quality.
+- term: TTFT
+  def: Time to first token, from sending a request to receiving the first piece of the answer.
+- term: Inter-token latency
+  def: The gap between one piece of a streaming answer and the next.
+- term: Inference engine
+  def: The software that runs a model efficiently on hardware, such as vLLM or llama.cpp.
+- term: Device plugin
+  def: A Kubernetes extension that advertises countable hardware, such as GPUs, on each node.
+- term: Dynamic Resource Allocation
+  def: The Kubernetes API for claiming devices by their attributes and sharing or partitioning them.
+- term: MIG
+  def: Multi-Instance GPU, which cuts a supported NVIDIA card into isolated hardware partitions.
+- term: Tensor parallelism
+  def: Splitting each layer of a model across several GPUs that must communicate at every step.
+- term: Cold start
+  def: The time from deciding to add a replica until it can answer.
+- term: Inference-aware routing
+  def: Choosing a model replica by its queue, cache contents and load, not by turn.
+- term: AI gateway
+  def: A proxy between applications and models that handles keys, token limits, fallbacks and cost records.
+- term: Eval
+  def: A repeatable test of a model system's behaviour, scored on a fixed set of inputs.
+- term: RAG
+  def: Retrieval augmented generation, which fetches relevant text and puts it in the prompt before the model answers.
+- term: Embedding
+  def: A list of numbers representing a text, placed so that similar meanings are close together.
+- term: Prompt injection
+  def: Text from an untrusted source that steers a model into doing what its owner did not intend.

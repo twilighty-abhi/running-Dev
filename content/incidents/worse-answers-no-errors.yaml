@@ -1,0 +1,47 @@
+title: Worse answers, no errors
+summary: Every dashboard is green, and the assistant has started getting orders wrong.
+part: model-serving
+minutes: 5
+level: diagnose
+brief: |
+  Support reports that since Tuesday the assistant "forgets" what the customer said two messages ago. Error rate and latency are normal. Latency is a little better than usual.
+
+  On Tuesday one change shipped: a config edit, meant to save money, that keeps at most 2,000 tokens of chat history. It went to everyone. The change log calls it "no functional change". The system prompt and model are the same.
+ask: What do you do?
+metrics: [{ id: bad, label: Chats with a lost detail, v: 12%, bad: true }, { id: err, label: Errors, v: 0.1% }, { id: cost, label: Cost per chat, v: "lower" }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    app: { k: server, at: [5.5, 7], n: Assistant, sub: history cut to 2k, s: slow, tag: new config }
+    model: { k: model, at: [10.5, 7], n: Model, s: ok }
+  links: [[users, app], [app, model]]
+options:
+  - text: Put the old history setting back, then confirm with real examples
+    verdict: best
+    title: The complaints stop, and you have a test for next time
+    why: The change that matches the symptom in time and in nature is one edit away from undone. Replay the reported chats to confirm, add them to the eval set, and try the saving again later with a summary of older turns, on a small share of users.
+    set: { app: { s: ok, tag: old config, sub: full history } }
+    metrics: { bad: 1%, cost: "as before" }
+  - text: Add "remember everything the customer said" to the system prompt
+    verdict: bad
+    title: The model cannot remember text it never received
+    why: A prompt fix is quick and feels active. The earlier turns are cut before the model sees anything, so the instruction can only make it sound more certain while being wrong.
+    set: { app: { tag: "prompt patched" } }
+    metrics: { bad: 12% }
+  - text: Wait for the dashboards to show something before changing anything
+    verdict: bad
+    title: They never will
+    why: Errors and latency measure whether the request completed. It did. Meanwhile customers keep repeating themselves and some receive the wrong food.
+    metrics: { bad: 12% }
+  - text: Switch to a larger, newer model
+    verdict: bad
+    title: Higher cost, the same forgetting, and a second change to untangle
+    why: Better models are tempting when answers disappoint. The history is still cut, and now behaviour differs for two reasons at once.
+    set: { model: { n: Newer model, tag: untested, s: slow } }
+    metrics: { bad: 11%, cost: "much higher" }
+thinking:
+  - What changed, and does it explain this kind of failure?
+  - Can the server's metrics see a wrong answer at all?
+  - What is the cheapest thing to undo?
+takeaway: A config change that alters what the model sees is a release. Gate it with evals on long conversations, roll it out to a share of users, and record the version on every response.
+lessons: [model-serving/quality-failures-are-silent, model-serving/evals-as-gates, safe-delivery/config-is-a-deploy]

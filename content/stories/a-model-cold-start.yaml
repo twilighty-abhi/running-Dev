@@ -1,0 +1,105 @@
+title: A model cold start, from scale up to first token
+summary: A new replica has to find a GPU, prepare it, fetch gigabytes and warm up. See where the minutes go.
+part: model-serving
+minutes: 8
+level: design
+verified: 2026-12-31
+metrics: [{ id: t, label: Minutes since scale up }, { id: q, label: Requests waiting }, { id: n, label: Replicas ready }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 9], n: Customers }
+    old: { k: gpu, at: [5.5, 9], n: Replica 1, sub: full, s: hot }
+    auto: { k: control, at: [1, 2], n: Autoscaler }
+  links: [[users, old], [auto, old, dash]]
+steps:
+  - short: Scale up
+    title: The autoscaler asks for one more
+    text: |
+      Lunch traffic has filled the only replica of Tiffin's assistant. Requests are waiting, and the autoscaler sees the queue and asks for a second copy.
+
+      The clock starts now. Nothing about the new copy exists yet.
+    metrics: { t: "0", q: "12", n: 1 of 2 }
+  - short: No room
+    title: The pod is Pending
+    text: |
+      No node has a free GPU, so the pod cannot be placed. A node autoscaler requests a GPU machine from the cloud.
+
+      It may not get one. GPU capacity runs out in ways ordinary machines rarely do. Shortcut: keep one warm spare node, or reserve capacity.
+    set: { pod: { k: pod, at: [5.5, 2], n: Replica 2, s: ghost, tag: Pending }, node: { k: server, at: [10, 2], n: New GPU node, s: slow, tag: booting } }
+    links: [[users, old], [auto, pod], [pod, node, dash]]
+    metrics: { t: "1", q: "40", n: 1 of 2 }
+  - short: Driver
+    title: Teach the node about its GPU
+    text: |
+      The machine boots. The driver, the container toolkit and the device plugin start, and only then does Kubernetes see a GPU to give away.
+
+      Shortcut: a node image with these already installed.
+    set: { node: { tag: driver starting } }
+    metrics: { t: "3", q: "90", n: 1 of 2 }
+  - short: Image
+    title: Pull the engine
+    ask:
+      q: The engine image is many gigabytes and the node is brand new. What shortens this most?
+      options: ["A faster model", "Having the image on the node, or a registry close by", "Asking for more replicas at once", "A shorter readiness probe on the pod"]
+      answer: 1
+      why: A new node has no layers cached. Put them there before you need them, or make the pull short.
+    text: |
+      The scheduler places the pod and the node pulls the engine image. A fresh node has none of its layers.
+
+      Shortcut: bake or pre-pull the image, and keep the registry in the same region.
+    set: { pod: { s: slow, tag: pulling image }, node: { s: ok, tag: ready }, reg: { k: registry, at: [10, 9], n: Registry } }
+    links: [[users, old], [reg, node]]
+    metrics: { t: "5", q: "150", n: 1 of 2 }
+  - short: Weights
+    title: Fetch the model
+    text: |
+      The container starts and needs the weights: 70 GB. At 1 GB a second that is 70 seconds; at 5 GB a second, 14.
+
+      Downloading from a public hub at this moment adds its rate limits and outages to yours. Shortcut: keep a copy in your own storage or on local disk.
+    set: { pod: { tag: fetching weights }, store: { k: bucket, at: [10, 15.5], n: Model store, sub: pinned revision } }
+    links: [[users, old], [store, node]]
+    metrics: { t: "6", q: "180", n: 1 of 2 }
+  - short: Load
+    title: Into GPU memory
+    text: |
+      Weights move from disk to the GPU. Reading tensors concurrently and streaming them in helps when storage can deliver.
+
+      The kubelet must wait. A liveness probe that gives up here restarts the whole journey, so a startup probe covers this stage.
+    set: { pod: { tag: loading weights }, gpu: { k: gpu, at: [5.5, 15.5], n: GPU memory, s: slow, tag: filling } }
+    links: [[users, old], [node, gpu]]
+    metrics: { t: "7", q: "200", n: 1 of 2 }
+  - short: Warm up
+    title: Compile and rehearse
+    ask:
+      q: The process is up and answers its health check. Should it get traffic?
+      options: ["Yes, a running process is ready", "No, only once it can generate an answer", "Yes, but only long prompts", "No, not until tomorrow"]
+      answer: 1
+      why: A process can be alive while the engine is still compiling or unable to generate. Readiness should test generation.
+    text: |
+      The engine builds its execution graphs, sizes the KV cache from the memory left over and runs a first request.
+
+      Alive is not the same as ready. vLLM offers a generation check for the readiness probe.
+    set: { pod: { tag: warming up }, gpu: { tag: weights loaded, s: ok } }
+    metrics: { t: "8", q: "200", n: 1 of 2 }
+  - short: First token
+    title: Ready at last
+    text: |
+      Nine minutes after the decision, the second replica takes traffic and the queue drains. The first people in line waited, or gave up.
+
+      The autoscaler did its job. What protects the next lunch is starting earlier: a spare, a schedule, and a queue limit that refuses politely.
+    set: { pod: { s: ok, tag: serving }, gpu: { tag: serving } }
+    links: [[users, old], [users, pod], [node, gpu]]
+    metrics: { t: "9", q: "0", n: 2 of 2 }
+takeaway: Add up the stages of a cold start and compare the sum with how long your users will wait. If it is longer, buy warmth or refuse early.
+note: Times are illustrative and overlap in real systems. Measure each stage on your own platform.
+lessons: [model-serving/autoscaling-models, model-serving/gpus-on-kubernetes]
+sources:
+  - title: "vLLM: Kubernetes deployment"
+    url: https://github.com/vllm-project/vllm/blob/v0.36.0/docs/deployment/k8s.md
+    note: Liveness, readiness and the generation check
+  - title: "vLLM: Run:ai Model Streamer"
+    url: https://github.com/vllm-project/vllm/blob/v0.36.0/docs/models/extensions/runai_model_streamer.md
+    note: Concurrent streaming of weights
+  - title: "vLLM v0.34.0 release notes"
+    url: https://github.com/vllm-project/vllm/releases/tag/v0.34.0
+    note: KV cache sized after warm-up

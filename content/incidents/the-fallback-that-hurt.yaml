@@ -1,0 +1,52 @@
+title: The cache is gone and the fallback has woken up
+summary: A path that reads the database directly, never used before, has started on every server at once.
+part: designing-for-failure
+minutes: 5
+level: diagnose
+brief: |
+  Product pages show a delivery estimate read from a cache. A year ago someone added a fallback: if the cache does not answer, compute the estimate from the database.
+
+  The cache cluster has just failed. Every app server is running the fallback query, a join that takes 400 ms. The database, which also takes orders, is at 100% CPU. Orders are failing. A feature flag can hide the estimate.
+ask: What do you do first?
+metrics: [{ id: order, label: Orders completing, v: 30%, bad: true }, { id: page, label: Product pages served, v: 25%, bad: true }, { id: db, label: Database CPU, v: 100%, bad: true }]
+scene:
+  nodes:
+    app: { k: server, at: [2, 8], n: App servers, s: hot }
+    cache: { k: cache, at: [7, 2], n: Cache, s: down }
+    db: { k: db, at: [12, 8], n: Database, sub: orders too, s: hot }
+  links: [[app, cache, cut], [app, db, bad]]
+options:
+  - text: Turn off the delivery estimate with the flag
+    verdict: best
+    title: Orders flow again, and pages show no estimate
+    why: This removes the fallback queries at their source. You give up a minor line of text to keep the thing that earns money. Then repair the cache, and switch the estimate on again in steps.
+    set: { app: { s: ok, tag: estimate off }, db: { s: ok } }
+    links: [[app, cache, cut], [app, db]]
+    metrics: { order: 100%, page: 100%, db: 40% }
+  - text: Add read replicas and send the fallback to them
+    verdict: ok
+    title: It helps in an hour, if they can be built
+    why: Moving reads off the primary is sensible design. Building a replica means copying data from a database that is already saturated, which takes a long time and adds load while it runs. Orders keep failing meanwhile.
+    set: { replica: { k: db, at: [12, 14], n: New replica, s: ghost, tag: copying } }
+    links: [[app, cache, cut], [app, db, bad], [db, replica, dash]]
+    metrics: { order: 30% for an hour, page: 25% for an hour, db: 100% }
+  - text: Restart the cache cluster
+    verdict: ok
+    title: The cache returns empty, so most reads still miss
+    why: You do need the cache back. But an empty cache sends nearly every read to the database until it fills, and fill queries that time out never fill it. Cut the load first, then restart.
+    set: { cache: { s: slow, tag: empty } }
+    links: [[app, cache], [app, db, bad]]
+    metrics: { order: 40%, page: 35%, db: 100% }
+  - text: Raise the database query timeout so fallback queries finish
+    verdict: bad
+    title: Slow queries pile up and take every connection
+    why: Timeouts are cutting the queries off, so it is tempting to let them run. Each one then holds a connection longer, and orders cannot get one at all.
+    set: { app: { s: down, tag: no connections } }
+    links: [[app, cache, cut], [app, db, cut]]
+    metrics: { order: 0%, page: 0%, db: 100% }
+thinking:
+  - What load did this failure create that did not exist five minutes ago?
+  - What is the least valuable thing I can give up to protect orders?
+  - Has this path ever run in production?
+takeaway: A fallback that moves load onto what the cache was protecting turns a missing feature into a full outage. Do less instead.
+lessons: [designing-for-failure/degrade-or-fall-back, designing-for-failure/metastable-failures]

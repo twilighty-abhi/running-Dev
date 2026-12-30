@@ -1,0 +1,88 @@
+title: A route leaks
+summary: One missing filter at a small network pulls other people's traffic through it, and you see which controls would have stopped it.
+part: networks
+minutes: 7
+level: expert
+metrics: [{ id: path, label: Traffic to Tiffin goes }, { id: loss, label: Customers affected }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 8], n: Customers }
+    bignet: { k: switch, at: [5, 8], n: Big provider }
+    good: { k: switch, at: [9, 2], n: Tiffin's provider }
+    tiffin: { k: server, at: [13, 2], n: Tiffin, sub: 203.0.113.0/24 }
+    small: { k: switch, at: [9, 14], n: Small network, sub: two providers }
+  links: [[users, bignet], [bignet, good], [good, tiffin], [small, good], [small, bignet, idle]]
+steps:
+  - short: Normal
+    title: A quiet morning
+    text: |
+      Tiffin announces its address block to its provider, which tells the others. Customers reach it through the big provider and then Tiffin's.
+
+      A small network buys transit from both providers. It should use those links and never carry traffic between them.
+    metrics: { path: Direct, loss: "None" }
+  - short: Change
+    title: A filter goes missing
+    text: |
+      Someone at the small network tidies the router configuration. The rule that said "announce only our own addresses" is gone.
+
+      The router now tells the big provider everything it learned from the other one, including the way to Tiffin.
+    set: { small: { s: hot, tag: no export filter } }
+    links: [[users, bignet], [bignet, good], [good, tiffin], [good, small], [small, bignet]]
+    metrics: { path: Direct, loss: "None" }
+  - short: Preferred
+    title: The worse path wins
+    ask:
+      q: The big provider now hears two ways to Tiffin, one from a paying customer. Which does it likely choose?
+      options: ["Always the path with fewer networks in it", "The customer path, since policy beats length", "Neither, until an engineer approves one", "Both of them, in equal shares of traffic"]
+      answer: 1
+      why: Providers usually set a higher local preference on customer routes, and that is compared before the length of the path.
+    text: |
+      The big provider prefers customers, so it picks the leaked path. Traffic for Tiffin now flows into the small network and out to the other provider.
+
+      The origin is still Tiffin. Origin validation sees nothing wrong.
+    set: { bignet: { tag: prefers customer } }
+    links: [[users, bignet], [bignet, small, bad], [small, good, bad], [good, tiffin]]
+    metrics: { path: Through small network, loss: Slow }
+  - short: Flood
+    title: A link fills up
+    text: |
+      The small network's line was sized for one office block. It now carries traffic for everyone whose routes it leaked. Packets are dropped.
+
+      Tiffin's servers are healthy and quiet. Its dashboards show fewer requests and no errors.
+    set: { small: { s: hot, tag: link full }, tiffin: { s: slow, tag: orders down }, users: { s: slow } }
+    metrics: { path: Through small network, loss: Most of them }
+  - short: Find it
+    title: Look from outside
+    text: |
+      An outside probe shows the path to Tiffin with a network in it that was never there. A public route collector shows when it appeared.
+
+      Tiffin cannot fix this on its own routers. It asks its provider, which calls the big one.
+    set: { probe: { k: monitor, at: [1, 2], n: Outside probe, sub: new path seen } }
+    links: [[users, bignet], [bignet, small, bad], [small, good, bad], [good, tiffin], [probe, bignet, dash]]
+    metrics: { path: Through small network, loss: Most of them }
+  - short: Limits
+    title: A limit that would have acted
+    ask:
+      q: The customer normally sends 4 routes and now sends thousands. Which control at the big provider acts without knowing which are wrong?
+      options: ["A maximum prefix limit on the session", "A longer keepalive timer", "Origin validation", "A lower MTU"]
+      answer: 0
+      why: The count alone is enough. Origin validation passes leaked routes because their origins are correct.
+    text: |
+      The big provider shuts the session and the bad routes are withdrawn. Traffic returns to the old path as routers converge.
+
+      A prefix filter on that customer, or a limit on how many routes it may send, would have stopped this at the first announcement.
+    set: { small: { s: off, tag: session down }, bignet: { tag: filter added }, tiffin: { s: ok, tag: orders back }, users: { s: ok } }
+    links: [[users, bignet], [bignet, good], [good, tiffin], [small, bignet, cut]]
+    metrics: { path: Direct, loss: "None" }
+  - short: Prevent
+    title: Three walls
+    text: |
+      The small network exports only its own prefixes by default. The big provider filters and limits each customer. Both declare their roles, so routes learned from one provider are marked and refused if passed back up.
+
+      Any one wall would have been enough. Tiffin controls none of them, only how fast it notices.
+    set: { small: { s: ok, tag: filter restored } }
+    links: [[users, bignet], [bignet, good], [good, tiffin], [small, bignet, idle]]
+    metrics: { path: Direct, loss: "None" }
+takeaway: A leak keeps the right origin and takes the wrong road, so filters and limits on each neighbour are what stop it.
+note: Fictional and simplified. Real leaks involve many prefixes and paths, and recovery can take longer than the fix.
+lessons: [networks/bgp-for-operators, networks/debug-the-network]

@@ -1,0 +1,81 @@
+title: Losing a zone, with room and without
+summary: The same zone goes away from two designs. One has to build capacity during the failure, the other already has it.
+part: designing-for-failure
+minutes: 7
+level: design
+metrics: [{ id: a, label: "Lean design, load on each server" }, { id: b, label: "Roomy design, load on each server" }]
+scene:
+  nodes:
+    l1: { k: lb, at: [1, 3], n: Lean design, sub: 15 servers }
+    a1: { k: server, at: [5, 3], n: Zone A, sub: 5 servers, s: ok }
+    a2: { k: server, at: [8.5, 3], n: Zone B, sub: 5 servers, s: ok }
+    a3: { k: server, at: [12, 3], n: Zone C, sub: 5 servers, s: ok }
+    l2: { k: lb, at: [1, 13], n: Roomy design, sub: 18 servers }
+    b1: { k: server, at: [5, 13], n: Zone A, sub: 6 servers, s: ok }
+    b2: { k: server, at: [8.5, 13], n: Zone B, sub: 6 servers, s: ok }
+    b3: { k: server, at: [12, 13], n: Zone C, sub: 6 servers, s: ok }
+  links: [[l1, a1], [l2, b1]]
+steps:
+  - short: Two designs
+    title: The same traffic, two budgets
+    text: |
+      Both designs serve a peak of 1,200 requests a second. A server has been load tested to 100 a second, so the work needs 12 of them.
+
+      The lean design runs 15, at 80% each. The roomy one runs 18, at 67%. On every dashboard the lean one looks like the better managed of the two. Links show one path into each group to keep the picture readable.
+    metrics: { a: 80 a second, b: 67 a second }
+  - short: Zone lost
+    title: Zone A stops
+    ask:
+      q: Ten servers of the lean design remain, each good for 100 requests a second. 1,200 a second are arriving. What happens first?
+      options: ["The load spreads out and all is well", "Each server is offered 120% of what it can do", "The balancer drops to two zones and slows slightly", "New servers are already there"]
+      answer: 1
+      why: 1,200 across 10 servers is 120 each. The work does not fit, however it is shared.
+    text: |
+      A power fault takes a whole zone. Both load balancers see the targets fail and stop sending to them. That part is quick and needs no changes to anything.
+    set: { a1: { s: down, tag: gone }, b1: { s: down, tag: gone } }
+    links: [[l1, a1, cut], [l1, a2], [l2, b1, cut], [l2, b2]]
+    metrics: { a: 120 a second, b: 100 a second }
+  - short: Overload
+    title: One is full, the other is over
+    text: |
+      The roomy design is at its tested limit and holding. It is not comfortable, and it is working.
+
+      The lean design is past its limit. Queues grow, requests time out, and clients retry them.
+    set: { a2: { s: hot, tag: queueing }, a3: { s: hot, tag: queueing }, b2: { s: ok, tag: at limit }, b3: { s: ok, tag: at limit } }
+    links: [[l1, a1, cut], [l1, a2, bad], [l2, b1, cut], [l2, b2]]
+  - short: Scale
+    title: The autoscaler asks for more
+    text: |
+      It wants at least two more servers, and more to leave any margin. Getting them means a working launch API, capacity in the surviving zones, an image to pull, secrets to fetch and a few minutes to warm up.
+
+      Every other customer in the region who ran lean is asking for the same thing at the same moment.
+    set: { new: { k: server, at: [10.25, 7.5], n: New servers, s: ghost, tag: starting } }
+    metrics: { a: 120 a second or more, b: 100 a second }
+  - short: Spiral
+    title: Health checks join in
+    text: |
+      The overloaded servers answer their health checks late. The balancer removes one, and its share goes to the other nine, about 133 each.
+
+      This is how a shortage of two servers becomes an outage of the whole service.
+    set: { a3: { s: hot, tag: 1 removed }, new: { tag: still starting } }
+    links: [[l1, a1, cut], [l1, a2, bad], [l2, b1, cut], [l2, b2]]
+    metrics: { a: Climbing, b: 100 a second }
+  - short: What helps
+    title: Shed, and wait for capacity
+    text: |
+      The way out is to refuse some requests early, so that the servers that are left keep answering, and to keep health checks out of that limit.
+
+      It works, and customers are turned away. The roomy design needed neither a person nor a launch.
+    set: { a3: { s: ok, tag: shedding }, a2: { s: ok, tag: shedding } }
+    links: [[l1, a1, cut], [l1, a2], [l2, b1, cut], [l2, b2]]
+    metrics: { a: "100 served, rest refused", b: 100 a second }
+  - short: The bill
+    title: What the room cost
+    text: |
+      Three extra servers, all year, for an event that may happen rarely. That is a real price, and for some services the lean design is the right call.
+
+      What matters is that someone chose it knowing that a lost zone means shedding and waiting, and did not find out during lunch.
+    set: { new: null }
+takeaway: Three zones give resilience only if two of them can carry the peak. Check that number as traffic grows.
+note: Assumes even spreading, identical servers and a database that survives the zone. A real zone failure is often partial and slower to detect.
+lessons: [designing-for-failure/static-stability, designing-for-failure/load-shedding]

@@ -1,0 +1,86 @@
+title: The fix somebody made by hand
+summary: A console change saves an incident, and the next apply is waiting to undo it. Three ways to deal with drift afterwards.
+part: infrastructure
+minutes: 7
+level: diagnose
+metrics: [{ id: db, label: Database size }, { id: gap, label: Code and cloud agree }]
+scene:
+  nodes:
+    oncall: { k: person, at: [1, 2], n: Ravi, sub: on call }
+    code: { k: repo, at: [1, 11], n: Code, sub: db medium }
+    tool: { k: pipeline, at: [6, 11], n: Pipeline }
+    db: { k: db, at: [11, 2], n: Database, sub: medium }
+    app: { k: server, at: [6, 2], n: Checkout }
+  links: [[app, db]]
+steps:
+  - short: Trouble
+    title: Friday lunch, and the database is full
+    text: |
+      Tiffin's orders spike. The database runs out of memory and checkout times out.
+
+      The code says the database is medium, and so does the cloud.
+    set: { db: { s: hot, tag: struggling }, app: { s: slow } }
+    links: [[app, db, bad]]
+    metrics: { db: medium, gap: "Yes" }
+  - short: By hand
+    title: The fast fix
+    text: |
+      Ravi resizes the database to large in the console. The resize causes a short interruption, and then checkout recovers.
+
+      This was the right call. A pull request, a review and a pipeline would have taken longer than the customers had.
+    set: { db: { s: ok, sub: large, tag: by hand }, app: { s: ok } }
+    links: [[oncall, db], [app, db]]
+    metrics: { db: large, gap: "No" }
+  - short: The trap
+    title: Monday, an unrelated change
+    ask:
+      q: Someone merges a new log bucket into the same state, and the pipeline applies. What happens to the database?
+      options: ["Nothing, the change was about a bucket", "It is set back to medium", "The pipeline fails safely"]
+      answer: 1
+      why: A plan covers the whole state. The code still says medium, so the tool proposes to make it so.
+    text: |
+      The plan has two lines: a bucket to create and a database to change. A reviewer who expected only a bucket may not look further.
+
+      The fix is about to be undone by someone who has never heard of it.
+    set: { db: { s: slow, tag: will shrink } }
+    links: [[code, tool], [tool, db, bad], [app, db]]
+    metrics: { db: large, gap: "No" }
+  - short: Detect
+    title: A drift check says so first
+    text: |
+      A scheduled plan ran on Friday evening, exited with code 2 and posted the difference. Ravi holds applies for this state and writes why in the incident record.
+
+      Now there is time to choose.
+    set: { db: { s: ok, tag: large }, tool: { s: off, tag: held }, job: { k: monitor, at: [11, 11], n: Drift check, sub: exit code 2 } }
+    links: [[db, job, dash], [app, db]]
+    metrics: { db: large, gap: "No, and known" }
+  - short: Revert
+    title: Way one, put the code back in charge
+    text: |
+      Apply the code and the database returns to medium, with another interruption.
+
+      Right when the hand change was a mistake or a temporary experiment. Wrong here, because Monday lunch is coming.
+    set: { db: { sub: medium, s: slow, tag: resized back }, tool: { s: ok, tag: applies } }
+    links: [[tool, db], [app, db]]
+    metrics: { db: medium, gap: "Yes" }
+  - short: Adopt
+    title: Way two, write the fix down
+    text: |
+      Ravi changes the code to large in a pull request that links the incident. The plan shows no change to the database. That is the proof that code and cloud agree again.
+
+      A `-refresh-only` apply would update only the state record. It does not edit the code, so the next normal plan would still shrink the database.
+    set: { code: { sub: db large, s: ok }, db: { sub: large, s: ok, tag: in code }, tool: { s: ok, tag: no change }, job: null }
+    links: [[oncall, code], [code, tool], [app, db]]
+    metrics: { db: large, gap: "Yes" }
+  - short: Cede
+    title: Way three, give the field away
+    text: |
+      Some differences are meant to happen. The same plan shows the app's instance count, which an autoscaler changes all day.
+
+      That field has another owner. Ravi tells the tool to ignore it with `ignore_changes`, so that Monday's apply does not fight the autoscaler.
+    set: { app: { sub: count 7, tag: autoscaled }, auto: { k: control, at: [6, 6.5], n: Autoscaler } }
+    links: [[auto, app], [app, db], [code, tool]]
+    metrics: { db: large, gap: "Yes, by design" }
+takeaway: Hand changes in an incident are fine. Leaving them unrecorded is not. Revert, adopt or cede, and do it before the next apply.
+note: Simplified. Real resizes may wait for a maintenance window unless applied immediately, depending on the provider and settings.
+lessons: [infrastructure/desired-state, infrastructure/plan-on-pull-request, safe-delivery/gitops]

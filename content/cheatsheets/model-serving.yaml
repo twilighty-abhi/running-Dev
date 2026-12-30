@@ -1,0 +1,71 @@
+title: Serving models on two pages
+sections:
+  - title: Will it fit
+    items:
+      - "usable = GPU GB x GPUs x 0.9"
+      - "weights GB = billions of parameters x bits / 8"
+      - "KV bytes per token = 2 x layers x KV heads x head size x bytes per number"
+      - "room = usable - weights - about 1.5 GB per GPU"
+      - "conversations = room / (bytes per token x tokens in each)"
+  - title: Memory worth remembering (16-bit cache)
+    numbers:
+      - { n: "131 KB", what: "per token, 32 layers, 8 KV heads of 128" }
+      - { n: "328 KB", what: "per token, 80 layers, 8 KV heads of 128" }
+      - { n: "141 GB", what: "weights of a 70.6 billion model at 16 bits" }
+      - { n: "3", what: "8,000-token chats, 8 billion at 16-bit on 24 GB" }
+      - { n: "26", what: "8,000-token chats, 70 billion at 8-bit on 2 x 80 GB" }
+  - title: Money and load
+    table:
+      head: [Question, Sum]
+      cells:
+        - [Cost per million tokens, "price per hour / (tokens/s x 3600 x busy share) x 1,000,000"]
+        - [Break-even busy share, "price per hour x 1,000,000 / (tokens/s x 3600 x API price)"]
+        - [Requests in progress, "arrival rate x seconds each takes"]
+        - [Time per output token, "(total - first token time) / (tokens - 1)"]
+        - [Cold start buffer, "replicas of demand gained per minute x minutes to start one"]
+  - title: Choose
+    table:
+      head: [You have, Start with]
+      cells:
+        - [A laptop or CPU, "llama.cpp or Ollama"]
+        - [One language model on GPUs, "vLLM or SGLang"]
+        - [One classical model, "A small HTTP service"]
+        - [Many models and teams on Kubernetes, KServe]
+        - [Python pipeline of models, Ray Serve]
+        - ["Spiky or small traffic", A hosted API]
+  - title: Watch (vLLM)
+    items:
+      - "vllm:time_to_first_token_seconds"
+      - "vllm:inter_token_latency_seconds"
+      - "vllm:num_requests_waiting"
+      - "vllm:num_preemptions_total"
+      - "vllm:kv_cache_usage_perc (0 to 1)"
+      - "Scale on waiting requests, never on GPU utilisation or memory"
+  - title: Limits to set on day one
+    items:
+      - "--max-model-len: cap the context"
+      - "--max-num-queued-reqs: refuse with 503 instead of queueing without end"
+      - "--revision: pin the model files"
+      - "Maximum output tokens and per-key token limits at the gateway"
+      - "Startup probe longer than the slowest model load; readiness on /health_generate"
+  - title: Splitting a model
+    table:
+      head: [Situation, Layout]
+      cells:
+        - [Fits one GPU, Replicas]
+        - ["Fits one node, not one GPU", Tensor parallel]
+        - [Fits no node, Tensor plus pipeline parallel across nodes]
+        - [Long prompts hurt tail latency, "Chunked prefill first, disaggregation later"]
+  - title: Safety
+    items:
+      - "No public engine port; --api-key does not cover every endpoint"
+      - "safetensors, pinned revision, no unreviewed remote code"
+      - "At most two of: untrusted input, private data, outward action"
+      - "Never VLLM_SERVER_DEV_MODE=1 on traffic"
+      - "A cache_salt per tenant; separate instances for hard isolation"
+  - title: When quality drops
+    items:
+      - "What changed: model, prompt, tools, settings, engine, routing, data"
+      - "Slice by version, server pool and hardware"
+      - "Undo the newest change, then investigate"
+      - "Turn the bad examples into permanent evals"

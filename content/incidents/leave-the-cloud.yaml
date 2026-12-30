@@ -1,0 +1,57 @@
+title: The proposal to buy servers
+summary: The cloud bill doubled in a year and a colleague has a quote for hardware.
+part: networks
+minutes: 6
+level: design
+brief: |
+  Tiffin's cloud bill went from $14,000 to $28,000 a month in a year. Orders grew by a third. A colleague has a quote: $90,000 of servers in a colocation rack, "paid back in seven months".
+
+  The sheet has hardware, rack and power. It has no line for people or spares. Nobody has broken the bill down by service. The team is five developers and one person who has run physical machines.
+ask: What do you do?
+metrics: [{ id: bill, label: Monthly spend, v: $28k, bad: true }, { id: risk, label: Delivery risk, v: Low }, { id: know, label: What we know, v: The total }]
+scene:
+  nodes:
+    team: { k: people, at: [1, 7], n: Six people }
+    cloud: { k: server, at: [6, 7], n: Cloud account, s: hot, tag: bill doubled }
+    metal: { k: server, at: [12, 7], n: Quoted servers, s: ghost }
+  links: [[team, cloud], [cloud, metal, idle]]
+options:
+  - text: Order the servers and migrate this quarter
+    verdict: bad
+    title: Two platforms, one person who knows the new one
+    why: The quote is concrete and the bill is painful, so it feels decisive. The sum leaves out labour and double running, and the cause of the doubling moves with you.
+    set: { metal: { s: slow, tag: half migrated }, cloud: { tag: still paying } }
+    links: [[team, cloud], [team, metal], [cloud, metal]]
+    metrics: { bill: Both for months, risk: High, know: Little more }
+  - text: Break the bill down, remove the waste, then model three years with people and price one workload on rented servers
+    verdict: best
+    title: You decide with numbers, and save while you do
+    why: A bill that doubles while orders grow by a third usually holds waste. Cutting it pays at once, and a three year model with labour and a small trial shows what hardware would really save.
+    set: { cloud: { s: ok, tag: cleaned up } }
+    links: [[team, cloud], [team, metal, dash]]
+    metrics: { bill: Falling, risk: Low, know: Cost per service }
+  - text: Sign a three year commitment with the cloud provider today
+    verdict: ok
+    title: A quick discount on whatever you are running, waste included
+    why: Commitments cut the rate without engineering work. Bought before cleaning up, they lock in capacity you may not need and remove the option to move for years.
+    set: { cloud: { s: ok, tag: committed } }
+    metrics: { bill: Lower rate, risk: Low, know: The total }
+  - text: Move everything to rented servers instead of buying
+    verdict: ok
+    title: Cheaper machines, and a lot of new work
+    why: Renting avoids the capital and the rack, which is better than the quote. You still run databases and failover yourself, and you have not yet found why the bill doubled.
+    set: { metal: { s: ok, n: Rented servers } }
+    links: [[team, metal], [cloud, metal]]
+    metrics: { bill: Probably lower, risk: Medium, know: Little more }
+  - text: Refuse, because serious companies run in the cloud
+    verdict: bad
+    title: The bill keeps growing and the question returns
+    why: Caution about hardware is reasonable. Refusing to measure is not, and 37signals and Dropbox show that for some workloads owning does pay.
+    set: { cloud: { tag: still growing } }
+    metrics: { bill: $28k and rising, risk: Low, know: The total }
+thinking:
+  - What made the bill double, service by service?
+  - What does the quote leave out, and who does that work?
+  - Which part of this could we move back if we were wrong?
+takeaway: Measure and clean up before you compare, and compare with people on both sides of the sheet.
+lessons: [networks/cloud-or-metal, networks/buying-and-renting-servers]
