@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: menu }
+spec:
+  replicas: 2
+  strategy: { rollingUpdate: { maxUnavailable: 1, maxSurge: 1 } }
+  selector: { matchLabels: { app: menu } }
+  template:
+    metadata: { labels: { app: menu } }
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: web
+          image: nginx:1.29-alpine
+          command: [sh, -c, "sleep 20; exec nginx -g 'daemon off;'"]
+          ports: [{ containerPort: 80 }]
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: menu }
+spec:
+  selector: { app: menu }
+  ports: [{ port: 80, targetPort: 80 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: client }
+spec:
+  selector: { matchLabels: { app: client } }
+  template:
+    metadata: { labels: { app: client } }
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: client
+          image: busybox:1.37
+          command: [sleep, infinity]
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 32Mi } }

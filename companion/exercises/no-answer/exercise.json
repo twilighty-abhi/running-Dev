@@ -1,0 +1,30 @@
+{
+  "order": 1,
+  "title": "The service that never answers",
+  "lesson": "kubernetes/services-and-kube-proxy",
+  "brief": "The orders pods are healthy. The client gets nothing when it calls http://orders. Find out where the request stops, and fix it without touching the pods.",
+  "hints": [
+    "A Service is only a name until something stands behind it. Ask which addresses it has: kubectl get endpointslices -n shop",
+    "Compare the Service's selector with the labels on the pods, letter by letter.",
+    "There are two mistakes. When addresses appear and it still fails, compare targetPort with the port the container listens on."
+  ],
+  "explain": "The Service looked for pods labelled app=orders, and the pods say app=order. Nothing matched, so the Service had no endpoints, and no error appears anywhere for that. The second mistake was hiding behind the first: targetPort pointed at 8080, and nginx listens on 80.\n\nWhen a Service does not answer, look at its endpoints first. Empty means the selector or readiness. Not empty means the port, a policy or the app.",
+  "checks": [
+    {
+      "kubectl": "exec deploy/client -- wget -qO- -T 3 http://orders",
+      "has": "Welcome to nginx",
+      "says": "The client gets an answer from http://orders",
+      "within": 15
+    },
+    {
+      "kubectl": "get deployment orders -o jsonpath={.spec.template.metadata.labels.app}",
+      "equals": "order",
+      "says": "The pods were left alone"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch service orders --type=json -p [{\"op\":\"replace\",\"path\":\"/spec/selector/app\",\"value\":\"order\"},{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]"
+    }
+  ]
+}

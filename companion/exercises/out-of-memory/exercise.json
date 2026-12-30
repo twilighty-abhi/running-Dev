@@ -1,0 +1,35 @@
+{
+  "order": 4,
+  "title": "Killed without a word",
+  "lesson": "linux/memory-and-the-oom-killer",
+  "brief": "The reports service keeps restarting. Its logs end in the middle of ordinary work, with no error. It needs to load 80 MiB of data to do its job.",
+  "hints": [
+    "A process that is killed cannot log its own death. Ask Kubernetes for the last state: kubectl get pod -n shop -l app=reports -o yaml, and look for lastState.",
+    "OOMKilled, exit code 137: the kernel stopped it at its memory limit.",
+    "What is the limit, and how much does it need? Leave some room above that."
+  ],
+  "explain": "The container may use 64 MiB and loads 80. At the limit the kernel kills it, and the app has no chance to write a log line. Exit code 137 is 128 plus signal 9.\n\nThe data sits in a memory-backed volume, and those files count as memory. So does anything written to /dev/shm. Raise the limit to the measured need plus some room, and set the request close to it, so that the scheduler knows about it too.",
+  "checks": [
+    {
+      "kubectl": "get deployment reports -o jsonpath={.status.readyReplicas}",
+      "equals": "1",
+      "says": "The reports pod is running and stays up",
+      "within": 60
+    },
+    {
+      "kubectl": "get deployment reports -o jsonpath={.spec.template.spec.containers[0].resources.limits.memory}",
+      "has": "i",
+      "says": "It still has a memory limit"
+    },
+    {
+      "kubectl": "get deployment reports -o jsonpath={.spec.template.spec.containers[0].command}",
+      "has": "count=80",
+      "says": "It still loads all of its data"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch deployment reports --type=strategic -p {\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"reports\",\"resources\":{\"requests\":{\"memory\":\"128Mi\"},\"limits\":{\"memory\":\"128Mi\"}}}]}}}}"
+    }
+  ]
+}
