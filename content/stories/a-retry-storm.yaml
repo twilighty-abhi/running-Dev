@@ -1,0 +1,87 @@
+title: A retry storm, layer by layer
+summary: Watch one failing query become twenty-seven, then see what a single retrying layer with a budget does to the same fault.
+part: designing-for-failure
+minutes: 7
+level: diagnose
+metrics: [{ id: q, label: Queries a second at the database }, { id: ok, label: Orders completing }]
+scene:
+  nodes:
+    phone: { k: phone, at: [1, 8], n: Tiffin app, sub: 3 tries }
+    gw: { k: lb, at: [4.5, 8], n: Gateway, sub: 3 tries }
+    svc: { k: server, at: [8, 8], n: Order service, sub: 3 tries }
+    db: { k: db, at: [11.5, 8], n: Database, sub: "handles 150/s", s: ok }
+  links: [[phone, gw], [gw, svc], [svc, db]]
+steps:
+  - short: Calm
+    title: One click, one query
+    text: |
+      Tiffin takes 100 orders a second at lunch. Each order is one query. The database can handle 150 a second, so there is room.
+
+      The app, the gateway and the order service each make up to three tries when a call fails. Three sensible people wrote those three settings, separately.
+    metrics: { q: "100", ok: "100%" }
+  - short: A wobble
+    title: The database stops answering
+    text: |
+      A lock holds up the orders table. Queries begin to time out. The fault is real, and it is small: on its own it would clear in a few seconds.
+    set: { db: { s: slow, tag: queries time out } }
+    links: [[phone, gw], [gw, svc], [svc, db, bad]]
+    metrics: { q: "100", ok: "0%" }
+  - short: Layer one
+    title: The service tries three times
+    text: |
+      The order service does what it was told. Every failed query is sent three times in all. The database now receives 300 a second.
+    set: { svc: { s: hot, tag: retrying } }
+    metrics: { q: "300", ok: "0%" }
+  - short: Layer two
+    title: The gateway tries three times too
+    ask:
+      q: The gateway gets an error and retries twice more. Each of its tries costs the database three queries. What arrives now?
+      options: ["400 a second", "600 a second", "900 a second", "2,700 a second"]
+      answer: 2
+      why: Retries at different layers multiply. 100 orders times 3 gateway tries times 3 service tries is 900.
+    text: |
+      The service gives up after three tries and returns an error. The gateway treats that error as one failed call, and makes two more.
+    set: { gw: { s: hot, tag: retrying } }
+    links: [[phone, gw], [gw, svc, bad], [svc, db, bad]]
+    metrics: { q: "900", ok: "0%" }
+  - short: Layer three
+    title: And then the phones
+    text: |
+      The app gets the gateway's error and tries twice more. 100 orders are now up to 2,700 queries a second, eighteen times what the database can do.
+
+      The lock has cleared by now. It no longer matters. The database is too busy with retries to finish anything inside the timeout.
+    set: { phone: { tag: retrying }, db: { s: hot, tag: "2,700 arriving" } }
+    links: [[phone, gw, bad], [gw, svc, bad], [svc, db, bad]]
+    metrics: { q: "2,700", ok: Near zero }
+  - short: One layer
+    title: Now retry in one place only
+    text: |
+      Rewind to the same lock. This time only the gateway retries. The service passes errors up and the app shows one.
+
+      At worst the database sees 300 a second. That is still twice its capacity, so one retrying layer is not enough by itself.
+    set: { phone: { sub: 1 try, tag: 1 try, s: ok }, svc: { sub: 1 try, tag: 1 try, s: ok }, gw: { tag: retrying }, db: { s: hot, tag: 300 arriving } }
+    links: [[phone, gw], [gw, svc, bad], [svc, db, bad]]
+    metrics: { q: "300", ok: Near zero }
+  - short: A budget
+    title: Add a budget of one retry in ten
+    ask:
+      q: The gateway may retry only while retries are under 10% of its requests. All 100 requests a second are failing. How many queries reach the database?
+      options: ["About 110 a second", "About 200 a second", "About 300 a second", "None"]
+      answer: 0
+      why: However many fail, only one retry is allowed for every ten requests. 100 plus 10.
+    text: |
+      The budget counts across all requests, not for each one. A rare failure is still retried. A total failure adds only a tenth.
+    set: { gw: { sub: "budget 10%", tag: budget spent, s: ok }, db: { s: slow, tag: 110 arriving } }
+    metrics: { q: "110", ok: "0%" }
+  - short: Recovery
+    title: The lock clears, and that is the end of it
+    text: |
+      110 a second is under the 150 the database can do. When the lock goes, queries succeed, errors stop and the retries stop with them.
+
+      The same fault lasted as long as the lock and not a minute more. Customers saw errors for those seconds, which was the honest answer.
+    set: { db: { s: ok, tag: keeping up }, gw: { tag: normal } }
+    links: [[phone, gw], [gw, svc], [svc, db]]
+    metrics: { q: "100", ok: "100%" }
+takeaway: Retries at each layer multiply. Retry in one place, and limit retries across all requests, not only per request.
+note: Numbers are simplified, and every try is assumed to fail while the lock holds. Real clients add backoff, which spreads the retries in time without reducing how many there are.
+lessons: [designing-for-failure/retries-without-self-harm, designing-for-failure/metastable-failures]
