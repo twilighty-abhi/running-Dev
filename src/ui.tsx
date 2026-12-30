@@ -61,3 +61,10 @@ export const Seg = <T extends string | number>({ value, options, onPick, label }
   <div className="seg" role="group" aria-label={label}>{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div>
 export const Loading = () => <div className="in band quiet" role="status">Loading</div>
 export function Done({ path }: { path: string }) { return useStore().done[path] ? <>Done</> : null }
+
+export function Slider({ id, label, value, min, max, step = 1, show, onChange }: { id: string; label: string; value: number; min: number; max: number; step?: number; show?: string; onChange: (v: number) => void }) {
+  return <div><label htmlFor={id}>{label}: <span className="num">{show ?? value}</span></label><input id={id} type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(+e.target.value)} /></div>
+}
+export function Choice<T extends string | number>({ label, value, options, onPick }: { label: string; value: T; options: [T, ReactNode][]; onPick: (v: T) => void }) {
+  return <div className="stack g8" role="group" aria-label={label}><h3>{label}</h3><div className="opts">{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>
+}
