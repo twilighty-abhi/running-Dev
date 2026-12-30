@@ -14,11 +14,11 @@ export interface SceneProps {
   selected?: string
   onSelect?: (id: string) => void
   label: string
-  /** Extra outline state, e.g. parts not learned yet. */
-  ghost?: (id: string, n: SceneNode) => boolean
+  /** Drawn unlit, e.g. parts not learned yet. */
+  dim?: (id: string, n: SceneNode) => boolean
 }
 
-export const SceneView = memo(function SceneView({ scene, fit, selected, onSelect, label, ghost }: SceneProps) {
+export const SceneView = memo(function SceneView({ scene, fit, selected, onSelect, label, dim }: SceneProps) {
   const calm = useCalm()
   const box = useMemo(() => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
@@ -30,7 +30,7 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
     return `${(x0 + x1) / 2 - w / 2} ${(y0 + y1) / 2 - h / 2} ${w} ${h}`
   }, [scene, fit])
   const nodes = Object.entries(scene.nodes)
-  const isGhost = (id: string, n: SceneNode) => n.s === 'ghost' || !!ghost?.(id, n)
+  const isGhost = (n: SceneNode) => n.s === 'ghost'
   const areas = nodes.filter(([, n]) => n.k === 'area')
   const things = nodes.filter(([, n]) => n.k !== 'area').sort((a, b) => a[1].at[1] - b[1].at[1])
   return (
@@ -45,7 +45,7 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
       {(scene.links ?? []).map(([a, b, kind = 'flow'], i) => {
         const A = scene.nodes[a], B = scene.nodes[b]
         if (!A || !B) return null
-        const planned = kind === 'dash' || isGhost(a, A) || isGhost(b, B)
+        const planned = kind === 'dash' || isGhost(A) || isGhost(B)
         const back = kind === 'back', d = back ? road(px(B.at), px(A.at)) : road(px(A.at), px(B.at))
         const moving = !planned && !calm && (kind === 'flow' || kind === 'bad' || back)
         return <g key={`${a}-${b}-${i}`} className={`link ${planned ? 'dash' : kind}`}>
@@ -55,12 +55,12 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
         </g>
       })}
       {things.map(([id, n]) => {
-        const { x, y } = px(n.at), g = isGhost(id, n), down = n.s === 'down'
+        const { x, y } = px(n.at), g = isGhost(n), down = n.s === 'down'
         if (n.k === 'text') return <g key={id} className="thing" style={{ transform: `translate(${x}px,${y}px)` }}><text>{n.n}</text></g>
         const art = glyph[n.k as keyof typeof glyph]
         const word = n.tag ?? (n.s ? WORD[n.s] : undefined)
-        return <g key={id} className={`thing ${n.s ?? ''} ${g ? 'ghost' : ''} ${selected === id ? 'sel' : ''} ${onSelect ? 'can' : ''}`} style={{ transform: `translate(${x}px,${y}px)` }}
-          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
+        return <g key={id} className={`thing ${n.s ?? ''} ${g ? 'ghost' : ''} ${dim?.(id, n) ? 'dim' : ''} ${selected === id ? 'sel' : ''} ${onSelect ? 'can' : ''}`} style={{ transform: `translate(${x}px,${y}px)` }}
+          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}${dim?.(id, n) ? ', not learned yet' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
           <path className="floor" d="M-58 0L0 -29L58 0L0 29Z" />
           <g className="art" dangerouslySetInnerHTML={{ __html: g || down ? outline(art) : art }} />
           {down && <path className="x" d="M-14 -36l28 28m0 -28l-28 28" />}
