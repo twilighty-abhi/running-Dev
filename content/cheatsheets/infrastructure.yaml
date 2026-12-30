@@ -1,0 +1,60 @@
+title: Infrastructure as code on one page
+sections:
+  - title: Read every plan in this order
+    items:
+      - "Last line: how many add, change, destroy."
+      - "Every -/+ and every -: find the line marked forces replacement."
+      - "Unexpected creates of things that exist mean wrong or missing state. Stop."
+      - "A clean plan does not promise quotas, permissions, capacity or data safety."
+  - title: Numbers to keep
+    numbers:
+      - { n: "10", what: "operations run at once by default (-parallelism)" }
+      - { n: "100", what: "resources per state as a ceiling, ideally a few dozen (Google's guidance)" }
+      - { n: "0 / 1 / 2", what: "-detailed-exitcode: no changes, error, changes" }
+      - { n: "30 s", what: "default Kubernetes grace period before SIGKILL" }
+  - title: State
+    items:
+      - "Remote, versioned, locked. In S3: use_lockfile = true."
+      - "Contains secrets. sensitive hides the screen only; use ephemeral and write-only arguments."
+      - "Recover: stop pipelines, state pull a copy, restore a previous version, plan."
+      - "force-unlock only after proving the other run is dead."
+  - title: Refactor without destroying
+    table:
+      head: [Want, Use]
+      cells:
+        - [Rename or move, moved block]
+        - [Adopt what exists, import block]
+        - ["Forget, keep running", "removed with destroy = false"]
+        - [Refuse a delete, "prevent_destroy and cloud deletion protection"]
+  - title: Drift
+    table:
+      head: [The hand change was, Do]
+      cells:
+        - [A mistake, Apply the code]
+        - [Right, Put it in the code and get an empty plan]
+        - [Another system's job, "ignore_changes, one writer per field"]
+  - title: Where to cut state
+    items:
+      - "Environments apart, production in its own account."
+      - "Data apart from anything you can recreate."
+      - "Then by rate of change and owner: network, data, apps."
+      - "Things that always change together stay together."
+  - title: Pipeline
+    items:
+      - "Plan role reads; apply role writes and is assumable only from a protected environment."
+      - "Short-lived OIDC credentials, no stored keys."
+      - "Plan runs code: no fork pull requests with credentials."
+      - "Apply the saved plan that was reviewed. Treat the file as a secret."
+  - title: Terraform and OpenTofu, end of 2026
+    table:
+      head: [Only or first in OpenTofu, Only in Terraform]
+      cells:
+        - [State and plan encryption, "terraform query and actions"]
+        - [Provider for_each and -exclude, "Stacks (HCP Terraform)"]
+        - ["enabled on resources and modules", "Terraform Policy"]
+  - title: Ready for production
+    items:
+      - "Named owner, one-command deploy, rollback tried."
+      - "Config validated at startup, no secrets in Git or images."
+      - "Health checks that do not restart on a slow dependency; SIGTERM handled."
+      - "One timed restore, deletion protection, one alert that reaches a person."
