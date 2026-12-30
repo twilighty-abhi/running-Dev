@@ -22,8 +22,6 @@
   def: The difference in version between cluster components, within limits that dictate the upgrade order.
 - term: Drain
   def: Marking a node unschedulable and evicting its pods so that it can be worked on or removed.
-- term: PodDisruptionBudget
-  def: A limit on how many of an application's pods may be taken away at once by planned actions such as a drain.
 - term: Data plane
   def: The part that serves traffic, such as running containers and node network rules, as opposed to the part that changes things.
 - term: Snapshot (etcd)
