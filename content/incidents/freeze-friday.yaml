@@ -1,0 +1,52 @@
+title: Freeze releases before the big day?
+summary: The busiest lunch of the year is ten days away and someone has proposed stopping all deploys.
+part: safe-delivery
+minutes: 6
+level: design
+brief: |
+  Friday week is a festival, and Tiffin expects four times its usual lunch traffic. A manager proposes: no deploys from this Monday until the Monday after.
+
+  Tiffin deploys about 8 times a day. About 1 deploy in 20 needs a rollback, which takes 3 minutes. Menu prices and offers are edited in an admin panel and reach every location at once. After last year's two week freeze, the first release carried 60 changes and broke checkout.
+ask: What do you propose?
+metrics: [{ id: risk, label: Risk on the day, v: Unknown }, { id: pile, label: Changes waiting, v: "0" }, { id: fix, label: Can you ship a fix?, v: Yes }]
+scene:
+  nodes:
+    team: { k: person, at: [1, 5.5], n: Team }
+    pipe: { k: pipeline, at: [5.5, 5.5], n: Release pipeline }
+    admin: { k: control, at: [5.5, 11], n: Admin panel, sub: live edits }
+    app: { k: server, at: [10.5, 8], n: 20 locations }
+  links: [[team, pipe], [pipe, app], [admin, app]]
+options:
+  - text: Freeze all deploys for two weeks, as proposed
+    verdict: bad
+    title: A quiet fortnight, then a very large release
+    why: Changes cause many outages, so stopping them sounds safe. But about 80 deploys' worth of work piles up, any urgent fix goes through a pipeline people have stopped trusting, and price edits carry on unguarded.
+    set: { pipe: { s: off, sub: frozen }, app: { tag: release pile after } }
+    links: [[team, pipe, cut], [pipe, app, cut], [admin, app]]
+    metrics: { risk: Moved to after, pile: "About 80", fix: Slowly }
+  - text: Carry on as normal and trust the pipeline
+    verdict: ok
+    title: Probably fine, with one bad moment available
+    why: Small, frequent releases with a 3 minute rollback are a real defence. But 3 minutes at four times the traffic is a lot of orders, and a migration or an infrastructure change may not roll back at all. This also does nothing about the admin panel.
+    set: { pipe: { s: ok } }
+    metrics: { risk: Moderate, pile: "0", fix: Yes }
+  - text: Hold risky changes for three days and keep safe ones moving
+    verdict: best
+    title: The dangerous things stop and the fix path stays warm
+    why: From Wednesday to Friday, no migrations, infrastructure changes, dependency upgrades or new features switched on. Small fixes still ship through the normal pipeline, offers are entered and checked by Tuesday, and someone watches the lunch peak. Capacity is load tested this week, while there is time to act.
+    set: { pipe: { s: ok, sub: low risk only }, admin: { s: ok, sub: locked for the day } }
+    links: [[team, pipe], [pipe, app], [admin, app, idle]]
+    metrics: { risk: Low, pile: "A few", fix: Yes }
+  - text: Freeze code, but keep the admin panel open for offers
+    verdict: bad
+    title: The guarded road closes and the open one stays open
+    why: This is what many freezes are in practice, because offers feel like content. A mistyped price then reaches 20 locations at once on the busiest day, and the team that could respond has been told not to deploy.
+    set: { pipe: { s: off, sub: frozen }, admin: { s: hot, sub: unchecked edits } }
+    links: [[team, pipe, cut], [pipe, app, cut], [admin, app, bad]]
+    metrics: { risk: High, pile: "About 80", fix: Slowly }
+thinking:
+  - Which changes could not be undone quickly on the day?
+  - What can change production without going through a deploy?
+  - What happens on the first day after the freeze?
+takeaway: Freeze risk, not the ability to ship. Name what stops, for how long, and keep the way to deliver a fix in daily use.
+lessons: [safe-delivery/small-changes, safe-delivery/config-is-a-deploy, safe-delivery/way-back]
