@@ -105,7 +105,7 @@ This is an engineer's map, not legal advice. Which rules bind you depends on wha
 
 Operators of payment systems also have to store payment data only in India, which limits where a DR copy may live.
 
-**SEBI, for market infrastructure institutions** (exchanges, clearing corporations, depositories). Declare a disaster within 30 minutes, restore critical systems from the DR site within 45 minutes of declaring, lose at most 15 minutes of data, and drill quarterly. A circular of 3 December 2026 adds drills that disrupt the primary site and switch during the day, on a non-working day, with at least four hours of market operations, due by 1 March 2027 (depositories are treated differently), and checks for configuration drift between sites, due by 1 June 2027.
+**SEBI, for market infrastructure institutions** (exchanges, clearing corporations, depositories). Declare a disaster within 30 minutes, restore critical systems from the DR site within 45 minutes of declaring, keep data loss near zero, and drill quarterly. A circular of 3 December 2026 adds drills that disrupt the primary site and switch during the day, on a non-working day, with at least four hours of market operations, due by 1 March 2027 (depositories are treated differently), and checks for configuration drift between sites, due by 1 June 2027.
 
 **SEBI, for other regulated entities.** The cyber resilience framework's FAQ gives declaration within 30 minutes, RTO of 2 hours and RPO of 15 minutes for critical systems. Check which category you fall in.
 
