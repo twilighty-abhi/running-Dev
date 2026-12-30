@@ -1,0 +1,70 @@
+title: Running clusters on one page
+sections:
+  - title: Quorum
+    table:
+      head: [Members, Majority, Can lose]
+      cells:
+        - ["1", "1", "0"]
+        - ["2", "2", "0"]
+        - ["3", "2", "1"]
+        - ["4", "3", "1"]
+        - ["5", "3", "2"]
+  - title: Numbers to keep
+    numbers:
+      - { n: "3", what: supported Kubernetes minor versions (1.36 to 1.38 at the end of 2026) }
+      - { n: "3", what: minor versions a kubelet may trail the API server }
+      - { n: "1 year", what: default life of kubeadm and K3s leaf certificates }
+      - { n: "120 days", what: before expiry, a K3s restart renews them }
+      - { n: "2 h", what: life of the kubeadm certificate key for joining control planes }
+      - { n: "10 ms", what: p99 WAL fsync to stay under on etcd disks }
+  - title: Which cluster
+    table:
+      head: [Need, Start with]
+      cells:
+        - [One small product, No cluster]
+        - [Already in a cloud, Managed]
+        - [Own machines or edge, K3s]
+        - [Immutable and API only, Talos]
+        - [Learning the parts, kubeadm in virtual machines]
+        - [Practice on a laptop, "kind, k3d or Minikube"]
+  - title: K3s HA with embedded etcd
+    items:
+      - "Server 1 config: token, cluster-init: true, tls-san."
+      - "Servers 2 and 3: token, server: https://first:6443, tls-san."
+      - "Agents: token, server: https://fixed-name:6443."
+      - "Ports: 6443 to all, 2379-2380 between servers, 8472/udp between nodes."
+      - Back up snapshots off the machine and /var/lib/rancher/k3s/server/token.
+  - title: kubeadm HA
+    items:
+      - "kubeadm init --control-plane-endpoint NAME:6443 --upload-certs --pod-network-cidr=CIDR"
+      - Install one network plugin.
+      - "kubeadm join ... --control-plane --certificate-key KEY, one node at a time."
+      - "New key: kubeadm init phase upload-certs --upload-certs."
+      - "New worker command: kubeadm token create --print-join-command."
+  - title: Upgrade order
+    items:
+      - Read notes, check deprecated API requests, snapshot, rehearse.
+      - "First control plane: kubeadm upgrade apply. Others: kubeadm upgrade node."
+      - "Each node: drain, upgrade kubelet, restart, uncordon."
+      - Add-ons last or as their compatibility demands.
+  - title: When it hurts
+    table:
+      head: [Symptom, First look]
+      cells:
+        - [API does not answer, "etcd members and disk, then the API address"]
+        - [Writes refused, "etcdctl alarm list, endpoint status"]
+        - [Drain never ends, "kubectl get pdb -A, pending replicas"]
+        - [Sudden x509 errors, Certificate expiry and clocks]
+        - [Site up but nothing changes, "Control plane. Do not reboot healthy nodes"]
+  - title: Member replacement and restore
+    items:
+      - Remove the dead member first, then add.
+      - "Restore all members from one snapshot, with --bump-revision and --mark-compacted."
+      - "K3s: k3s server --cluster-reset --cluster-reset-restore-path=FILE, then rejoin the others."
+      - Afterwards, reconcile from Git and check what exists outside the cluster.
+  - title: Before real traffic
+    items:
+      - A restore done, dated and timed.
+      - Alerts for API, certificates, disks and missing backups.
+      - A node switched off under load.
+      - A break-glass login that works without single sign-on.

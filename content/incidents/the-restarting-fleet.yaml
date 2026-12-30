@@ -1,0 +1,60 @@
+title: Every pod is restarting and the database is only slow
+summary: Liveness probes are killing healthy pods because something they depend on has slowed down.
+part: kubernetes
+minutes: 5
+level: diagnose
+brief: |
+  Lunch peak at Tiffin. Ten order pods are cycling: restart counts climb together and several show CrashLoopBackOff. The errors started when the database slowed, after a reporting query began.
+
+  The liveness probe calls /health, which runs a database query with a 1 second timeout. The database is up, and answering in about 3 seconds.
+ask: What do you do first?
+metrics: [{ id: up, label: Pods serving, v: 3 of 10, bad: true }, { id: db, label: Database, v: slow }, { id: err, label: Orders failing, v: "60%", bad: true }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    pods: { k: pod, at: [6, 7], n: Order pods, sub: restarting, s: hot }
+    db: { k: db, at: [11, 7], n: Database, sub: 3 s answers, s: slow }
+    rep: { k: monitor, at: [11, 1.5], n: Report query }
+  links: [[users, pods, bad], [pods, db], [rep, db]]
+options:
+  - text: Change the liveness probe so it no longer touches the database, and stop the report query
+    verdict: best
+    title: Restarts stop, and the database catches up
+    why: The restarts are your own system attacking itself, and the query is what started it. A liveness check that answers from the process alone leaves pods running through a slow patch. Changing the probe does roll the pods, so keep maxUnavailable low.
+    set: { pods: { s: ok, sub: stable }, db: { s: ok, sub: recovered }, rep: { s: off, tag: stopped } }
+    links: [[users, pods], [pods, db]]
+    metrics: { up: 10 of 10, db: normal, err: "0%" }
+  - text: Stop the report query and wait
+    verdict: ok
+    title: It recovers, slowly, and will happen again
+    why: Removing the trigger helps. But pods are in backoff for up to five minutes, and those that return all connect at once. The probe is still there for the next slow query.
+    set: { rep: { s: off, tag: stopped }, pods: { s: slow, sub: in backoff }, db: { s: ok, sub: recovering } }
+    links: [[users, pods, bad], [pods, db]]
+    metrics: { up: Returning over minutes, db: recovering, err: "Falling" }
+  - text: Scale from 10 pods to 30
+    verdict: bad
+    title: Three times the connections to a slow database
+    why: More capacity feels right when pods are missing. These pods are not short of capacity. Each new one adds connections and health queries to the thing that is slow.
+    set: { pods: { s: hot, sub: 30 restarting }, db: { s: down, sub: refusing } }
+    links: [[users, pods, bad], [pods, db, bad]]
+    metrics: { up: Fewer, db: overloaded, err: "Near 100%" }
+  - text: Restart the database
+    verdict: bad
+    title: A cold database and a reconnect storm
+    why: It clears the query, and it also drops every connection and empties the cache during the busiest hour. You turned slow into gone.
+    set: { db: { s: down, sub: restarting } }
+    links: [[users, pods, bad], [pods, db, cut]]
+    metrics: { up: 0 of 10, db: down, err: "100%" }
+  - text: Raise the probe timeout to 10 seconds
+    verdict: ok
+    title: Restarts stop for now
+    why: Quick and it works at 3 second answers. The probe still ties the life of the process to the database, so the next slowdown past the new limit does the same thing.
+    set: { pods: { s: ok, sub: slower checks } }
+    links: [[users, pods], [pods, db], [rep, db]]
+    metrics: { up: 10 of 10, db: slow, err: "Slow, not failing" }
+thinking:
+  - What is restarting the pods, the app or the platform?
+  - Would a restart fix anything about the database?
+  - What did my own system start doing since the slowdown?
+takeaway: Liveness asks whether this process is stuck. A shared dependency must never be able to answer that question.
+lessons: [kubernetes/probes-without-self-harm, designing-for-failure/health-checks-that-kill]

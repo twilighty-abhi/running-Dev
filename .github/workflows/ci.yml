@@ -25,3 +25,28 @@ jobs:
       - run: npm run build
       - name: Open pages in Chrome
         run: npm run smoke
+  config:
+    name: Check code in lessons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run check:config -- --require-tools
+  companion:
+    name: Test the companion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run: { working-directory: companion }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: companion/go.mod, cache: false }
+      - run: test -z "$(gofmt -l .)" && go vet ./... && go test ./...
+      - name: Run every exercise on a real cluster
+        run: go build -o rundev . && ./rundev up && RUNDEV_CLUSTER=1 go test -run Cluster -v -timeout 15m ./...

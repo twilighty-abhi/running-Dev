@@ -11,8 +11,9 @@
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "check": "node scripts/check-content.ts",
+    "check:config": "node scripts/check-config.ts",
     "test": "node --test \"src/**/*.test.ts\"",
-    "build": "vite build && cp dist/index.html dist/404.html",
+    "build": "vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "smoke": "node scripts/smoke.ts",
     "links": "node scripts/check-links.ts"

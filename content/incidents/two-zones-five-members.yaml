@@ -1,0 +1,57 @@
+title: Two zones, five members
+summary: The company has two sites and wants the cluster to survive losing either one.
+part: clusters
+minutes: 6
+level: design
+brief: |
+  Tiffin runs its own hardware in two server rooms in one city, 2 ms apart. A cluster of five control plane nodes is on order. The owner wants it to keep working if either room loses power, without anyone waking up.
+
+  A rented virtual machine elsewhere in the city is possible, about 5 ms from both rooms. Orders are in a PostgreSQL database with its own replication.
+ask: Where do the five go?
+metrics: [{ id: a, label: If room A is lost }, { id: b, label: If room B is lost }, { id: more, label: Extra things to run }]
+scene:
+  nodes:
+    a: { k: area, at: [3, 8], size: [5, 14], n: Room A }
+    b: { k: area, at: [11, 8], size: [5, 14], n: Room B }
+    m1: { k: control, at: [3, 4], n: Members, sub: not placed }
+    m2: { k: control, at: [11, 4], n: Members, sub: not placed }
+options:
+  - text: Three in room A and two in room B
+    verdict: bad
+    title: Losing room A stops the cluster
+    why: It looks balanced, and it survives only half of the failures you were asked about. Quorum of five is three. When room A goes, the two left cannot elect anyone.
+    set: { m1: { sub: 3 members, s: down }, m2: { sub: 2 members, s: off, tag: no quorum } }
+    metrics: { a: No changes, b: Keeps working, more: None }
+  - text: Two in each room and one on the rented machine
+    verdict: best
+    title: Either room can go and three members remain
+    why: With 2 + 2 + 1, any single location takes at most two, so three are left. The third location needs one small machine with a fast disk, its own alerts and a secure link. At 5 ms, etcd is comfortable.
+    set: { m1: { sub: 2 members, s: ok }, m2: { sub: 2 members, s: ok }, w: { k: control, at: [7, 12], n: Third site, sub: 1 member, s: ok } }
+    links: [[m1, m2], [m1, w], [m2, w]]
+    metrics: { a: Keeps working, b: Keeps working, more: One small machine }
+  - text: One cluster in each room, traffic moved between them
+    verdict: ok
+    title: It survives either room, with two clusters to run
+    why: Each room fails alone and a bad upgrade hits one of them. But you now keep two clusters in step, need something to move traffic and must decide what the database does. Without a third site this is the sound answer. Here there is one.
+    set: { m1: { sub: 3 member cluster, s: ok }, m2: { sub: 3 member cluster, s: ok } }
+    metrics: { a: Traffic moves to B, b: Traffic moves to A, more: A whole cluster }
+  - text: Three in A, two in B, and promote B by script if A dies
+    verdict: bad
+    title: One day the script runs while A is still alive
+    why: It is tempting because it needs no third site. But B cannot tell a dead room from a cut link. Forcing a new cluster there while A still runs gives two clusters that both believe they are in charge.
+    set: { m1: { sub: 3 members, s: ok }, m2: { sub: forced cluster, s: hot, tag: second truth } }
+    links: [[m1, m2, cut]]
+    metrics: { a: Script decides, b: Keeps working, more: A risky script }
+  - text: All five in room A, with snapshots copied to room B
+    verdict: ok
+    title: Honest and simple, with a restore when A is lost
+    why: Losing room B costs nothing. Losing room A means restoring in B from a snapshot, which takes an hour if practised and loses recent changes. Fine for many businesses, but not what was asked.
+    set: { m1: { sub: 5 members, s: ok }, m2: { sub: snapshots only, s: off } }
+    metrics: { a: Restore by hand, b: Keeps working, more: A restore drill }
+thinking:
+  - For each location, how many members remain without it?
+  - Is there a third place, however small, with a separate power supply and link?
+  - Can the far side tell a dead room from a broken cable?
+  - What does the database do at the same moment?
+takeaway: Two locations can never give automatic survival of either one. Find a third vote, or run two independent clusters, or accept a manual restore and practise it.
+lessons: [clusters/three-or-five, clusters/etcd-care]

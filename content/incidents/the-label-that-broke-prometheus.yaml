@@ -1,0 +1,51 @@
+title: The label that broke Prometheus
+summary: Monitoring runs out of memory an hour after a release added one label.
+part: observability
+minutes: 5
+level: diagnose
+brief: |
+  Prometheus has restarted four times in an hour, killed for using too much memory. Each restart replays its log and dies again soon after. All alerting goes through it.
+
+  An hour ago checkout shipped a change that adds user_id to a request counter. Active series went from 200,000 to over 2 million and are still climbing. The server has no spare memory.
+ask: What do you do first?
+metrics: [{ id: mon, label: Alerting, v: "Down", bad: true }, { id: series, label: Active series, v: 2 million and rising, bad: true }]
+scene:
+  nodes:
+    app: { k: server, at: [1.5, 6], n: Checkout, sub: adds user_id }
+    prom: { k: monitor, at: [6, 6], n: Prometheus, s: down, sub: out of memory }
+    pager: { k: phone, at: [10.5, 6], n: On call, sub: hears nothing }
+  links: [[app, prom, bad], [prom, pager, cut]]
+options:
+  - text: Move it to a machine with four times the memory
+    verdict: bad
+    title: It survives a little longer and fills that too
+    why: It works for an ordinary growth problem, which is why it is tempting. Series here grow with every new user, so more memory only delays the next crash, and the move takes time while you are blind.
+    set: { prom: { s: slow, sub: bigger, still filling } }
+    links: [[app, prom, bad], [prom, pager, idle]]
+    metrics: { mon: Down again soon, series: Still rising }
+  - text: Cut retention from 30 days to 7
+    verdict: bad
+    title: Disk is freed and memory is not
+    why: Retention controls old data on disk. The memory is going to active series in the head block, which retention does not touch.
+    set: { prom: { sub: less disk } }
+    metrics: { mon: Down, series: Still rising }
+  - text: Drop the user_id label in the scrape config, restart, then fix the code and set a sample limit
+    verdict: best
+    title: Alerting is back in minutes and the growth stops at the source
+    why: A metric relabel rule removes the label before samples are stored. Some samples will collide and be lost for that one counter, which is acceptable for an hour. Then ship the code fix, and set sample_limit so the next surprise fails one target and not the whole server.
+    set: { prom: { s: ok, sub: label dropped }, app: { sub: fix on the way } }
+    links: [[app, prom], [prom, pager]]
+    metrics: { mon: Up, series: Falling }
+  - text: Stop scraping checkout entirely
+    verdict: ok
+    title: Alerting returns, and checkout is now invisible
+    why: It is quick and it does stop the growth. But you have blinded the service you most recently changed, just after a release. Use it only if the relabel cannot be done at once, and watch checkout from an outside probe.
+    set: { prom: { s: ok, sub: no checkout data } }
+    links: [[app, prom, cut], [prom, pager]]
+    metrics: { mon: Up except checkout, series: Falling }
+thinking:
+  - What grows with the number of users?
+  - What can I change without waiting for a build?
+  - What am I blind to while I work, and what else could be watching?
+takeaway: Cut growth where it enters. Then make the limit permanent, and monitor your monitoring from somewhere else.
+lessons: [observability/cardinality, observability/running-an-incident]

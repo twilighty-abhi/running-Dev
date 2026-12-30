@@ -1,0 +1,35 @@
+{
+  "order": 5,
+  "title": "Secure, and unable to find anything",
+  "lesson": "security/cluster-hardening",
+  "brief": "Someone added a policy that denies all outgoing traffic, which was a good idea. Now the client cannot reach http://orders. Let it reach orders, and only orders. The deny policy must stay.",
+  "hints": [
+    "Try the name, then the address: does wget fail to resolve, or fail to connect?",
+    "Before it can talk to orders, the client has to ask DNS where orders is. That is outgoing traffic as well.",
+    "Write a second policy for app=client that allows port 53 (UDP and TCP) to the kube-system namespace, and port 80 to pods with app=orders."
+  ],
+  "explain": "A default-deny egress policy also blocks DNS, so the first thing that fails is finding the name. Policies add up: you keep the deny and add what each app may do.\n\nAllow DNS to kube-system, then the one service the client needs. The payments service stays out of reach, which is the point of the exercise.",
+  "checks": [
+    {
+      "kubectl": "exec deploy/client -- wget -qO- -T 3 http://orders",
+      "has": "Welcome to nginx",
+      "says": "The client can reach orders by name",
+      "within": 20
+    },
+    {
+      "kubectl": "exec deploy/client -- wget -qO- -T 3 http://payments",
+      "fails": true,
+      "says": "The client still cannot reach payments"
+    },
+    {
+      "kubectl": "get networkpolicy deny-egress -o jsonpath={.spec.policyTypes}",
+      "has": "Egress",
+      "says": "The deny policy is still there"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "apply -f solutions/locked-out.yaml"
+    }
+  ]
+}

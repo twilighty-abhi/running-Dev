@@ -64,7 +64,7 @@ sources:
 ---
 ```
 
-Quote YAML strings that contain a colon followed by a space, or that start with a special character. Quote numbers and
+Quote YAML strings that contain a colon followed by a space, or a comma inside `{ }` or `[ ]`, or that start with a special character. Quote numbers and
 yes/no in `options`.
 
 Every lesson needs:
@@ -185,6 +185,7 @@ each term once across the whole course; the checker finds duplicates.
 
 ```
 npm run check          # content rules; must end with 0 errors
+npm run check:config   # runs tagged code through kubeconform, actionlint, promtool and hadolint
 npm run build
 npm run smoke -- /learn/<part>/<slug>   # opens it in Chrome at two widths
 ```

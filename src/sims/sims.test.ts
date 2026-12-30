@@ -27,3 +27,12 @@ test('cold-cache: letting fewer people in for a while does', () => { const m = b
 test('pool-exhausted: bigger pools, more servers and restarts do not recover', () => { const m = by('pool-exhausted'); for (const a of ['pods', 'more', 'boot', 'time']) assert.ok(!play(m, (s, i) => { if (!i) act(m, s, a) }).won, a) })
 test('gpu-queue: a restart alone does not recover, a prompt limit does', () => { const m = by('gpu-queue'); assert.ok(!play(m, (s, i) => { if (!i) act(m, s, 'boot') }).won); assert.ok(play(m, (s, i) => { if (!i) act(m, s, 'cap') }).won) })
 test('pool-exhausted: a timeout saves the other pages but not payments', () => { const m = by('pool-exhausted'), r = play(m, (s, i) => { if (!i) act(m, s, 'time') }); const g = r.s.h.at(-1)![1]; assert.ok(g > 70 && g < 90, String(g)) })
+const alone = (id: string, ...acts: string[]) => play(by(id), (s, i) => { if (!i) for (const a of acts) act(by(id), s, a) }).won
+test('quorum-lost: adding a member, restarting workers or waiting does not help', () => { for (const a of ['add', 'boot', 'wait']) assert.ok(!alone('quorum-lost', a), a); assert.ok(alone('quorum-lost', 'disk')) })
+test('leaked-key: removing the commit or the machines does not stop it', () => { for (const a of ['commit', 'kill', 'issue']) assert.ok(!alone('leaked-key', a), a) })
+test('leaked-key: switching it off at once costs an outage, issuing first does not', () => {
+  const m = by('leaked-key'), rash = play(m, (s, i) => { if (!i) { act(m, s, 'revoke'); act(m, s, 'issue') } }), calm = play(m, s => m.expert(s))
+  assert.ok(rash.won && calm.won); assert.ok(rash.burn > calm.burn)
+})
+test('spot-wave: more of the same never arrives', () => { assert.ok(!alone('spot-wave', 'more')); assert.ok(!alone('spot-wave', 'shed')) })
+test('silent-model: rolling back or retraining does not help, fixing the input does', () => { for (const a of ['v6', 'rules', 'train']) assert.ok(!alone('silent-model', a), a); assert.ok(alone('silent-model', 'fix')) })

@@ -24,6 +24,7 @@ export function Practice() {
     <List title="Labs" intro="Models you can push until they break." rows={labs.map(l => ({ to: `/labs/${l.id}`, t: l.title, s: l.summary, end: s.done[`labs/${l.id}`] ? 'Done' : '', done: !!s.done[`labs/${l.id}`] }))} />
     <List title="Number drills" intro="Fresh numbers every round, until estimating is a reflex." rows={drills.map(d => ({ to: `/drills/${d.id}`, t: d.title, s: d.summary, end: s.done[`drills/${d.id}`] ? 'Done' : '', done: !!s.done[`drills/${d.id}`] }))} />
     <List title="Stories" intro="One idea at a time, with the system moving beside it." rows={byPart(idx.stories).map(([i, e]) => ({ to: `/stories/${i}`, t: e.title, s: e.summary, ...mark(`stories/${i}`, e.minutes) }))} />
+    <List title="Capstones" intro="Projects that pull several parts together. Build, then score yourself." rows={Object.entries(idx.capstones).sort((a, b) => a[1].order - b[1].order).map(([i, e]) => ({ to: `/capstones/${i}`, t: e.title, s: e.summary, end: s.done[`capstones/${i}`] ? 'Done' : e.time, done: !!s.done[`capstones/${i}`] }))} />
     <List title="Blueprints" intro="Whole systems, grown one stage at a time." rows={byPart(idx.blueprints).map(([i, e]) => ({ to: `/blueprints/${i}`, t: e.title, s: e.summary, end: `${e.steps} stages` }))} />
   </div>
 }

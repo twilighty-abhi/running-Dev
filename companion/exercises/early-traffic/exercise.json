@@ -1,0 +1,41 @@
+{
+  "order": 8,
+  "title": "Released, and not ready",
+  "lesson": "kubernetes/zero-downtime-rollouts",
+  "brief": "Every release of the menu service is reported as successful within seconds, and customers then get errors for 20 seconds. Change the Deployment so that a release never sends traffic to a pod that cannot answer yet, and never has fewer than two that can.",
+  "hints": [
+    "How does Kubernetes know that a pod can answer? Look at what the Deployment tells it.",
+    "Without a readiness probe, a container that has started counts as ready.",
+    "Add a readiness probe on port 80, and set maxUnavailable to 0 so that old pods stay until new ones are ready."
+  ],
+  "explain": "With no readiness probe, started means ready. The rollout replaced good pods with ones that were still warming up, and called it a success.\n\nA readiness probe tells the Service whom to send traffic to, and tells the rollout when to move on. maxUnavailable: 0 keeps every old pod until its replacement answers. For the other end of a pod's life, add a short preStop sleep, so that traffic stops arriving before the process does.",
+  "checks": [
+    {
+      "kubectl": "get deployment menu -o jsonpath={.spec.template.spec.containers[0].readinessProbe}",
+      "has": "80",
+      "says": "A pod is only ready when it answers on port 80"
+    },
+    {
+      "kubectl": "get deployment menu -o jsonpath={.spec.strategy.rollingUpdate.maxUnavailable}",
+      "has": "0",
+      "says": "Old pods stay until new ones are ready"
+    },
+    {
+      "kubectl": "rollout status deployment menu --timeout=1s",
+      "has": "successfully rolled out",
+      "says": "The release has finished",
+      "within": 150
+    },
+    {
+      "kubectl": "exec deploy/client -- wget -qO- -T 3 http://menu",
+      "has": "Welcome to nginx",
+      "says": "The menu answers",
+      "within": 10
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch deployment menu --type=strategic -p {\"spec\":{\"strategy\":{\"rollingUpdate\":{\"maxUnavailable\":0,\"maxSurge\":1}},\"template\":{\"spec\":{\"containers\":[{\"name\":\"web\",\"readinessProbe\":{\"httpGet\":{\"path\":\"/\",\"port\":80},\"periodSeconds\":2}}]}}}}"
+    }
+  ]
+}

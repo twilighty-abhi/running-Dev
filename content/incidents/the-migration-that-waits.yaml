@@ -1,0 +1,56 @@
+title: A one line migration, and everything stops
+summary: An ALTER TABLE is waiting behind a long report, and every order is waiting behind the ALTER.
+part: databases
+minutes: 5
+level: diagnose
+brief: |
+  It is 12:30, Tiffin's lunch peak. A deploy started two minutes ago. Its first step is `ALTER TABLE orders ADD COLUMN note text`, which took 3 ms in testing.
+
+  Now checkout times out. Database CPU is low. `pg_stat_activity` shows the ALTER waiting on a lock, blocked by a finance report that has been running for 14 minutes and is about half done. Behind the ALTER, 180 sessions wait.
+ask: What do you do?
+metrics: [{ id: orders, label: Orders going through, v: Almost none, bad: true }, { id: wait, label: Sessions waiting, v: "180", bad: true }, { id: col, label: Column added, v: "No" }]
+scene:
+  nodes:
+    rep: { k: person, at: [2, 2], n: Finance report, sub: 14 minutes }
+    mig: { k: pipeline, at: [2, 8], n: Migration, sub: waiting, s: slow }
+    app: { k: server, at: [2, 14], n: Checkout, sub: timing out, s: hot }
+    db: { k: db, at: [9, 8], n: orders table, sub: queue of locks }
+  links: [[rep, db], [mig, db, bad], [app, db, bad]]
+options:
+  - text: Cancel the ALTER, let orders flow, and run it again later with a lock timeout
+    verdict: best
+    title: Orders recover in seconds
+    why: The waiting ALTER is the plug. Cancel it and the reads and writes behind it run beside the report, which they never conflicted with. Retry with lock_timeout set, so the next attempt gives up quickly instead of queueing everyone.
+    set: { mig: { s: off, sub: cancelled }, app: { s: ok, sub: orders flowing } }
+    links: [[rep, db], [app, db]]
+    metrics: { orders: Normal, wait: "0", col: Later today }
+  - text: Cancel the finance report
+    verdict: ok
+    title: The ALTER runs and the queue drains
+    why: This also ends the stall, and you get your column. You threw away 14 minutes of someone's work, and the migration still has no timeout, so the next long query does this again.
+    set: { rep: { s: off, sub: cancelled }, mig: { s: ok, sub: done }, app: { s: ok, sub: orders flowing } }
+    links: [[mig, db], [app, db]]
+    metrics: { orders: Normal, wait: "0", col: "Yes" }
+  - text: Wait. The change only takes 3 ms once it gets the lock
+    verdict: bad
+    title: Another quarter of an hour without orders
+    why: The change is fast and the wait is not. The report has about as long to run as it has already, and everyone stays in the queue for all of it.
+    metrics: { orders: Almost none for 14 min, wait: Growing }
+  - text: Restart the database to clear the locks
+    verdict: bad
+    title: Everything drops, including what was about to work
+    why: A restart kills the report, the migration and every connection, then hits a cold cache at lunch. Cancelling one session does the useful part of this with none of the damage.
+    set: { db: { s: down, sub: restarting }, app: { s: down, sub: no database } }
+    links: [[app, db, cut]]
+    metrics: { orders: None, wait: "0", col: "No" }
+  - text: Add app servers and raise max_connections
+    verdict: bad
+    title: A longer queue
+    why: Nothing is short of capacity. More servers send more queries to stand in the same line, and changing max_connections needs a restart anyway.
+    metrics: { wait: "600" }
+thinking:
+  - What is each waiting session waiting for, and who is at the head of the line?
+  - Which session can I cancel at the lowest cost?
+  - What would have made this fail quickly instead?
+takeaway: During a lock pile-up, cancel the waiting schema change first. Then give every migration a lock timeout so it cannot start one.
+lessons: [databases/locks-that-stop-the-world, databases/connections-and-pooling]

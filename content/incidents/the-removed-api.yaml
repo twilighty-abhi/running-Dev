@@ -1,0 +1,53 @@
+title: The API nobody remembers calling
+summary: An upgrade is planned for tonight and something still asks for an API version that 1.38 removes.
+part: clusters
+minutes: 5
+level: diagnose
+brief: |
+  Tiffin upgrades to Kubernetes 1.38 tonight. The test cluster upgraded cleanly. An hour before the window, an engineer runs one more check on production and sees requests for `metrics.k8s.io/v1alpha1`, which 1.38 no longer serves. The gauge says it has been asked for since the API server last started.
+
+  No manifest in Git mentions it. A small in-house service decides how many delivery workers to run by reading pod usage, and nobody has touched it in two years.
+ask: What do you do?
+metrics: [{ id: up, label: Upgrade }, { id: risk, label: Lunch at risk }, { id: know, label: Caller identified }]
+scene:
+  nodes:
+    old: { k: box, at: [2, 7], n: Unknown caller, sub: every 30 seconds }
+    api: { k: control, at: [8, 7], n: API server, sub: "1.37" }
+    w: { k: queue, at: [13, 7], n: Delivery workers }
+  links: [[old, api], [api, w, idle]]
+options:
+  - text: Upgrade anyway, the test cluster was fine
+    verdict: bad
+    title: The scaler reads nothing and lunch backs up
+    why: The test cluster did not run the old service under load, so it proved nothing about this. After the upgrade its requests fail, and a service written two years ago may treat no data as no load.
+    set: { api: { sub: "1.38" }, old: { s: hot, tag: errors }, w: { s: slow, tag: too few } }
+    links: [[old, api, bad], [api, w, idle]]
+    metrics: { up: Done, risk: High, know: "No" }
+  - text: Find the caller in the audit log, move it to v1, then upgrade later
+    verdict: best
+    title: A day late and nothing breaks
+    why: If audit logging is on, it records the user and user agent of each request, and marks deprecated ones. That names the service. If it is off, turning it on is the first job. Changing it to metrics.k8s.io/v1 is small, and a version of the change can ship and be watched before the upgrade.
+    set: { old: { n: Worker scaler, sub: now uses v1, s: ok }, api: { s: ok, sub: "1.37, then 1.38" } }
+    links: [[old, api], [api, w]]
+    metrics: { up: Tomorrow, risk: None, know: "Yes" }
+  - text: Delete the old service tonight and set the worker count by hand
+    verdict: ok
+    title: It works until the first day that is not average
+    why: A fixed count is a real stopgap if you pick a generous one, and it removes the caller. You are now the autoscaler, and you removed software before learning what else it did.
+    set: { old: { s: off, sub: deleted }, api: { sub: "1.38" }, w: { sub: fixed number } }
+    links: [[api, w, idle]]
+    metrics: { up: Tonight, risk: Medium, know: Partly }
+  - text: Start the new API server with the old version switched back on
+    verdict: bad
+    title: There is nothing left to switch on
+    why: A runtime-config flag can turn served versions on or off while the code is still there. Once a release has removed the version, no flag brings it back.
+    set: { old: { s: hot, tag: still failing }, api: { sub: "1.38" } }
+    links: [[old, api, bad], [api, w, idle]]
+    metrics: { up: Done, risk: High, know: "No" }
+thinking:
+  - Who is calling, not only what is being called?
+  - What does the caller do when the call fails?
+  - What does a day's delay cost compared with a broken lunch?
+  - Which other clusters run the same service?
+takeaway: Ask the running cluster what it is still being asked for, well before the upgrade window. Manifests in Git do not show what programs request.
+lessons: [clusters/upgrades, clusters/cluster-readiness]

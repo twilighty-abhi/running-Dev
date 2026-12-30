@@ -1,0 +1,32 @@
+- term: Home lab
+  def: Machines you keep for practice, where breaking something costs only your own time.
+- term: Hypervisor
+  def: Software that runs several virtual machines on one computer. Proxmox VE is one.
+- term: VM template
+  def: A prepared virtual machine that is copied to make new ones, so that they all start the same.
+- term: Cloud-init
+  def: Settings read at first boot that give a new machine its user, keys and network address.
+- term: Headless
+  def: A computer run without a screen or keyboard, managed over the network.
+- term: CGNAT
+  def: Carrier-grade NAT, where an internet provider shares one public IPv4 address among many customers, so none of them can accept incoming connections.
+- term: VPS
+  def: A virtual private server, a small virtual machine rented by the month with its own public address.
+- term: NAS
+  def: Network attached storage, a box that serves disks to other machines over the network.
+- term: VLAN
+  def: A separate logical network carried on the same switches and cables as others.
+- term: UPS
+  def: An uninterruptible power supply, a battery that gives machines enough minutes to shut down cleanly.
+- term: BMC
+  def: A small management computer inside a server that can power it on, show its console and reinstall it over the network.
+- term: PXE
+  def: Booting a machine from the network, used to install many computers without a USB stick.
+- term: IOMMU
+  def: Hardware that controls which memory a device may reach, needed to hand a device to a virtual machine.
+- term: PCI passthrough
+  def: Giving one virtual machine direct control of a physical device such as a GPU.
+- term: Time-slicing
+  def: Sharing one GPU by letting workloads take turns, with no memory or fault isolation between them.
+- term: QDevice
+  def: A small outside service that gives a two node Proxmox cluster a third vote.

@@ -1,0 +1,71 @@
+title: MLOps on one page
+sections:
+  - title: A model is four things
+    items:
+      - Code that prepared the data and trained it.
+      - "The exact data, pinned by tag, commit or snapshot."
+      - "Configuration: settings, features, thresholds."
+      - "Environment: libraries and image, by digest."
+  - title: Choose how to run it
+    table:
+      head: [Mode, Use when, Watch]
+      cells:
+        - [Batch, Inputs known ahead, Age of the output]
+        - [Online, An input exists only at request time, "Latency and the fallback"]
+        - [Streaming, "Act in seconds, nobody waiting", "Lag and replays"]
+  - title: Data checks, and what failure does
+    table:
+      head: [Check, Catches, Action]
+      cells:
+        - [Schema, Renamed or dropped fields, Block]
+        - [Range, Unit changes, Block]
+        - [Null rate, Half-failed upstream job, Block or quarantine]
+        - [Freshness, Table stopped updating, Page the owner]
+        - ["Volume, same weekday", Missing or double loads, Block]
+        - [Distribution drift, Something moved, Ticket]
+  - title: The gate
+    items:
+      - Beats a simple rule.
+      - "Not worse than the current model on the same recent period."
+      - "No slice past its limit."
+      - "Within a limit of a fixed reference, to catch slow decline."
+      - Loads and answers in the production server image.
+      - "Latency, memory and size inside budget."
+  - title: Numbers and sums
+    table:
+      head: [Question, Sum, Example]
+      cells:
+        - [A/B visits per group, "16 x p x (1 - p) / d squared", "p = 20%, d = 1 point: 25,600"]
+        - [False drift alarms, "features x significance level", "200 x 5% = 10 a day"]
+        - [PSI, "sum of (now - before) x ln(now / before)", "50/30/20 to 30/30/40: 0.24"]
+        - [ML Test Score, "lowest of the four group totals", "5, 4, 4, 0.5 gives 0.5"]
+        - [Sequential backfill, "days x time per run", "10 x 20 min = 200 min"]
+  - title: When it is wrong
+    table:
+      head: [Clue, First move]
+      cells:
+        - ["An input is empty, stale or out of range", "Fallback for that input, fix the source"]
+        - [A release just happened, "Revert model, thresholds and features together"]
+        - ["Inputs fine, outcomes slowly worse", "Check label delay, then retrain through the gate"]
+        - [Every version is wrong, Switch to the rule]
+  - title: Before you retrain
+    items:
+      - Is the data what it should be?
+      - Have the labels had time to arrive?
+      - Are the bad days excluded?
+      - Does the candidate still go through the gate and a rollout?
+  - title: Records to keep per decision
+    items:
+      - "Time, model version and input values as used."
+      - "Output, threshold and any human override."
+      - "Per version: commit, data snapshot, image digest, metrics by slice, approver."
+      - "EU AI Act high-risk logs: at least six months. Annex III duties apply from 2 December 2027."
+  - title: Traps
+    items:
+      - Loading "latest" or an alias at pod start.
+      - Caching a step whose data changed behind the same inputs.
+      - Filling missing values differently in training and serving.
+      - Joining today's value onto a past row.
+      - Expiring the snapshot a model was trained on.
+      - Loading a downloaded pickle file.
+      - Paging on drift.

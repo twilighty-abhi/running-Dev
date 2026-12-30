@@ -1,0 +1,47 @@
+{
+  "order": 7,
+  "title": "The node that will not drain",
+  "lesson": "clusters/upgrades",
+  "brief": "You need to take the node running-dev-worker out for maintenance: kubectl drain running-dev-worker --ignore-daemonsets --delete-emptydir-data. It never finishes. Empty the node while two checkout pods stay available the whole time. Keep the disruption budget.",
+  "hints": [
+    "The drain says what stops it: it cannot evict a pod as it would violate the pod's disruption budget.",
+    "The budget wants 2 available, and there are exactly 2. So how many may leave?",
+    "Give the budget some room: run a third copy first, then drain."
+  ],
+  "explain": "The budget says at least two must be available, and only two exist, so no pod may ever leave. The drain waits politely for ever, and so does the cluster upgrade that depends on it.\n\nA budget needs slack to be useful. Run one more copy than the minimum, or write the budget as maxUnavailable: 1. And look for budgets like this one before an upgrade, not during.",
+  "checks": [
+    {
+      "kubectl": "get node running-dev-worker -o jsonpath={.spec.unschedulable}",
+      "equals": "true",
+      "says": "The node takes no new pods"
+    },
+    {
+      "kubectl": "get pods -l app=checkout --field-selector spec.nodeName=running-dev-worker -o jsonpath={.items[*].spec.containers[0].ports[0].containerPort}",
+      "atMost": 0,
+      "says": "No checkout pod is left on it",
+      "within": 30
+    },
+    {
+      "kubectl": "get deployment checkout -o jsonpath={.status.readyReplicas}",
+      "atLeast": 2,
+      "says": "At least two checkout pods are ready",
+      "within": 60
+    },
+    {
+      "kubectl": "get pdb checkout -o jsonpath={.metadata.name}",
+      "equals": "checkout",
+      "says": "The disruption budget is still there"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "scale deployment checkout --replicas=3"
+    },
+    {
+      "kubectl": "rollout status deployment checkout --timeout=90s"
+    },
+    {
+      "kubectl": "drain running-dev-worker --ignore-daemonsets --delete-emptydir-data --timeout=90s"
+    }
+  ]
+}

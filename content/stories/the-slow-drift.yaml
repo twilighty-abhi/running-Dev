@@ -1,0 +1,102 @@
+title: Six months of green dashboards
+summary: A fraud model gets steadily worse while every technical signal stays healthy, and the proof arrives weeks late.
+part: mlops
+minutes: 8
+level: diagnose
+metrics: [{ id: tech, label: Errors and latency }, { id: caught, label: "Fraud caught, where the truth is known" }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 5], n: Customers }
+    model: { k: model, at: [6, 5], n: Fraud model, sub: trained in June }
+    pay: { k: server, at: [11.5, 5], n: Payments }
+    dash: { k: monitor, at: [6, 0], n: Service dashboard, s: ok }
+  links: [[users, model], [model, pay]]
+steps:
+  - short: Launch
+    title: A good model
+    text: |
+      In June, Tiffin releases a model that scores each payment for fraud. In testing it catches 8 of every 10 bad payments.
+
+      The dashboard shows latency and error rate. Both are fine.
+    metrics: { tech: 0% and 20 ms, caught: 8 in 10 }
+  - short: The wait
+    title: The truth is late
+    ask:
+      q: A payment is approved today. When does Tiffin learn that it was fraud?
+      options: ["At once, from the payment provider", "When it is disputed, often weeks later", "At the next deploy of the model", "Never, unless a customer emails"]
+      answer: 1
+      why: The label comes from a chargeback. Until it arrives, a fraud looks exactly like a good order.
+    text: |
+      A chargeback, the bank's reversal of a disputed payment, is how Tiffin learns the truth. In this story most arrive within 45 days.
+
+      So the accuracy of July cannot be measured until the middle of September. Nobody has planned who will look then.
+    set: { bank: { k: box, at: [11.5, 12], n: Chargebacks, sub: 45 days late } }
+    links: [[users, model], [model, pay], [bank, pay, dash]]
+  - short: Change
+    title: Fraudsters move
+    text: |
+      In September a new pattern appears: several small orders from new accounts, instead of one large one. The model learned that small orders are safe.
+
+      No code changed. No input broke. Each payment looks reasonable, and each score comes back in 20 ms.
+    set: { thief: { k: person, at: [1, 12], n: New pattern, s: hot }, model: { s: slow } }
+    links: [[users, model], [thief, model, bad], [model, pay], [bank, pay, dash]]
+    metrics: { tech: 0% and 20 ms, caught: unknown }
+  - short: Faint signs
+    title: A signal nobody owns
+    text: |
+      The inputs have shifted a little: more new accounts, smaller amounts. A drift chart turns yellow. It turned yellow during a discount week too, and that was harmless.
+
+      The share of payments the model blocks falls from 2% to 1.4%. That is the model letting more through. No alert watches it.
+    set: { drift: { k: monitor, at: [6, 12], n: Drift chart, s: slow, tag: yellow } }
+    links: [[users, model], [thief, model, bad], [model, pay], [model, drift, dash], [bank, pay, dash]]
+  - short: Retrain
+    title: The retrain that made it worse
+    ask:
+      q: In October the pipeline retrains on everything up to yesterday. What is wrong with that?
+      options: ["Nothing, fresher data is always better", "Recent frauds are still labelled as good", "Retraining every month is too expensive", "The registry cannot hold two models"]
+      answer: 1
+      why: Unripe labels teach the model that the newest fraud pattern is legitimate.
+    text: |
+      The scheduled retrain takes all orders up to yesterday. Most frauds from the last few weeks have no chargeback yet, so they enter training as honest orders.
+
+      The new model is more relaxed about the new pattern than the old one. Its test score looks fine, because the test set has the same blind spot.
+    set: { model: { sub: retrained in October, s: hot } }
+    metrics: { tech: 0% and 20 ms, caught: unknown }
+  - short: Finance
+    title: Finance notices first
+    text: |
+      In December the chargeback bill is three times normal. Finance asks what changed in engineering. The deploy log says nothing did.
+
+      The dashboard is still green. It measures whether the service answers, not whether it is right.
+    set: { bank: { s: hot, sub: bill tripled }, fin: { k: person, at: [8, 16], n: Finance } }
+    links: [[users, model], [thief, model, bad], [model, pay], [fin, bank], [bank, pay, dash]]
+    metrics: { tech: 0% and 20 ms, caught: 4 in 10 in October }
+  - short: Join up
+    title: Put predictions and outcomes together
+    text: |
+      The team joins six months of logged scores with the chargebacks, by the week of the payment. Weeks old enough to be complete show the slide: 8 in 10, then 7, then 5, then 4.
+
+      This was only possible because every score was logged with the model version.
+    set: { join: { k: db, at: [6, 16], n: Scores with outcomes, s: ok }, fin: null, drift: null }
+    links: [[users, model], [model, pay], [bank, join], [model, join, dash]]
+  - short: Repair
+    title: A rule now, a model later
+    text: |
+      A rule holds several small orders from a new account for review, the same day. Reviewers label them, which gives the truth in hours instead of weeks.
+
+      The next model trains only on weeks that are 45 days old, plus the reviewed cases.
+    set: { rule: { k: gate, at: [11.5, 17], n: Review rule, s: ok }, model: { sub: ripe labels only, s: ok }, thief: { s: off }, bank: { s: slow, sub: falling } }
+    links: [[users, model], [model, pay], [model, rule], [rule, join]]
+    metrics: { caught: "recovering, confirmed in 45 days" }
+  - short: After
+    title: What is watched now
+    text: |
+      The block rate has limits and pages someone. Outcomes are reviewed every Monday for the newest week that is complete. The pipeline refuses to train on unripe labels.
+
+      A small random sample of approved payments is checked by hand, so that there is one view the model does not control.
+    set: { dash: { n: Blocks and outcomes, s: ok } }
+    links: [[users, model], [model, pay], [model, dash, dash], [rule, join]]
+    metrics: { tech: 0% and 20 ms, caught: reviewed weekly }
+takeaway: A healthy service can be a failing model. Decide before launch when the truth arrives, who reads it, and what you watch while you wait.
+note: An invented example with illustrative numbers. Real chargeback windows depend on card network rules.
+lessons: [mlops/drift-without-panic, mlops/retraining]

@@ -1,0 +1,52 @@
+title: A feature store, or a table?
+summary: A small team is about to serve its first model online and someone proposes a feature platform.
+part: mlops
+minutes: 5
+level: design
+brief: |
+  Tiffin has three engineers and one data scientist. The delivery estimate model runs as a service and needs five facts about a restaurant, such as average prep time over the last week. Today a nightly job computes them in the warehouse for training. The app database is Postgres.
+
+  A second model, to rank restaurants, is "probably next year". The data scientist has written a proposal for an open-source feature store with Redis behind it.
+ask: How do you get the features to the service?
+metrics: [{ id: new, label: New systems to run, v: "0" }, { id: skew, label: Risk that training and serving differ, v: High, bad: true }, { id: time, label: Time to launch, v: "-" }]
+scene:
+  nodes:
+    wh: { k: db, at: [1, 6], n: Warehouse, sub: history }
+    job: { k: pipeline, at: [5, 6], n: Nightly job }
+    app: { k: server, at: [11.5, 6], n: Estimate service }
+  links: [[wh, job]]
+options:
+  - text: The nightly job writes a table in Postgres, and the service logs what it read
+    verdict: best
+    title: Launched this week, with nothing new to run
+    why: One online model and daily freshness need a table. The same function computes the values for training and for the table, each row carries a timestamp with an alert on its age, and the logged values become training data. If a second model reuses the features, the definitions are ready to move.
+    set: { pg: { k: db, at: [8, 6], n: Postgres table, sub: features, s: ok }, app: { s: ok } }
+    links: [[wh, job], [job, pg], [pg, app]]
+    metrics: { new: "0", skew: Low, time: Days }
+  - text: Adopt the feature store with Redis now, ahead of the second model
+    verdict: ok
+    title: It works, and you now operate a platform for one model
+    why: It gives point-in-time joins and one definition. It also adds a store, a registry and materialisation jobs to upgrade and watch, for a reuse that has not happened.
+    set: { fs: { k: box, at: [8, 1], n: Feature store }, redis: { k: cache, at: [8, 11], n: Redis, sub: online store }, app: { s: ok } }
+    links: [[wh, job], [job, fs], [fs, redis], [redis, app]]
+    metrics: { new: "2", skew: Low, time: Weeks }
+  - text: Rewrite the five calculations in the service's own language, against the app database
+    verdict: bad
+    title: Two versions of every feature
+    why: It feels like the least machinery. The app's idea of "last week" and the warehouse's will differ, and nothing will say so. It also puts heavy queries on the database that takes orders.
+    set: { pg: { k: db, at: [8, 6], n: App database, sub: heavy queries, s: slow }, app: { s: slow } }
+    links: [[wh, job], [pg, app]]
+    metrics: { new: "0", skew: Very high, time: Weeks }
+  - text: Ask the service to query the warehouse on each request
+    verdict: bad
+    title: Estimates take seconds
+    why: One source of truth is appealing. A warehouse is built to scan history, not to answer a customer in milliseconds, and its outage becomes yours.
+    set: { app: { s: slow, tag: seconds per answer } }
+    links: [[wh, job, idle], [wh, app, bad]]
+    metrics: { new: "0", skew: Low, time: Days }
+thinking:
+  - How many online models read these features today, not next year?
+  - How fresh must the values be?
+  - What is the least that keeps one definition and a record of what was served?
+takeaway: Keep the promise of a feature store, one definition and a log of what was served, and add the machinery when reuse or freshness forces it.
+lessons: [mlops/feature-stores, mlops/training-serving-skew]

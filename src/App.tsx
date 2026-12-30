@@ -8,7 +8,7 @@ import { Loading } from './ui.tsx'
 
 const page = (f: () => Promise<Record<string, unknown>>, name: string) => lazy(async () => ({ default: (await f())[name] as () => ReactNode }))
 const Course = page(() => import('./pages/Course.tsx'), 'Course'), PartPage = page(() => import('./pages/Course.tsx'), 'PartPage')
-const Lesson = page(() => import('./pages/Lesson.tsx'), 'Lesson'), Company = page(() => import('./pages/Lesson.tsx'), 'Company'), Companies = page(() => import('./pages/Lesson.tsx'), 'Companies')
+const Lesson = page(() => import('./pages/Lesson.tsx'), 'Lesson'), Company = page(() => import('./pages/Lesson.tsx'), 'Company'), Companies = page(() => import('./pages/Lesson.tsx'), 'Companies'), Capstones = page(() => import('./pages/Lesson.tsx'), 'Capstones'), Capstone = page(() => import('./pages/Lesson.tsx'), 'Capstone')
 const Story = page(() => import('./pages/Story.tsx'), 'Story')
 const Practice = page(() => import('./pages/Practice.tsx'), 'Practice'), Live = page(() => import('./pages/Practice.tsx'), 'Live')
 const Decision = page(() => import('./pages/Decision.tsx'), 'Decision'), Replay = page(() => import('./pages/Replay.tsx'), 'Replay')
@@ -53,10 +53,11 @@ export function App() {
       <Route path="blueprints/:id" element={<Blueprint />} /><Route path="cheatsheets/:id" element={<Cheatsheet />} />
       <Route path="toolkit" element={<Toolkit />} /><Route path="glossary" element={<Glossary />} />
       <Route path="companies" element={<Companies />} /><Route path="companies/:id" element={<Company />} />
+      <Route path="capstones" element={<Capstones />} /><Route path="capstones/:id" element={<Capstone />} />
       <Route path="record" element={<Record />} /><Route path="review" element={<Review />} /><Route path="about" element={<About />} />
       <Route path="*" element={<NotFound />} />
     </Routes></Suspense></Catch></main>
-    <footer><div className="in"><Link to="/about">About</Link><Link to="/toolkit">Thinking toolkit</Link><Link to="/glossary">Glossary</Link><Link to="/companies">How others do it</Link><a href="https://github.com/twilighty-abhi/running-Dev">Source</a><a href="https://github.com/twilighty-abhi/running-Dev/issues/new/choose">Report a mistake</a></div></footer>
+    <footer><div className="in"><Link to="/about">About</Link><Link to="/toolkit">Thinking toolkit</Link><Link to="/glossary">Glossary</Link><Link to="/companies">How others do it</Link><Link to="/capstones">Capstones</Link><a href="https://github.com/twilighty-abhi/running-Dev">Source</a><a href="https://github.com/twilighty-abhi/running-Dev/issues/new/choose">Report a mistake</a></div></footer>
     {find && <Palette close={() => setFind(false)} />}
   </>
 }

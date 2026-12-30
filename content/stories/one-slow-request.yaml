@@ -1,0 +1,89 @@
+title: One slow request, from page to log line
+summary: Follow a page through a graph, a trace and a log until there is one thing to fix.
+part: observability
+minutes: 8
+level: diagnose
+metrics: [{ id: p99, label: Slowest 1% of checkouts }, { id: know, label: What we know }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    app: { k: server, at: [5, 7], n: Checkout }
+    pay: { k: server, at: [9, 3], n: Payment service }
+    db: { k: db, at: [9, 11], n: Database }
+    meena: { k: person, at: [1, 14], n: Meena, sub: on call }
+  links: [[users, app], [app, pay], [app, db]]
+steps:
+  - short: Page
+    title: The page says customers are slow
+    text: |
+      Meena is paged because checkout is burning its latency budget fast. The alert is about what customers feel, so it says nothing about why.
+
+      She opens the dashboard the alert links to. The first job is to see how bad it is and since when.
+    set: { app: { s: slow, tag: budget burning }, alert: { k: bill, at: [5, 14], n: Alert, sub: latency budget } }
+    links: [[users, app, bad], [app, pay], [app, db], [alert, meena, dash]]
+    metrics: { p99: 4.2 s, know: It is real }
+  - short: Metric
+    title: The metric narrows the place
+    ask:
+      q: p50 is normal at 180 ms and p99 has risen from 600 ms to 4.2 s. What does that suggest?
+      options: ["Every request became slower", "A small share of requests hits something slow", "The servers ran out of CPU"]
+      answer: 1
+      why: A normal median with a long tail means most requests are fine. Something that only some of them touch is slow. A saturated CPU would usually move the median too.
+    text: |
+      Request rate is flat, errors are slightly up. A deploy marker from the morning sits hours before the rise, so it is a poor suspect.
+
+      Split by route, only the card payment path moved. The graph has done its job. It cannot name the slow step inside one request.
+    set: { dash: { k: monitor, at: [5, 1], n: Dashboard, sub: card route only } }
+    links: [[users, app, bad], [app, pay], [app, db], [dash, app, dash]]
+    metrics: { know: Card payments only }
+  - short: Exemplar
+    title: A point on the graph carries a trace ID
+    text: |
+      The latency histogram stores exemplars, which are sample trace IDs attached to measurements. Meena picks one of the slow dots.
+
+      This is the bridge from "many requests" to "this request", without putting an ID into a metric label.
+    set: { trace: { k: text, at: [12, 14], n: Trace 0af765, sub: 4.3 s in total } }
+    metrics: { know: One slow example }
+  - short: Trace
+    title: The trace shows where the time went
+    text: |
+      The trace lists each step. The database takes 40 ms. The call to the payment service takes 4.1 s, made of two attempts of about 2 s each.
+
+      The first attempt hit its 2 s timeout and the code tried again. The second succeeded, which is why the error rate barely moved.
+    set: { pay: { s: slow, tag: 2 attempts }, db: { s: ok, tag: 40 ms } }
+    links: [[users, app, bad], [app, pay, bad], [app, db], [dash, app, dash]]
+    metrics: { know: Time is in payment calls }
+  - short: Log
+    title: The log says why
+    ask:
+      q: What do you search the payment service's logs for?
+      options: ["The word error over the last day", "This trace ID", "The customer's name"]
+      answer: 1
+      why: The trace ID finds exactly the lines written for this request, in every service that logs it.
+    text: |
+      One search for the trace ID returns a line from the first attempt. "waiting for database connection, pool size 10, waited 1.9 s".
+
+      The payment provider is fine. The payment service has too few connections to its own store.
+    set: { pay: { sub: pool exhausted }, pool: { k: queue, at: [12.5, 3], n: Connection pool, sub: 10 of 10 busy, s: hot } }
+    links: [[users, app, bad], [app, pay, bad], [app, db], [pay, pool, bad]]
+    metrics: { know: A full connection pool }
+  - short: Mitigate
+    title: Smallest safe change
+    text: |
+      Meena checks when the pool size last changed. A config change an hour before the page lowered it from 50 to 10.
+
+      She reverts that one change, announces it, and watches. No restart, no scaling, nothing else at the same time.
+    set: { pay: { s: ok, sub: pool 50, tag: reverted }, pool: { s: ok, sub: 12 of 50 busy } }
+    links: [[users, app], [app, pay], [app, db], [pay, pool]]
+    metrics: { p99: 600 ms, know: Cause confirmed }
+  - short: Close
+    title: Close the loop
+    text: |
+      The alert clears once the short window drops. The budget spent stays spent.
+
+      For the review there are two actions. Show pool use on the payment dashboard, and make config changes appear as markers next to deploys, because this one was invisible on the graph.
+    set: { alert: null, app: { s: ok, tag: normal }, dash: { sub: config markers added } }
+    metrics: { know: Two actions agreed }
+takeaway: An alert says that customers hurt, a metric says where to look, a trace says which step, and a log says why. A shared trace ID is what lets you walk between them.
+note: Numbers are made up. Real hunts have dead ends, and not every system records exemplars or keeps the slow traces.
+lessons: [observability/symptoms-not-causes, observability/tracing-and-sampling, observability/logs-worth-paying-for]

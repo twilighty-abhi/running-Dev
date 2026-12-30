@@ -43,6 +43,12 @@ export const labs: LabEntry[] = [
   { id: 'cloud-or-metal', part: 'networks', title: 'Cloud, rented or your own?', summary: 'The same workload on three kinds of machine, with your people on the bill.',
     intro: 'Describe a workload and the time it would take you to run it yourself.',
     assumes: 'Round list prices from late 2026 for ordinary general purpose machines, with no negotiated discount. The cloud is sized to be 60% busy and follows the load. Rented and owned machines are sized for the peak, plus a quarter, and storage is kept twice.' },
+  { id: 'choose-your-lab', part: 'home-lab', title: 'Choose your home lab', summary: 'Say what you can spend and what you want to practise. Get the smallest lab that teaches it.',
+    intro: 'A home lab is for practising, not for collecting. Start from the thing you want to learn next.',
+    assumes: 'Rounded prices for used and street hardware in late 2026, when memory was unusually expensive. India prices are rounded from local listings and are not converted from dollars. Check a live price before you decide. Power assumes the lab runs all day at its usual load.' },
+  { id: 'golden-path', part: 'platforms', title: 'Two years of a golden path', summary: 'Design a service template for 40 teams, then live with it for 24 months.',
+    intro: 'You are three people, and 40 teams each set up services in their own way. Design a template for them.',
+    assumes: 'Invented curves that show directions, not predictions: people adopt what saves them time, copies drift, mandates create exceptions, and every team that uses it asks questions. The numbers have no source but the author\'s reasoning.' },
 ]
 export const views: Record<string, ReturnType<typeof lazy>> = {
   'size-this-system': lazy(() => import('./SizeLab.tsx')),
@@ -59,4 +65,6 @@ export const views: Record<string, ReturnType<typeof lazy>> = {
   'recovery-strategy': lazy(() => import('./RecoverLab.tsx')),
   cells: lazy(() => import('./CellsLab.tsx')),
   'cloud-or-metal': lazy(() => import('./MetalLab.tsx')),
+  'choose-your-lab': lazy(() => import('./TierLab.tsx')),
+  'golden-path': lazy(() => import('./GoldenLab.tsx')),
 }

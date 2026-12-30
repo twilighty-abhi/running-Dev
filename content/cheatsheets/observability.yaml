@@ -1,0 +1,61 @@
+title: Observability and SRE on one page
+sections:
+  - title: Sums to do first
+    table:
+      head: [Question, Sum, Example]
+      cells:
+        - [Error budget, "1 - SLO", "99.9% of 3 million requests: 3,000 may fail"]
+        - [Burn rate, "error ratio / (1 - SLO)", "1.5% errors at 99.9%: 15"]
+        - [Budget lasts, "window / burn rate", "30 days / 15 = 2 days"]
+        - [Burn for an alert, "budget share x window / alert window", "2% x 720 h / 1 h = 14.4"]
+        - [Metric series, "label values multiplied, x instances", "50 x 5 x 20 pods = 5,000"]
+        - [In progress, "rate x time each", "2,000 a second x 0.15 s = 300"]
+  - title: Full outage a target allows
+    table:
+      head: [Target, Per 30 days, Per 365 days]
+      cells:
+        - ["99%", 7 h 12 min, 3.65 days]
+        - ["99.9%", 43 min, 8 h 46 min]
+        - ["99.95%", 22 min, 4 h 23 min]
+        - ["99.99%", 4.3 min, 53 min]
+  - title: Burn-rate alerts for a 30-day target
+    table:
+      head: [Action, Windows, Burn, Budget spent]
+      cells:
+        - [Page, 1 h and 5 min, "14.4", "2%"]
+        - [Page, 6 h and 30 min, "6", "5%"]
+        - [Ticket, 3 days and 6 h, "1", "10%"]
+  - title: What to watch
+    table:
+      head: [List, For, Signals]
+      cells:
+        - [Golden signals, A user-facing system, "Latency, traffic, errors, saturation"]
+        - [RED, Each service, "Rate, errors, duration"]
+        - [USE, Each resource, "Utilisation, saturation, errors"]
+  - title: Before a rule may page
+    items:
+      - Are users hurt now, or about to be?
+      - Can a person act, and must they act now?
+      - Does it need thought, or could a script do it?
+      - Causes may page only as a cliff with no symptom, such as a disk that will fill.
+  - title: During an incident
+    items:
+      - Declare early. Unsure of severity? Take the higher.
+      - One commander who does not debug. One person changes production.
+      - Assess impact, mitigate, then find the cause.
+      - One change at a time, announced, then checked.
+      - Name a person and a time for each task.
+      - Post what users see and when you will write next.
+  - title: Telemetry hygiene
+    items:
+      - No IDs, emails, raw URLs or error text in metric labels.
+      - Trace ID in every log line. Secrets and personal data in none.
+      - Keep all errors and slow traces if you tail sample. Do not count from samples.
+      - Set a scrape sample limit and alert on targets that are down.
+      - Watch the monitoring from somewhere that fails separately.
+  - title: Numbers to start from
+    numbers:
+      - { n: "8", what: "people for a single-site primary and secondary rota, by Google's figures" }
+      - { n: "2", what: most incidents per on-call shift that Google targets }
+      - { n: "20%", what: "budget spent by one incident that triggers a postmortem in Google's example policy" }
+      - { n: "3", what: actions from a review that will actually be finished, as a rule of thumb }

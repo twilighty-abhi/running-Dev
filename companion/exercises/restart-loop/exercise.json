@@ -1,0 +1,35 @@
+{
+  "order": 2,
+  "title": "Killed before it is ready",
+  "lesson": "kubernetes/probes-without-self-harm",
+  "brief": "The menu service needs about 40 seconds to warm up. It never gets that far: its pods restart for ever. Make it start reliably, and keep the check that restarts it when it hangs later.",
+  "hints": [
+    "Who is killing it? kubectl describe pod -n shop -l app=menu, and read the events from the bottom.",
+    "The liveness probe gives up after about 20 seconds. The app needs 40.",
+    "Do not make the liveness probe lazy for its whole life to cover a slow start. There is a probe made for starting."
+  ],
+  "explain": "The liveness probe started asking after 5 seconds and gave up 15 seconds later. The app needed 40, so Kubernetes killed a healthy process again and again.\n\nA startup probe holds the other probes back until the app has answered once. After that, liveness can stay strict. In production the same loop appears when a dependency slows down and the liveness check waits for it, which restarts every pod at the same moment.",
+  "checks": [
+    {
+      "kubectl": "get deployment menu -o jsonpath={.status.readyReplicas}",
+      "equals": "2",
+      "says": "Both menu pods are ready",
+      "within": 150
+    },
+    {
+      "kubectl": "get deployment menu -o jsonpath={.spec.template.spec.containers[0].livenessProbe}",
+      "has": "httpGet",
+      "says": "The liveness probe is still there"
+    },
+    {
+      "kubectl": "get deployment menu -o jsonpath={.spec.template.spec.containers[0].command}",
+      "has": "sleep 40",
+      "says": "The app still takes its time to start"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch deployment menu --type=strategic -p {\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"web\",\"startupProbe\":{\"httpGet\":{\"path\":\"/\",\"port\":80},\"periodSeconds\":5,\"failureThreshold\":24}}]}}}}"
+    }
+  ]
+}

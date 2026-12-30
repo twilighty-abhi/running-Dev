@@ -1,0 +1,35 @@
+{
+  "order": 6,
+  "title": "It will not go away",
+  "lesson": "kubernetes/deletion",
+  "brief": "The menu-cache ConfigMap was deleted a while ago, and it is still there. Deleting it again just hangs. The add-on that created it has been uninstalled. Make it go away.",
+  "hints": [
+    "Look at its metadata: kubectl get configmap menu-cache -n shop -o yaml. Two fields matter.",
+    "deletionTimestamp says it is being deleted. finalizers says who must finish something first.",
+    "The controller named there is gone and will never do its part. If you are sure of that, you may remove its finalizer yourself."
+  ],
+  "explain": "A finalizer is a promise: do not remove this until I have cleaned up. The add-on that made the promise was uninstalled first, so nobody was left to keep it.\n\nRemoving a finalizer by hand is right when the controller is really gone and you have checked what it would have cleaned up, such as a cloud disk or a DNS record. Uninstall in the other order next time: the objects first, then the controller.",
+  "after": [
+    {
+      "kubectl": "delete configmap menu-cache --wait=false"
+    }
+  ],
+  "checks": [
+    {
+      "kubectl": "get configmap menu-cache",
+      "fails": true,
+      "says": "The ConfigMap is gone",
+      "within": 5
+    },
+    {
+      "kubectl": "get configmap menu-prices -o jsonpath={.data.samosa}",
+      "equals": "20",
+      "says": "The other ConfigMap was left alone"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch configmap menu-cache --type=merge -p {\"metadata\":{\"finalizers\":null}}"
+    }
+  ]
+}

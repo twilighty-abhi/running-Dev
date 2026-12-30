@@ -1,0 +1,42 @@
+- term: Control plane endpoint
+  def: The one stable name or address that nodes and people use to reach the API servers, usually in front of a load balancer.
+- term: Virtual IP
+  def: An address that is not tied to one machine and moves to another when its holder fails.
+- term: VRRP
+  def: A protocol by which hosts on one subnet agree which of them holds a shared address. keepalived uses it.
+- term: kube-vip
+  def: A component that holds a virtual IP for the control plane, and optionally for Services, using ARP or BGP.
+- term: Stacked etcd
+  def: A layout where each control plane node also runs an etcd member.
+- term: External etcd
+  def: A layout where etcd runs on its own machines, apart from the API servers.
+- term: K3s
+  def: A Kubernetes distribution packed into one binary, with a network, DNS, ingress and a datastore chosen for you.
+- term: kubeadm
+  def: The upstream tool that bootstraps and upgrades a control plane and joins nodes. It leaves machines, network and load balancer to you.
+- term: Static pod
+  def: A pod the kubelet runs from a file on its own disk, without the API server. kubeadm runs the control plane this way.
+- term: kind
+  def: A tool that runs a Kubernetes cluster with each node as a Docker container, used for testing and practice.
+- term: Version skew
+  def: The difference in version between cluster components, within limits that dictate the upgrade order.
+- term: Drain
+  def: Marking a node unschedulable and evicting its pods so that it can be worked on or removed.
+- term: Data plane
+  def: The part that serves traffic, such as running containers and node network rules, as opposed to the part that changes things.
+- term: Snapshot (etcd)
+  def: A copy of the whole key space at one moment, used to rebuild a cluster. It holds objects, not the data in volumes.
+- term: Velero
+  def: A tool that backs up Kubernetes objects and volume data to object storage and restores chosen parts.
+- term: ResourceQuota
+  def: A cap on the resources and object counts that one namespace may use.
+- term: Virtual cluster
+  def: A separate API server for a tenant, running inside a host cluster and usually sharing its nodes.
+- term: Cluster API
+  def: A Kubernetes project that describes clusters and their machines as objects, which controllers then create and upgrade.
+- term: Management cluster
+  def: The cluster that runs Cluster API and holds the description of the clusters it manages.
+- term: Break-glass access
+  def: A powerful credential kept aside for emergencies, stored safely and used with a record.
+- term: Spot instance
+  def: Spare cloud capacity sold cheaply that the provider can take back at short notice.

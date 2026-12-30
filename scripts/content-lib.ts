@@ -63,7 +63,7 @@ export const mdBlock = (s: string) => md.parse(s, { async: false }) as string
 export const mdInline = (s: string) => md.parseInline(s, { async: false }) as string
 
 /** Fenced blocks that become interactive parts of a lesson instead of code. */
-const SPECIAL = ['predict', 'scene', 'size', 'widget', 'note'] as const
+const SPECIAL = ['predict', 'scene', 'size', 'widget', 'note', 'rubric', 'reveal'] as const
 export type Segment = { t: 'html'; html: string } | { t: (typeof SPECIAL)[number]; data: any }
 
 export function parseLesson(src: string) {
@@ -81,7 +81,7 @@ export function parseLesson(src: string) {
       while (++i < lines.length && lines[i] !== '```') body.push(lines[i])
       flush()
       const raw = body.join('\n')
-      segs.push({ t: open[1] as never, data: renderYaml(open[1] === 'note' ? { text: raw } : open[1] === 'widget' ? { id: raw.trim() } : parse(raw)) })
+      segs.push({ t: open[1] as never, data: renderYaml(open[1] === 'note' || open[1] === 'reveal' ? { text: raw } : open[1] === 'widget' ? { id: raw.trim() } : parse(raw)) })
     } else if (lines[i].startsWith('```')) {
       buf.push(lines[i])
       while (++i < lines.length) { buf.push(lines[i]); if (lines[i].startsWith('```')) break }
@@ -95,7 +95,7 @@ export function parseLesson(src: string) {
 
 /** YAML keys whose text is Markdown. Block keys may hold paragraphs; inline keys hold one line. */
 const BLOCK = new Set(['text', 'body', 'brief', 'explain', 'what', 'idea', 'example', 'happened', 'outcome', 'assumes', 'lesson', 'trigger'])
-const INLINE = new Set(['why', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'causes', 'changed', 'unsure', 'fact', 'oneLine', 'items', 'cells'])
+const INLINE = new Set(['why', 'q', 'def', 'note', 'takeaway', 'summary', 'ask', 'small', 'medium', 'large', 'howTo', 'whenToUse', 'pitfalls', 'watch', 'thinking', 'must', 'causes', 'changed', 'unsure', 'fact', 'oneLine', 'items', 'cells'])
 export function renderYaml(v: any, key = ''): any {
   if (typeof v === 'string') return BLOCK.has(key) ? mdBlock(v) : INLINE.has(key) ? mdInline(v) : v
   if (Array.isArray(v)) return v.map(x => renderYaml(x, key))
@@ -113,7 +113,7 @@ export function buildIndex() {
   const strip = (h = '') => String(h).replace(/<[^>]+>/g, '')
   const raw = readYaml(join(CONTENT, 'course.yaml'))
   const course = { parts: raw.parts.map((p: any) => ({ id: p.id, title: p.title, summary: mdInline(p.summary), lessons: Object.keys(p.plan) })) }
-  const out: any = { course, lessons: {}, stories: {}, incidents: {}, replays: {}, blueprints: {}, companies: {}, cheatsheets: [], glossary: [] }
+  const out: any = { course, lessons: {}, stories: {}, incidents: {}, replays: {}, blueprints: {}, companies: {}, capstones: {}, cheatsheets: [], glossary: [] }
   const search: { u: string; k: string; t: string; s: string }[] = []
   for (const f of files()) {
     const { kind, id } = idOf(f)
@@ -122,10 +122,10 @@ export function buildIndex() {
       const { meta, heads } = parseLesson(src)
       out.lessons[id] = { title: meta.title, summary: meta.summary, level: meta.level, minutes: meta.minutes, check: (meta.check ?? []).length }
       search.push({ u: `/learn/${id}`, k: 'Lesson', t: meta.title, s: `${strip(meta.summary)} ${heads.join(' ')} ${(meta.terms ?? []).join(' ')}` })
-    } else if (kind === 'companies') {
+    } else if (kind === 'companies' || kind === 'capstones') {
       const { meta, heads } = parseLesson(src)
-      out.companies[id] = { title: meta.title, summary: meta.summary, order: meta.order ?? 99 }
-      search.push({ u: `/companies/${id}`, k: 'Company', t: meta.title, s: `${strip(meta.summary)} ${heads.join(' ')}` })
+      out[kind][id] = { title: meta.title, summary: meta.summary, order: meta.order ?? 99, time: meta.time }
+      search.push({ u: `/${kind}/${id}`, k: kind === 'companies' ? 'Company' : 'Capstone', t: meta.title, s: `${strip(meta.summary)} ${heads.join(' ')}` })
     } else if (['stories', 'incidents', 'replays', 'blueprints'].includes(kind)) {
       const y = renderYaml(parse(src))
       out[kind][id] = { title: y.title, summary: y.summary, part: y.part, minutes: y.minutes, level: y.level, order: y.order, date: y.date, org: y.org, steps: (y.steps ?? y.stages ?? []).length }

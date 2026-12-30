@@ -1,0 +1,29 @@
+{
+  "order": 3,
+  "title": "A pod with nowhere to go",
+  "lesson": "kubernetes/scheduling",
+  "brief": "Search has been Pending since it was deployed. No container has ever started, so there are no logs. Get it running with requests that make sense for a small web server.",
+  "hints": [
+    "The scheduler explains itself: kubectl describe pod -n shop -l app=search, under Events.",
+    "It names the first thing that rules a node out. Fix that and look again, because there may be a second.",
+    "The pod asks for 64 CPUs, and for a node with the label disk=ssd. Does any node have that label?"
+  ],
+  "explain": "Two filters rejected every node. The pod asked for 64 CPUs, probably a missing 'm' for 64 millicores, and wanted a node labelled disk=ssd that does not exist.\n\nThe scheduler works from requests and labels only. It does not care that the nodes are idle. When a pod is Pending, read its events. They name the first reason for each node, so expect to look twice.",
+  "checks": [
+    {
+      "kubectl": "get deployment search -o jsonpath={.status.readyReplicas}",
+      "equals": "1",
+      "says": "The search pod is running",
+      "within": 60
+    },
+    {
+      "kubectl": "get deployment search -o jsonpath={.spec.template.spec.containers[0].resources.requests.cpu}",
+      "says": "It still says how much CPU it needs"
+    }
+  ],
+  "solution": [
+    {
+      "kubectl": "patch deployment search --type=json -p [{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/resources/requests/cpu\",\"value\":\"64m\"},{\"op\":\"remove\",\"path\":\"/spec/template/spec/nodeSelector\"}]"
+    }
+  ]
+}

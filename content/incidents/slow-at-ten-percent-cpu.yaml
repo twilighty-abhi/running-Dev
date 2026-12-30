@@ -1,0 +1,48 @@
+title: Slow at ten percent CPU
+summary: Latency is bad, the CPU graph is flat and low, and the node is half empty.
+part: linux
+minutes: 5
+level: diagnose
+brief: |
+  The checkout API's p99 went from 90 ms to 600 ms after it moved from a virtual machine to Kubernetes. The average CPU graph shows 10% of its limit. The node has spare cores. Nothing in the code changed.
+
+  The container has a limit of 1 CPU and a request of 200m. The node has 32 cores, and the service starts a worker for each core it can see. `cpu.stat` shows `nr_throttled` rising in about 40% of periods.
+ask: What do you do first?
+metrics: [{ id: p99, label: p99 latency, v: 600 ms, bad: true }, { id: thr, label: Periods throttled, v: 40%, bad: true }, { id: cost, label: Extra cost, v: None }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 6], n: Customers }
+    api: { k: pod, at: [6, 6], n: Checkout API, sub: limit 1 CPU, s: slow, tag: 32 workers }
+    node: { k: node, at: [11, 6], n: Node, sub: 32 cores, mostly idle }
+  links: [[users, api], [api, node, idle]]
+options:
+  - text: Add three more replicas
+    verdict: ok
+    title: Faster, and you pay for it
+    why: Each pod now gets fewer requests at once, so bursts spend less of each quota. It helps, at four times the reserved resources, and every pod still starts 32 workers inside a 1 CPU budget. The cause is waiting for the next traffic rise.
+    set: { api: { s: ok, tag: 4 replicas } }
+    metrics: { p99: 200 ms, thr: 12%, cost: About 4 times }
+  - text: Size the workers to the limit and raise or remove the CPU limit
+    verdict: best
+    title: The bursts run when they arrive
+    why: The quota was a budget per 100 ms, and 32 threads spent it in a few milliseconds, then all stopped. Fewer workers and no tight ceiling end the stalls. Keep an honest request so the service still has its share when the node is busy.
+    set: { api: { s: ok, tag: not throttled, sub: no CPU limit } }
+    metrics: { p99: 95 ms, thr: 0%, cost: None }
+  - text: Raise the CPU request from 200m to 1
+    verdict: bad
+    title: Nothing changes
+    why: The request sets the weight and reserves room on the node. The stall comes from the limit, written to cpu.max, which you did not touch. You reserved more and stayed slow. It is tempting because request and limit sit next to each other.
+    set: { api: { tag: still throttled } }
+    metrics: { p99: 600 ms, thr: 40%, cost: Reserves 1 CPU }
+  - text: Move to a bigger node with 64 cores
+    verdict: bad
+    title: More workers, same budget
+    why: The service sizes itself from the cores it sees, so it now starts 64 workers that share the same 100 ms of CPU per period. Hardware does not lift a cgroup limit.
+    set: { node: { sub: 64 cores }, api: { s: hot, tag: 64 workers } }
+    metrics: { p99: 700 ms, thr: 45%, cost: Higher }
+thinking:
+  - An average over a minute cannot show what happens inside 100 milliseconds.
+  - What is the ceiling, and what spends it at once?
+  - Does the runtime know about the limit?
+takeaway: When latency is high and CPU is low, read the throttled ratio before anything else. The fix is the limit and the thread count, not more machines.
+lessons: [linux/cpu-throttling, linux/cgroups-v2]

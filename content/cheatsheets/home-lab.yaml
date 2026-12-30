@@ -1,0 +1,61 @@
+title: Your home lab on two pages
+sections:
+  - title: Tiers
+    table:
+      head: [Tier, About, Teaches]
+      cells:
+        - ["0 Laptop", "₹0, US$0", "Kubernetes, GitOps, quorum in containers"]
+        - ["1 Old PC", "₹4,000, US$50", "Linux, always-on operations"]
+        - ["2 Mini PC", "₹20,000, US$150", "VMs, templates, upgrades, restore"]
+        - ["3 Three boxes", "₹70,000, US$450", "High availability, node death"]
+        - ["4 Storage and network", "₹1.5 lakh, US$1,500", "NAS, VLANs, UPS, backups"]
+        - ["5 GPU", "₹90,000, US$900", "Model serving"]
+        - ["6 Rack", "₹2 lakh, US$2,000", "Server hardware"]
+        - ["Add a VPS", "Small monthly fee", "Ingress, second site, failover"]
+  - title: Power a month, at ₹8 or US$0.17 a unit
+    numbers:
+      - { n: "₹90", what: "15 W, one mini PC (US$1.90)" }
+      - { n: "₹235", what: "40 W, three small machines (US$5)" }
+      - { n: "₹875", what: "150 W, with disks or a GPU (US$19)" }
+      - { n: "₹2,900", what: "500 W, a rack (US$62)" }
+  - title: Sums
+    items:
+      - "kWh a month = watts x 730 / 1000"
+      - "Survive 1 of 3 nodes: keep requests under two thirds of each"
+      - "LLM memory = weights + tokens x bytes per token + about 1 GB"
+      - "GPU break-even hours = unrecovered price / (rent - power per hour)"
+  - title: Laptop
+    items:
+      - "`kind create cluster --name lab --config lab.yaml`"
+      - "`k3d cluster create multiserver --servers 3 --agents 2`"
+      - "`docker pause lab-worker` fakes a cut cable"
+      - "Too many open files: raise `fs.inotify.max_user_instances`"
+      - "`./rundev up`, `start no-answer`, `check`, `down`"
+  - title: Cluster
+    table:
+      head: [Task, Command]
+      cells:
+        - ["First K3s server", "`server --cluster-init --tls-san=<vip> --disable=servicelb`"]
+        - ["Join a server", "`server --server https://<first>:6443`, same token and flags"]
+        - ["K3s snapshot", "`k3s etcd-snapshot save`"]
+        - ["Talos config", "`talosctl gen config <name> https://<vip>:6443`"]
+        - ["Talos bootstrap", "`talosctl bootstrap`, once, on one node"]
+        - ["Talos snapshot", "`talosctl -n <ip> etcd snapshot db.snapshot`"]
+        - ["Proxmox third vote", "`pvecm qdevice setup <ip>`"]
+  - title: Before you buy used
+    items:
+      - "Exact CPU model, memory and SSD in writing"
+      - "Power adapter included, BIOS password cleared"
+      - "Return window. Never pay a stranger in advance"
+      - "Memory and disk already fitted"
+  - title: Never publish to the internet
+    items:
+      - "Proxmox port 8006, BMC or iDRAC"
+      - "Kubernetes API, etcd, Docker socket"
+      - "Databases, model servers"
+      - "Any dashboard with a default login"
+  - title: Keep outside the lab
+    items:
+      - "Git repository, age key, K3s token, Talos secrets"
+      - "A copy the lab's credentials cannot delete"
+      - "DNS that the house depends on"

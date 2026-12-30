@@ -1,0 +1,50 @@
+title: Shard now, or not yet?
+summary: The database is growing fast and someone has drawn eight shards on the whiteboard.
+part: databases
+minutes: 6
+level: design
+brief: |
+  Tiffin runs one PostgreSQL primary on a 16 core machine with 64 GB of memory. It holds 900 GB and grows 50 GB a month. At peak the CPU is at 65% and rising.
+
+  Of the 900 GB, 600 GB is delivery location pings, kept forever and read only for the last week. `pg_stat_statements` shows one dashboard query taking 30% of all database time. Writes use a small part of what the disk can do. A proposal is on the table: shard everything by city, about a quarter's work for three engineers.
+ask: What do you propose?
+metrics: [{ id: cpu, label: CPU at peak, v: 65%, bad: true }, { id: size, label: Data in the primary, v: 900 GB }, { id: cost, label: Engineering time, v: "-" }]
+scene:
+  nodes:
+    app: { k: server, at: [1, 8], n: App }
+    db: { k: db, at: [7, 8], n: One primary, sub: 900 GB, s: slow }
+    dash: { k: monitor, at: [13, 2], n: Dashboard query, sub: 30% of DB time }
+    ping: { k: disk, at: [13, 14], n: Location pings, sub: 600 GB }
+  links: [[app, db], [dash, db], [db, ping]]
+options:
+  - text: Fix the query, partition the pings by week and drop old ones to cheap storage, then measure again
+    verdict: best
+    title: Weeks of work, and room for a long while
+    why: The measurements point at one query and one table that nobody reads after a week. Removing most of that data needs a business answer on retention, which costs a meeting. Dropping partitions is cheap, and nothing here closes the door to sharding later.
+    set: { db: { s: ok, sub: about 300 GB }, dash: { sub: fixed }, ping: { sub: last weeks only } }
+    metrics: { cpu: About 45%, size: About 300 GB, cost: 2 to 3 weeks }
+  - text: Shard everything by city, as proposed
+    verdict: bad
+    title: A quarter of work that leaves the problem in place
+    why: The slow query is still slow, now on eight shards. The biggest city is probably far larger than the smallest, so load will be uneven, and reports across cities become scatter queries. You would pay sharding's price for years to avoid deleting old pings.
+    set: { db: { sub: 8 shards } }
+    metrics: { cpu: Uneven, size: 900 GB, cost: 9 engineer months }
+  - text: Move to a machine twice the size
+    verdict: ok
+    title: It buys time, and the bill grows
+    why: This works this week and needs no code. It is a fair move while you do the real fix. Alone, it leaves the data growing 600 GB a year and the same query eating a third of the new machine.
+    set: { db: { s: ok, sub: 32 cores } }
+    metrics: { cpu: About 33%, cost: Higher bill }
+  - text: Add two read replicas and send the dashboard there
+    verdict: ok
+    title: The primary relaxes, and you now run three servers
+    why: Moving the report off the primary helps. The replicas each store all 900 GB, may cancel long queries while applying changes, and the query is still wasteful. Useful, but not the first thing.
+    set: { rep: { k: db, at: [7, 2], n: Read replicas, sub: two copies } }
+    links: [[app, db], [db, ping], [db, rep], [dash, rep]]
+    metrics: { cpu: About 45%, cost: "Days, plus two servers" }
+thinking:
+  - What is actually running out, and how long until it does?
+  - Which single query or table accounts for most of it?
+  - What can I undo if I am wrong?
+takeaway: Sharding answers a write or size limit that cheaper moves cannot. Find out which limit you have before choosing the answer.
+lessons: [databases/partitioning-and-sharding, judgement/do-we-need-this-yet]

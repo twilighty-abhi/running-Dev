@@ -93,3 +93,13 @@ test('metal: small loads favour the cloud, big steady ones do not, and spikes ch
   const b = compare({ ...l, cores: 512, tb: 300, egress: 200 }); assert.ok(b.own.total < b.cloud.total && b.rent.total < b.cloud.total)
   assert.ok(compare({ ...l, cores: 128, busy: 5 }).own.machines > compare({ ...l, cores: 128, busy: 50 }).own.machines * 5)
 })
+
+import { simulate as golden, type Path } from './golden.ts'
+import { advise, kwh, TIERS } from './tiers.ts'
+test('home lab: the cheapest tier that covers the goals, never over budget', () => {
+  assert.equal(advise(3000, false, ['k8s']).best.id, 0); assert.equal(advise(700, false, ['k8s', 'ha']).best.id, 3); assert.equal(advise(100, false, ['ha']).best.usd <= 100, true)
+  assert.ok(advise(150, false, ['gpu']).extra.some(x => /rent a GPU/.test(x))); assert.ok(TIERS.every(t => t.usd > 0 === t.inr > 0)); assert.equal(Math.round(kwh(100)), 73)
+})
+const G: Path = { force: false, hatch: true, update: 'prs', scope: 'small', day2: true }
+test('golden path: a good one is adopted without a mandate and stays supportable', () => { const r = golden(G); assert.ok(r.on >= 25, String(r.on)); assert.equal(r.swamped, undefined); assert.ok(r.drift < 0.5) })
+test('golden path: a mandate without an exit swamps the team, and copies drift', () => { assert.ok(golden({ ...G, force: true, hatch: false, day2: false, scope: 'whole', update: 'copy' }).swamped! < 12); assert.ok(golden({ ...G, update: 'copy' }).drift > 0.7) })

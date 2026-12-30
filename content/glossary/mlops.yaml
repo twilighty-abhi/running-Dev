@@ -1,0 +1,52 @@
+- term: Model
+  def: The file a training run produces, holding the rule a program learned from examples. It is run to make predictions.
+- term: Feature
+  def: One input value a model reads, such as distance or orders waiting.
+- term: Label
+  def: The correct answer for an example, used to train a model and later to check it.
+- term: Label delay
+  def: The time between making a prediction and learning whether it was right.
+- term: Training-serving skew
+  def: A difference between the inputs or behaviour a model saw in training and what it gets in production.
+- term: Data leakage
+  def: Training that uses information which will not be available when the model has to predict, so test scores look better than reality.
+- term: Point-in-time join
+  def: Building training rows with only the values that were known at each row's moment.
+- term: Feature store
+  def: A system that keeps feature definitions, their history for training and their latest values for serving.
+- term: Data drift
+  def: The inputs to a model change their distribution over time.
+- term: Concept drift
+  def: The relationship between the inputs and the right answer changes, even if the inputs look the same.
+- term: Population stability index (PSI)
+  def: A score for how far a distribution has moved between two periods, computed from the shares in each bin.
+- term: Calibration
+  def: How well predicted probabilities match reality. Of the cases given 0.9, about 90% should happen.
+- term: Experiment tracking
+  def: Recording each training run with its code, data, settings and results.
+- term: Model registry
+  def: The versioned list of models that may be released, with their history and approvals.
+- term: Model card
+  def: A short document on what a model is for, how it was tested and where it should not be used.
+- term: Model lineage
+  def: The record of which data, code and runs produced a model, and what it fed in turn.
+- term: Data contract
+  def: An agreement with the producer of data on its fields, units, limits and notice of changes.
+- term: Validation gate
+  def: An automated pass or fail step that a model must clear before it can be released.
+- term: Data slice
+  def: A group evaluated on its own, such as one city, so that an average cannot hide it.
+- term: Shadow deployment
+  def: A new version receives live requests and its answers are recorded but not used.
+- term: A/B test
+  def: Splitting users at random between two versions to measure which one causes a better result.
+- term: Champion and challenger
+  def: The model in charge and the candidate being compared against it.
+- term: Idempotent step
+  def: A step that gives the same result however many times it runs, so a retry is safe.
+- term: Gang scheduling
+  def: Starting all the pods of a job together or none of them.
+- term: Feedback loop
+  def: A model's decisions shape the data that it or another model later learns from.
+- term: Continuous training
+  def: Retraining run automatically by a pipeline on a schedule or a trigger.

@@ -1,0 +1,64 @@
+title: Databases and stateful systems
+sections:
+  - title: Where is my commit (synchronous_commit)
+    table:
+      head: [Level, Client hears yes after]
+      cells:
+        - ["off", "nothing is flushed; up to about 600 ms can be lost"]
+        - ["local", "primary flush"]
+        - ["remote_write", "standby OS has it"]
+        - ["on (default)", "primary and standby flush"]
+        - ["remote_apply", "standby has replayed it"]
+  - title: Settings to set on purpose
+    table:
+      head: [Setting, Default, Consider]
+      cells:
+        - ["lock_timeout", "0 (off)", "1 to 5 s in every migration"]
+        - ["statement_timeout", "0 (off)", "per application role"]
+        - ["idle_in_transaction_session_timeout", "0 (off)", "a few seconds for app roles"]
+        - ["max_slot_wal_keep_size", "-1 (unlimited)", "WAL rate x outage you tolerate"]
+        - ["idle_replication_slot_timeout", "0 (off)", "hours to days"]
+        - ["archive_timeout", "0 (off)", "about 60 s"]
+        - ["max_connections", "100", "keep it modest and pool"]
+  - title: Sums
+    numbers:
+      - { n: rate x hold time, what: "connections busy (Little's law)" }
+      - { n: free disk / WAL per hour, what: hours until a dead slot fills the disk }
+      - { n: lag x write rate, what: writes lost if the primary dies }
+      - { n: QPS x (1 - hit rate), what: reads reaching the database }
+      - { n: peak rate / per consumer rate, what: minimum Kafka partitions }
+  - title: Transaction ID limits
+    numbers:
+      - { n: 200M, what: age that forces autovacuum }
+      - { n: 40M left, what: warnings start }
+      - { n: 3M left, what: no new transaction IDs }
+  - title: During an incident
+    items:
+      - "Who is blocking: `SELECT pid, pg_blocking_pids(pid), left(query,60) FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0;`"
+      - "Cancel a query: `SELECT pg_cancel_backend(pid);`. Close the session: `pg_terminate_backend(pid)`."
+      - "Retained WAL: `SELECT slot_name, active, wal_status, restart_lsn FROM pg_replication_slots;`"
+      - "Oldest age: `SELECT datname, age(datfrozenxid) FROM pg_database ORDER BY 2 DESC;`"
+      - "Never delete files in pg_wal by hand."
+      - "Wrong DELETE: restore to another machine just before it, then copy rows back."
+  - title: Safe schema changes
+    table:
+      head: [Change, Safe form]
+      cells:
+        - ["Index", "CREATE INDEX CONCURRENTLY"]
+        - ["Foreign key or check", "ADD ... NOT VALID, then VALIDATE"]
+        - ["NOT NULL", "validated check, then SET NOT NULL"]
+        - ["Unique", "concurrent unique index, then USING INDEX"]
+        - ["Rename or retype", "add, write both, backfill, switch, drop"]
+  - title: PgBouncer pool modes
+    table:
+      head: [Mode, Server held for, Note]
+      cells:
+        - ["session (default)", "the client connection", "everything works"]
+        - ["transaction", "one transaction", "no SET, LISTEN or session locks"]
+        - ["statement", "one statement", "no multi statement transactions"]
+  - title: Kafka and Redis
+    items:
+      - "Kafka: replication 3, `min.insync.replicas=2`, `acks=all`, unclean election off."
+      - "Kafka: `kafka-consumer-groups.sh --describe --group NAME` shows lag."
+      - "Redis as cache: set `maxmemory` and `allkeys-lru`."
+      - "Redis as store: AOF `everysec`, `noeviction`, snapshots copied off the machine."
