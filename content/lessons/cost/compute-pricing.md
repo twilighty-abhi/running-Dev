@@ -30,6 +30,9 @@ sources:
   - title: "Amazon EC2: unlimited mode for burstable instances"
     url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html
     note: Surplus credits and the 42.5% break-even for t3.large against m5.large
+  - title: "Amazon EC2 Spot Instances"
+    url: https://aws.amazon.com/ec2/spot/
+    note: Discount of up to 90%
   - title: "Amazon EC2: Spot interruption notices"
     url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html
     note: Two minutes, best effort
