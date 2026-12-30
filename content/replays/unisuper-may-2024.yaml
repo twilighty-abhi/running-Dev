@@ -1,0 +1,105 @@
+title: A blank field gave a private cloud an end date, and it was deleted
+org: Google Cloud and UniSuper
+date: May 2024
+summary: A parameter left empty at provisioning defaulted to a one year term, and when the year ended the customer's VMware private cloud was removed without notice.
+part: recovery
+minutes: 8
+level: design
+verified: 2026-12-31
+impact:
+  - { n: "1", what: "private cloud deleted, spanning two zones, belonging to one customer in one region" }
+  - { n: 1 year, what: the default term assigned when the parameter was left blank }
+  - { n: "0", what: notifications sent to the customer before the deletion }
+steps:
+  - t: before
+    title: A fund runs on a managed VMware service
+    text: |
+      UniSuper, in Australia, uses Google Cloud VMware Engine, where VMware clusters are grouped into private clouds. It has more than one. The one in this story spans two zones. Google's account gives dates only to the month or quarter.
+    sources: [1]
+  - t: "early 2023"
+    title: An exception path, an internal tool, an empty box
+    text: |
+      To meet a particular capacity placement need, Google operators create one private cloud with an internal tool, following their control procedures. One input is left blank. The system fills it with a fixed term of one year, with deletion at the end. Nobody knows it has.
+    sources: [1]
+    decide:
+      ask: You own the provisioning tool. The term field is empty. What should happen?
+      options:
+        - text: Apply a sensible default term and carry on
+          why: This is what happened. A default on a field that controls deletion is a decision made silently for the customer.
+        - text: Default to no expiry, and require an explicit, confirmed value for any end date
+          right: true
+          why: Reasoning, in line with Google's fix to the behaviour that set such clouds for deletion. A missing value should never be read as permission to destroy later.
+        - text: Make the field mandatory in the operator's checklist
+          why: The operators followed their protocols. A checklist leaves the dangerous default in place for the next person and the next tool.
+  - t: "Q4 2023"
+    title: The tool is retired
+    text: |
+      The internal tool is deprecated and its job fully automated. The private cloud it created a few months earlier keeps the term that was set on it.
+    sources: [1]
+  - t: "May 2024"
+    title: The year runs out
+    text: |
+      The system deletes the private cloud. Customer-requested deletions come with a notification first. This one was not a customer request, so none is sent.
+    sources: [1]
+    decide:
+      ask: A scheduled deletion is about to run on a resource that is serving production. What should stand in its way?
+      options:
+        - text: A notice to the customer, for any deletion whatever its origin, and a period in which it can be undone
+          right: true
+          why: Google says its services use soft delete, advance notice and human review as appropriate. The notice here depended on who had asked, and the unexpected path had none.
+        - text: Nothing, if the term was set at creation
+          why: A recorded term is not proof of intent. Here it came from a blank.
+        - text: A second copy of the private cloud in another zone
+          why: It already spanned two zones. Zone redundancy protects against a zone failing, and a deletion removes the whole resource.
+  - t: then
+    title: What survived
+    text: |
+      The customer's other private clouds, and its Google account, organisation, folders and projects, are untouched. So are data backups held in Cloud Storage in the same region. Backups taken with third party software are also available.
+    sources: [1]
+    decide:
+      ask: You are designing protection for a system like this. Which copy would you insist on?
+      options:
+        - text: Snapshots inside the private cloud
+          why: Reasoning, not from the post. Whatever lives inside the resource is deleted with it.
+        - text: A backup whose lifecycle does not follow the resource it protects
+          right: true
+          why: The backups in Cloud Storage and in third party software were instrumental in the restore. Reasoning goes one step further, to a copy under a separate account or provider, since a fault higher up could take the storage too.
+        - text: A standby private cloud in a second region, replicating continuously
+          why: Reasoning, not from the post. It shortens recovery from a site loss, but it shares the provider's control plane and copies bad writes, so it does not replace a backup.
+  - t: then
+    title: Days of rebuilding
+    text: |
+      Customer and Google teams work around the clock over several days. They recreate the private cloud, restore network and security configuration, restore applications, then recover data until operations are complete.
+
+      A restore of data alone would not have been enough. The environment had to exist first.
+    sources: [1]
+  - t: "25 May"
+    title: Google publishes its review
+    text: |
+      Google says it has retired the tool, searched its system database and checked every VMware Engine private cloud for the same risk, and corrected the behaviour that set them for deletion. It calls the event a first of its kind.
+    sources: [1]
+  - t: after
+    title: What a customer can take from it
+    text: |
+      Google credits the customer's resilient architecture and its teams for the speed of recovery. The provider's mistake was survivable because the customer held what it needed to rebuild.
+    sources: [1]
+trigger: The end of a one year term that had been assigned by default when the private cloud was provisioned.
+causes:
+  - A blank parameter in an internal tool became a fixed term with automatic deletion.
+  - The value was unknown to operators and customer, so nobody could act before it expired.
+  - Notification was tied to customer-requested deletion, and this deletion was not one.
+  - Redundancy across zones did not protect against deleting the resource itself.
+changed: Google deprecated the internal tool, reviewed all VMware Engine private clouds by hand and corrected the deletion behaviour for this kind of deployment.
+lesson: |
+  Your provider account and its resources are a failure domain. Zones and replicas inside it do not help when the thing itself is removed.
+
+  Keep backups with a life of their own, keep your infrastructure definitions so the environment can be rebuilt, and ask what every empty field defaults to on anything that can delete.
+atYourSize:
+  small: Keep one backup of your data outside the account that runs production, with separate credentials, and write down how to rebuild from nothing.
+  medium: Turn on deletion protection, review resources that carry expiry or lifecycle rules, and time a full rebuild of one environment from code and backups.
+  large: Plan for loss of an account, project or managed cluster as a disaster scenario. Require explicit values and notice for every destructive default in your internal tools.
+unsure: Google's post does not give the date of the deletion, the length of the outage beyond several days, or how much data had to be recovered. The joint statement issued during the incident is not used here because its page refused automated reading.
+sources:
+  - title: "Google Cloud: Sharing details on a recent incident impacting one of our customers"
+    url: https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident
+    note: Google's review, 25 May 2024
