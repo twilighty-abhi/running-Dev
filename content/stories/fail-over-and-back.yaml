@@ -1,0 +1,110 @@
+title: Fail over, and the harder way back
+summary: Decide to leave a failing region, make the switch, reconcile the data and return.
+part: recovery
+minutes: 9
+level: expert
+metrics: [{ id: fail, label: Orders failing }, { id: copies, label: Writes in only one place }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 8], n: Customers }
+    r1: { k: area, at: [8, 3.5], size: [10, 6], n: Region one }
+    r2: { k: area, at: [8, 13], size: [10, 6], n: Region two }
+    a1: { k: server, at: [5.5, 3.5], n: App, s: ok }
+    d1: { k: db, at: [11, 3.5], n: Primary database, s: ok }
+    a2: { k: server, at: [5.5, 13], n: App, sub: small copy }
+    d2: { k: db, at: [11, 13], n: Standby database }
+  links: [[users, a1], [a1, d1], [d1, d2, dash]]
+steps:
+  - short: Normal
+    title: A warm standby, waiting
+    text: |
+      Region one serves everything. Region two runs a small copy of the app and receives database changes a few seconds behind.
+
+      A card on the wall says who decides, and that after 20 minutes without a credible estimate they go.
+    metrics: { fail: "0%", copies: a few seconds }
+  - short: Signals
+    title: Something is wrong, unevenly
+    text: |
+      Checks run from outside both regions show a third of orders failing. The provider's status page says it is investigating increased error rates.
+
+      The decider starts a clock and names one person to make changes.
+    set: { a1: { s: hot, tag: 30% errors }, d1: { s: slow } }
+    links: [[users, a1, bad], [a1, d1], [d1, d2, dash]]
+    metrics: { fail: "30%", copies: 40 s and rising }
+  - short: Decide
+    title: Twenty minutes, and no estimate
+    ask:
+      q: Lag was 40 seconds and replication has now stopped. The provider gives no estimate. What matters most before switching?
+      options: ["Proof of the root cause", "That the old primary can be stopped from taking writes", "That region two is as large as region one", "That every engineer agrees"]
+      answer: 1
+      why: Without fencing you can end with two primaries, which is far harder to repair than an outage. Capacity can grow after the switch. The cause can wait.
+    text: |
+      The decider accepts, out loud and in the log, the loss of up to two minutes of writes. That is inside what the business agreed months ago.
+    metrics: { fail: "45%", copies: about 40 s }
+  - short: Fence
+    title: Close the old door first
+    text: |
+      The app in region one is scaled to nothing, the database is made to refuse writes, and the jobs that send email and charge cards are paused.
+
+      Errors are now total. It feels wrong and it is deliberate.
+    set: { a1: { s: off, tag: stopped }, d1: { s: off, tag: fenced }, gate: { k: gate, at: [13.5, 8], n: Fence, s: ok } }
+    links: [[users, a1, cut], [gate, d1, cut]]
+    metrics: { fail: "100%", copies: "40 s, frozen" }
+  - short: Promote
+    title: Promote, grow, then move traffic
+    text: |
+      The standby becomes primary and the last replicated position is written down. The app scales up. It takes two tries, because a quota in region two is lower than anyone remembered.
+
+      Traffic moves with records that were created long ago, a tenth first and then all.
+    set: { d2: { s: ok, tag: primary }, a2: { s: ok, sub: full size } }
+    links: [[users, a2], [a2, d2]]
+    metrics: { fail: "1%", copies: 40 s in region one }
+  - short: Verify
+    title: Up is not the same as working
+    text: |
+      A real order is placed and refunded. Stock counts and the day's payment totals are compared with the processor's records.
+
+      Customers are told what happened, what may be missing and when the next update comes.
+    metrics: { fail: "0%", copies: 40 s in region one }
+  - short: Return
+    title: Region one wakes up with a secret
+    text: |
+      Four hours later region one is healthy. Its database holds 40 seconds of orders that region two never saw. It is still fenced, so nobody has made it worse.
+
+      The disk is kept. Rebuilding it now as a standby would erase the only copy of those writes.
+    set: { d1: { s: slow, tag: has extra writes } }
+    links: [[users, a2], [a2, d2]]
+    metrics: { fail: "0%", copies: 40 s of orders }
+  - short: Reconcile
+    title: Three piles
+    ask:
+      q: One of the old writes is an order that the customer placed again on the new primary. Replaying everything would do what?
+      options: ["Nothing, since databases remove duplicates", "Charge or ship twice", "Fail safely with an error", "Delete both orders"]
+      answer: 1
+      why: Without idempotency keys or a business rule, a replay is a second order. This pile needs a person who knows the business.
+    text: |
+      The extra rows are extracted and sorted. Most are safe to insert. Some merge by rule. A few, where a customer retried and paid twice, go to support with a list and a refund.
+    set: { rec: { k: person, at: [13.5, 8], n: Support and finance }, gate: null }
+    links: [[users, a2], [a2, d2], [d1, rec], [rec, d2]]
+    metrics: { fail: "0%", copies: under review }
+  - short: Rebuild
+    title: The old primary becomes the standby
+    text: |
+      Only after the piles are closed is the old database wiped and rebuilt as a copy of the new one. This takes hours of copying, and until it finishes there is no standby at all.
+
+      That window is a risk, and it goes on the status board.
+    set: { d1: { s: slow, tag: copying }, rec: null }
+    links: [[users, a2], [a2, d2], [d2, d1, dash]]
+    metrics: { fail: "0%", copies: a standby is building }
+  - short: Back
+    title: Going home, or not
+    text: |
+      The team could switch back on a quiet night, with replication caught up, writes paused for a minute and the same checks as before.
+
+      They decide to stay. The regions are now equal, and returning would add risk to buy nothing. They resize region one as the standby and update the card.
+    set: { d1: { s: ok, tag: standby }, a1: { s: ok, tag: small copy, sub: standby }, a2: { sub: serving }, d2: { n: Primary database } }
+    links: [[users, a2], [a2, d2], [d2, d1, dash]]
+    metrics: { fail: "0%", copies: a few seconds }
+takeaway: Fence before you promote, keep the old disk until its writes are accounted for, and price the way back before you leave.
+note: A simplified two-region setup with one database. The 40 seconds and the other figures are invented.
+lessons: [recovery/deciding-to-fail-over, designing-for-failure/regions, databases/failover-and-split-brain]
