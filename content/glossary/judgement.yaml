@@ -1,0 +1,32 @@
+- term: Right-sizing
+  def: Choosing the cheapest design that meets a written need, counting both the bill and the effort of running it.
+- term: Peak factor
+  def: Peak load divided by average load. Multiply an average request rate by it to get the rate you must survive.
+- term: Little's law
+  def: The number of requests in progress equals the arrival rate times the time each one spends in the system.
+- term: Utilisation
+  def: The share of time a resource is busy. As it nears 100%, waiting time climbs steeply.
+- term: Vertical scaling
+  def: Getting more capacity from a bigger machine instead of more machines.
+- term: One-way door
+  def: A decision that is very costly or impossible to undo. A two-way door is one you can simply reverse.
+- term: Architecture decision record
+  def: A short file that states one decision, why it was made and what follows from it. Often shortened to ADR.
+- term: Seam
+  def: A narrow, deliberate boundary in a system where one part could later be separated or replaced.
+- term: Modular monolith
+  def: One deployable application divided into modules that may only reach each other through defined interfaces.
+- term: Distributed monolith
+  def: Separate services that still have to change and deploy together, so you pay for the network and gain no independence.
+- term: Strangler fig
+  def: Replacing an old system a slice at a time, sending traffic to the new parts until the old one can be removed.
+- term: Outbox
+  def: A table where events are written in the same transaction as the data, then delivered by a separate worker.
+- term: Innovation token
+  def: Dan McKinley's image for the small, fixed number of unfamiliar technologies a company can afford to run.
+- term: Constraint
+  def: The one part that currently limits the whole system. Also called the bottleneck.
+- term: Premature optimisation
+  def: Effort spent on speed before measurement has shown that the code in question matters.
+- term: Universal Scalability Law
+  def: Neil Gunther's model in which contention and the cost of keeping nodes in agreement limit, and can reverse, the gain from adding more.
