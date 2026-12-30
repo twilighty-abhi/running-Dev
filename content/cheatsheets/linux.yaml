@@ -1,0 +1,68 @@
+title: Linux and containers on two pages
+sections:
+  - title: Numbers to start from
+    numbers:
+      - { n: 100 ms, what: the default CPU quota period }
+      - { n: "137", what: "exit after SIGKILL (143 after SIGTERM)" }
+      - { n: 30 s, what: default pod termination grace period }
+      - { n: 28,232, what: ephemeral ports in the default range }
+      - { n: 5 s, what: default DNS resolver timeout }
+      - { n: "5", what: ndots in a pod's resolv.conf }
+  - title: cgroup v2 files
+    table:
+      head: [File, Read it for]
+      cells:
+        - ["`cpu.max`", "Quota and period. `max` means no limit"]
+        - ["`cpu.stat`", "`nr_throttled` / `nr_periods`"]
+        - ["`memory.max`, `memory.current`", "Limit, and use including page cache"]
+        - ["`memory.stat`", "`anon` against `file`"]
+        - ["`memory.events`", "`oom` and `oom_kill` counts"]
+        - ["`pids.current`, `pids.max`", "Process and thread headroom"]
+        - ["`*.pressure`", "`some` and `full` stall time"]
+  - title: First minute on a host
+    items:
+      - "`uptime`, `dmesg -T | tail -30`"
+      - "`vmstat 1`, `mpstat -P ALL 1`, `pidstat 1`"
+      - "`iostat -xz 1`, `free -m`"
+      - "`sar -n DEV 1`, `sar -n TCP,ETCP 1`, `top`"
+      - "`grep . /proc/pressure/*`"
+  - title: From symptom to cause
+    table:
+      head: [Symptom, Check first]
+      cells:
+        - ["High latency, low CPU", "Throttled ratio, then off-CPU time"]
+        - ["`OOMKilled`", "`memory.events`, growth of `anon`"]
+        - ["`Evicted`", "Node pressure and requests"]
+        - ["`Too many open files`", "`/proc/<pid>/limits`, inotify"]
+        - ["No space, bytes free", "`df -i`"]
+        - ["`df` and `du` disagree", "`lsof +L1`"]
+        - ["New connections hang", "conntrack count, `TcpExtListenDrops`"]
+        - ["Cannot assign requested address", "TIME_WAIT, connection reuse"]
+        - ["Large requests hang", "MTU"]
+        - ["5 s latency band", "DNS timeouts"]
+  - title: Get inside without changing things
+    items:
+      - "`kubectl debug -it <pod> --image=busybox:1.28 --target=<container>`"
+      - "`kubectl debug node/<node> -it --image=ubuntu --profile=sysadmin`"
+      - "`crictl ps`, `crictl inspect <id>`"
+      - "`nsenter -t <pid> -n ss -tnp`"
+      - "`ls /proc/<pid>/root/`, `cat /proc/<pid>/cgroup`"
+  - title: Dockerfile review
+    items:
+      - Base image pinned by digest, with automated updates
+      - Manifests copied and installed before source
+      - "Secrets through `--mount=type=secret`, never `ARG` or `ENV`"
+      - "`USER` is a number"
+      - "Exec form `ENTRYPOINT`; wrappers end with `exec \"$@\"`"
+  - title: Clean shutdown
+    items:
+      - "Handle SIGTERM; add an init if you spawn children"
+      - "`preStop` sleep while routers catch up"
+      - "Stop accepting, finish, close keep-alives, exit"
+      - Sleep plus longest request fits in the grace period
+  - title: Storage arithmetic
+    items:
+      - "`throughput = IOPS × block size`"
+      - "`in flight = IOPS × latency`"
+      - "One writer at 2 ms per sync: 500 commits a second"
+      - "gp3 baseline: 3,000 IOPS and 125 MiB/s"

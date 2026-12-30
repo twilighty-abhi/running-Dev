@@ -1,0 +1,44 @@
+- term: Namespace
+  def: A kernel feature that gives a set of processes its own view of one kind of resource, such as process IDs, mounts or network interfaces.
+- term: cgroup
+  def: A kernel group of processes with limits and counters for CPU, memory, I/O and process numbers.
+- term: Capability
+  def: One slice of root's power, such as configuring networks, that can be granted or dropped on its own.
+- term: seccomp
+  def: A filter on which system calls a process may make.
+- term: OverlayFS
+  def: A filesystem that shows read-only directories and one writable directory as a single tree.
+- term: Copy-up
+  def: Copying a whole file from a read-only layer into the writable one before its first change.
+- term: PID 1
+  def: The first process in a process namespace. It receives only the signals it handles and must collect orphaned children.
+- term: Zombie process
+  def: A process that has exited but whose status its parent has not yet collected, so it still occupies a process ID.
+- term: CPU throttling
+  def: Pausing a group's threads because it has spent its CPU quota for the current period.
+- term: Page cache
+  def: Memory the kernel uses to hold file data, much of which can be dropped when programs need the space.
+- term: OOM killer
+  def: The kernel routine that kills a process when memory cannot be reclaimed, inside one cgroup or across the machine.
+- term: Eviction
+  def: The kubelet ending pods because a node is short of memory, disk or process IDs.
+- term: Pressure stall information
+  def: Kernel counters for the share of time tasks were stalled waiting for CPU, memory or I/O. Short form PSI.
+- term: Inode
+  def: The record a filesystem keeps for each file. Some filesystems can run out of them while space remains.
+- term: veth pair
+  def: Two virtual network interfaces joined like a cable, used to connect a container's namespace to the host.
+- term: conntrack
+  def: The kernel table that remembers network flows, so that address translation can be undone on replies.
+- term: MTU
+  def: The largest packet a link carries without splitting it. Tunnels lower the usable value.
+- term: ndots
+  def: A resolver setting. Names with fewer dots than this are tried with each search suffix first.
+- term: fsync
+  def: A system call that returns once a file's data has been pushed to the storage device.
+- term: Flame graph
+  def: A picture of sampled stack traces in which the width of a box is how often that function appeared.
+- term: eBPF
+  def: Small programs, checked by a verifier, that run inside the kernel when chosen events happen.
+- term: Ephemeral container
+  def: A temporary container added to a running pod for debugging.
