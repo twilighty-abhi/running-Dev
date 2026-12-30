@@ -99,7 +99,7 @@ Once the commands are familiar, put them in OpenTofu, so that the whole lab is [
 At 15 W average: 11 kWh a month, about ₹90 or US$1.90. Three years is roughly ₹3,200, a small part of the purchase.
 
 ```size
-small: "About ₹15,000 or US$150: one used unit with 16 GB. Three K3s VMs, light add-ons."
+small: "About ₹20,000 or US$150: one used unit with 16 GB. Three K3s VMs, light add-ons."
 medium: "About ₹30,000 or US$300: 32 GB, a second disk, Proxmox Backup Server elsewhere, and space for monitoring and a database."
 large: "More money: do not buy a bigger single box. Buy two more like this one."
 ```

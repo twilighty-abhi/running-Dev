@@ -119,7 +119,7 @@ sudo tailscale up
 sudo tailscale set --advertise-routes=192.168.10.0/24
 
 # Cloudflare Tunnel, with the token the dashboard gives you
-sudo cloudflared service install <TUNNEL_TOKEN>
+sudo cloudflared service install "$TUNNEL_TOKEN"
 ```
 
 Approve the route in the Tailscale admin console.

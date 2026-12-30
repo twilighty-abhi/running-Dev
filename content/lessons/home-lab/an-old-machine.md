@@ -108,7 +108,7 @@ Suppose the laptop averages 12 W. That is 8.8 kWh a month, about ₹70. An old t
 
 ```size
 small: "Nothing to spend: Debian and single-node K3s on what you have."
-medium: "About ₹3,000 or US$40: add an SSD, or memory if the machine takes it."
+medium: "About ₹4,000 or US$50: add an SSD, or memory if the machine takes it."
 large: "More than that on a ten year old computer is poor value. Save it for one used mini PC."
 ```
 

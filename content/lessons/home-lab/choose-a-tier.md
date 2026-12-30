@@ -89,11 +89,11 @@ The [lab picker](/labs/choose-your-lab) uses these. Money is a rounded total for
 | Tier | Build | About | Average draw | Noise | Still missing |
 |---|---|---|---|---|---|
 | 0 | [The laptop you have](/learn/home-lab/start-with-your-laptop) | ₹0, US$0 | none extra | Silent | Real failure |
-| 1 | [An old laptop or PC](/learn/home-lab/an-old-machine) | ₹3,000, US$40 | 20 W | Low | A second machine |
-| 2 | [One used mini PC](/learn/home-lab/one-mini-pc) | ₹15,000, US$150 | 15 W | Very low | Surviving its death |
-| 3 | [Three small machines](/learn/home-lab/three-nodes) | ₹50,000, US$450 | 40 W | Low | Network and site failure |
+| 1 | [An old laptop or PC](/learn/home-lab/an-old-machine) | ₹4,000, US$50 | 20 W | Low | A second machine |
+| 2 | [One used mini PC](/learn/home-lab/one-mini-pc) | ₹20,000, US$150 | 15 W | Very low | Surviving its death |
+| 3 | [Three small machines](/learn/home-lab/three-nodes) | ₹70,000, US$450 | 40 W | Low | Network and site failure |
 | 4 | [Storage and a real network](/learn/home-lab/storage-and-network) | ₹1.5 lakh, US$1,500 | 150 W | Medium | A second site |
-| 5 | [Add a GPU](/learn/home-lab/gpu-lab) | ₹80,000, US$900 | 150 W | Medium to loud | A second GPU |
+| 5 | [Add a GPU](/learn/home-lab/gpu-lab) | ₹90,000, US$900 | 150 W | Medium to loud | A second GPU |
 | 6 | [A rack](/learn/home-lab/racks) | ₹2 lakh, US$2,000 | 500 W | Loud | Peace and quiet |
 
 One add-on goes with any tier: [a cheap rented server](/learn/home-lab/join-a-cheap-server) for a public address and a second site. It often teaches more than the next box.
@@ -129,7 +129,7 @@ For used parts, ask for the exact CPU model, the memory and disk in writing, the
 
 ```size
 small: "Under ₹5,000 or US$50: tier 0 or 1. Spend it on an SSD for something in a drawer."
-medium: "₹15,000 to 50,000, or US$150 to 450: one used mini PC first, then two more of the same when you want to kill one."
+medium: "₹20,000 to 70,000, or US$150 to 450: one used mini PC first, then two more of the same when you want to kill one."
 large: "₹1.5 lakh or US$1,500 and up: tier 4 or 5, but only for a named exercise. Rent the rare things."
 ```
 
@@ -137,7 +137,7 @@ Small, medium and large here mean your budget or need.
 
 ## Where it still bites
 
-The tier totals hide choices. Three mini PCs with a year of warranty can cost ₹92,000, well above the ₹50,000 in the table, which assumes cheap refurbished units. Accessories, cables and a spare disk add up. Importing saves less than it appears once duty, tax and lost returns are counted.
+The tier totals hide choices. Three mini PCs with a year of warranty can cost ₹92,000, well above the ₹70,000 in the table, which assumes cheap refurbished units. Accessories, cables and a spare disk add up. Importing saves less than it appears once duty, tax and lost returns are counted.
 
 ## When to ignore the order
 

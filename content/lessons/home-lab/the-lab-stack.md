@@ -78,8 +78,8 @@ sops --age=<public key> --encrypt \
 ## The cluster follows Git
 
 ```bash
-export GITHUB_TOKEN=<token>
-flux bootstrap github --owner=<you> --repository=homelab \
+# GITHUB_TOKEN holds a token for this repository, GITHUB_USER your account name
+flux bootstrap github --owner="$GITHUB_USER" --repository=homelab \
   --path=clusters/home --personal
 
 cat age.agekey | kubectl create secret generic sops-age \
