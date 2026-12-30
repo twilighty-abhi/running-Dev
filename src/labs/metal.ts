@@ -1,6 +1,6 @@
 /** Cloud, rented servers or your own machines, for the same steady workload. Yearly dollars. Every price is an assumption shown in the lab. */
 export interface Load { cores: number; tb: number; egress: number; busy: number; hours: number; rate: number }
-export const P = { cloudCore: 330, cloudTb: 280, cloudEgress: 80, rentCore: 75, rentTb: 60, rentEgress: 2, ownCore: 45, ownTb: 35, ownRack: 14000, ownEgress: 4 }
+export const P = { cloudCore: 440, cloudTb: 280, cloudEgress: 90, rentCore: 110, rentTb: 60, rentEgress: 2, ownCore: 45, ownTb: 35, ownRack: 14000, ownEgress: 4 }
 export function compare(l: Load) {
   // The cloud can follow the load. Rented and owned machines are sized for the peak, plus one spare in four.
   const peak = l.cores / (l.busy / 100), extra = l.hours * 12 * l.rate
