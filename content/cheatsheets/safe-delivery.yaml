@@ -1,6 +1,61 @@
 title: Safe delivery on one page
 sections:
+  - title: Arithmetic to do first
+    table:
+      head: [Question, Sum, Example]
+      cells:
+        - [Chance a batch breaks, "1 - (1 - p) ^ n", "p = 2%, 20 changes: 33%"]
+        - [Green runs with flaky tests, "(1 - f) ^ tests", "f = 0.1%, 1,000 tests: 37%"]
+        - [Failures a canary sees, "traffic x share x failure rate x time", "35 a minute x 1 in 200: one per 6 minutes"]
+        - [Shard duration, "setup + test time / shards", "2 + 10 / 3 = 5.3 minutes"]
+        - [Change fail rate, "deploys needing rescue / deploys", "3 / 40 = 7.5%"]
   - title: Numbers to start from
     numbers:
+      - { n: "10 min", what: a good ceiling for the checks that block a merge }
       - { n: "10", what: extra failures to see before you call a canary bad }
       - { n: "50%", what: a sensible canary share when you have two servers }
+      - { n: "1 week", what: a fair limit for a test in quarantine }
+  - title: At your size
+    table:
+      head: [Practice, About 100 users, "About 10,000", About 1 million]
+      cells:
+        - [Branches, Merge the same day, Hours and one reviewer, "Flags, and a merge queue if needed"]
+        - [Release, "Deploy, try one order", One canary then the rest, "One-box, waves, bake time"]
+        - [Way back, One command you have tried, Keep old images, Two-phase changes and downgrade tests]
+        - [Config, "In Git, keep the last copy", "Validate, one server first", "Staged, health-checked, last known good"]
+  - title: Before you merge
+    items:
+      - Could this be released today without anyone noticing it is unfinished?
+      - Can the previous version read everything this one writes?
+      - Does a database change ship on its own, safe for old and new code?
+      - How will you turn it off?
+  - title: Before you roll out
+    items:
+      - "Same image that passed the tests, named by digest."
+      - Which failures can the canary not see? Cover them another way.
+      - Does each wait outlast the slowest bug you care about?
+      - Automatic rollback on errors, latency, saturation and a sudden drop in requests.
+      - Someone is awake if it goes wrong.
+  - title: When it is already broken
+    table:
+      head: [Situation, First move]
+      cells:
+        - ["Bad code, old version can read the data", Roll back]
+        - [Old version cannot read the new data, Turn off the new path or fix forward]
+        - [Behind a flag, Turn the flag off]
+        - [Bad config or data file, "Stop using it, restore the last good file"]
+        - [Nothing was deployed, "Ask what else changed: config, flags, data, certificates"]
+  - title: Config, data, rules and flags
+    items:
+      - Version it and be able to put the previous one back.
+      - "Validate at the source: parse, size, count, difference from last."
+      - Widen in steps, with a health check between them.
+      - The consumer keeps the last good copy when the new one is bad.
+      - "Decide per feature: fail open or fail closed."
+  - title: Traps
+    items:
+      - Rebuilding per environment.
+      - Silent retries of failing tests.
+      - A canary with too little traffic to show anything.
+      - A two week freeze followed by one very large release.
+      - Delivery metrics used as targets.
