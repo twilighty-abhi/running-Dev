@@ -22,3 +22,8 @@ test('retry-storm: rollback alone stays broken', () => { const m = by('retry-sto
 test('wal-disk: deleting log files by hand is fatal', () => { const m = by('wal-disk'); assert.ok(!play(m, (s, i) => { if (!i) { act(m, s, 'rm'); act(m, s, 'slot') } }).won) })
 test('wal-disk: a bigger disk alone does not fix it', () => { const m = by('wal-disk'); assert.ok(!play(m, (s, i) => { if (!i) act(m, s, 'grow') }).won) })
 test('bad-config: a restart alone does not fix it', () => { const m = by('bad-config'); assert.ok(!play(m, (s, i) => { if (!i) act(m, s, 'boot') }).won) })
+test('cold-cache: pausing the upgrade alone does not recover', () => { const m = by('cold-cache'); assert.ok(!play(m, (s, i) => { if (!i) act(m, s, 'stop') }).won) })
+test('cold-cache: letting fewer people in for a while does', () => { const m = by('cold-cache'); assert.ok(play(m, (s, i) => { if (!i) { act(m, s, 'stop'); m.dials![0].set(s, 0.1) } if (i && (s as any).hit > 0.85) m.dials![0].set(s, 1) }).won) })
+test('pool-exhausted: bigger pools, more servers and restarts do not recover', () => { const m = by('pool-exhausted'); for (const a of ['pods', 'more', 'boot', 'time']) assert.ok(!play(m, (s, i) => { if (!i) act(m, s, a) }).won, a) })
+test('gpu-queue: a restart alone does not recover, a prompt limit does', () => { const m = by('gpu-queue'); assert.ok(!play(m, (s, i) => { if (!i) act(m, s, 'boot') }).won); assert.ok(play(m, (s, i) => { if (!i) act(m, s, 'cap') }).won) })
+test('pool-exhausted: a timeout saves the other pages but not payments', () => { const m = by('pool-exhausted'), r = play(m, (s, i) => { if (!i) act(m, s, 'time') }); const g = r.s.h.at(-1)![1]; assert.ok(g > 70 && g < 90, String(g)) })
