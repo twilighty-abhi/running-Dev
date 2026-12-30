@@ -15,12 +15,15 @@ check:
   - q: Your cluster runs kube-proxy in IPVS mode. What should you plan?
     options: ["Nothing, it is the new default", "A move to nftables before IPVS is removed", "A move to userspace mode", "Removing all Services first"]
     answer: 1
-    why: IPVS mode is deprecated, due to be off by default in 1.40 and removed in 1.43. nftables is the recommended replacement.
+    why: IPVS mode is deprecated, and its maintainers plan to remove it in 1.40. nftables is the recommended replacement.
   - q: You set externalTrafficPolicy to Local on a load balanced Service. What do you gain and risk?
     options: ["Client address kept, but uneven spread", "Even spread, but client address lost", "Faster DNS, but no health checks", "Encryption, but an extra hop"]
     answer: 0
     why: Traffic goes only to pods on the node that received it, so no rewrite of the source is needed. A node with one pod gets as much as a node with four.
 sources:
+  - title: "Kubernetes blog: IPVS removal (November 2026)"
+    url: https://kubernetes.io/blog/2026/11/16/ipvs-removal/
+    note: SIG Network's plan to remove the mode in 1.40, and why
   - title: "Kubernetes documentation: Virtual IPs and service proxies"
     url: https://kubernetes.io/docs/reference/networking/virtual-ips/
     note: Proxy modes, the 1.38 default, IPVS removal timeline, nftables requirements and differences
@@ -53,7 +56,7 @@ Cluster DNS turns `web.tiffin.svc` into the Service's ClusterIP. The **EndpointS
 |---|---|---|
 | iptables | the default | rules are checked in order, so cost grows with Services |
 | nftables | recommended | one map lookup; kernel 5.13 or later |
-| IPVS | deprecated | off by default in 1.40, removed in 1.43 |
+| IPVS | deprecated | planned for removal in 1.40 (announced November 2026; older pages say 1.43) |
 
 A future release will make nftables the default, so set `mode` explicitly and change it on your own schedule. It behaves differently in places: by default NodePorts listen only on the node's primary addresses, and localhost NodePorts need a feature gate. Read the migration notes first. Some network plugins, Cilium among them, replace kube-proxy with eBPF. That can be faster and richer, and your `iptables` debugging habits stop working.
 
