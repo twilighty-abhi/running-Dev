@@ -8,7 +8,7 @@ for (const f of [...files(), ...walk(ROOT + '/docs').filter(f => f.endsWith('.md
   for (const m of readFileSync(f, 'utf8').matchAll(/https?:\/\/[^\s"'<>`\]}]+/g)) {
     let u = m[0].replace(/[.,;:]+$/, '')
     while (u.endsWith(')') && (u.match(/\)/g)?.length ?? 0) > (u.match(/\(/g)?.length ?? 0)) u = u.slice(0, -1)
-    if (!/localhost|127\.0\.0\.1|example\.(com|org)|\.\.\.|\.(internal|local)\b|\$\{?/.test(u) && !from.has(u)) from.set(u, relative(ROOT, f))
+    if (!/localhost|127\.0\.0\.1|example\.(com|org)|github\.com\/example|kubernetes\.default|\.\.\.|\.(internal|local)\b|\$\{?/.test(u) && !from.has(u)) from.set(u, relative(ROOT, f))
   }
 const urls = [...from.keys()], dead: string[] = [], shy: string[] = []
 async function check(u: string) {
