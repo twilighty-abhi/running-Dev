@@ -1,0 +1,94 @@
+title: A database without a ticket
+summary: Follow one request from a short file to a running database, and then for a year after that.
+part: platforms
+minutes: 8
+level: design
+metrics: [{ id: wait, label: Time spent waiting }, { id: hands, label: Platform people needed }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 7], n: Priya }
+    repo: { k: repo, at: [3.5, 7], n: Request file }
+  links: [[dev, repo, idle]]
+steps:
+  - short: Ask
+    title: Seven lines
+    text: |
+      Priya's team at Tiffin needs a database for a new loyalty scheme. She writes what she wants: Postgres, small, production, tier critical, owned by team-loyalty.
+
+      She does not choose an instance type, a subnet or a backup window. Those decisions were made once, by people who will have to live with them.
+    links: [[dev, repo]]
+    metrics: { wait: "0 minutes", hands: "None" }
+  - short: Policy
+    title: The first answer is no
+    ask:
+      q: The file asks for a critical production database with backups turned off, copied from a test setup. What should happen?
+      options: ["A platform engineer notices during review", "The request is refused at once, with the reason and the fix", "The database is created and reported later"]
+      answer: 1
+      why: A rule that runs on every request is faster and more reliable than a person who happens to look.
+    text: |
+      A policy check runs on the pull request. It refuses, and says that critical databases need daily backups and point-in-time recovery, so remove that line to get the default.
+
+      Priya removes it and pushes again. Nobody was asked, and she learned the rule at the moment it applied.
+    set: { policy: { k: gate, at: [6, 7], n: Policy check, s: hot, tag: refused } }
+    links: [[repo, policy, bad], [policy, dev, back]]
+    metrics: { wait: "2 minutes", hands: "None" }
+  - short: Create
+    title: The same steps every time
+    text: |
+      The check passes and her teammate approves the pull request. A controller creates the database from the team's standard definition: encrypted, deletion protection on, in the private network.
+    set: { policy: { s: ok, tag: passed }, ctl: { k: control, at: [8.5, 7], n: Controller }, db: { k: db, at: [11.5, 7], n: Loyalty database } }
+    links: [[repo, policy], [policy, ctl], [ctl, db]]
+    metrics: { wait: "9 minutes", hands: "None" }
+  - short: Secret
+    title: A password nobody sees
+    text: |
+      The password is generated straight into the secret store. The service is allowed to read it, and Priya is not sent a copy.
+
+      A password pasted into chat stays in chat for years.
+    set: { vault: { k: key, at: [11.5, 1.5], n: Secret store }, app: { k: server, at: [8.5, 1.5], n: Loyalty service } }
+    links: [[ctl, db], [ctl, vault], [vault, app], [app, db]]
+    metrics: { wait: "10 minutes", hands: "None" }
+  - short: Owner
+    title: It arrives with its chores done
+    text: |
+      Backups are scheduled, the standard alerts point at team-loyalty, and the catalog records owner, tier and monthly cost.
+
+      The status on the request turns to ready. If any step had failed, the reason would appear there in plain words.
+    set: { cat: { k: box, at: [11.5, 13], n: Catalog, sub: owner and cost } }
+    links: [[ctl, db], [app, db], [ctl, cat]]
+    metrics: { wait: "12 minutes", hands: "None" }
+  - short: Grow
+    title: Six months later, it is slow
+    text: |
+      The scheme is popular. Priya changes `small` to `medium`. Before she merges, the pull request shows the new monthly cost and says that the change causes a short interruption.
+
+      She picks a quiet hour. Changing a database is part of the path, so there is still no ticket.
+    set: { db: { s: slow, tag: medium next }, repo: { sub: "size: medium" } }
+    links: [[dev, repo], [repo, policy], [policy, ctl], [ctl, db]]
+    metrics: { wait: A review, hands: "None" }
+  - short: Mistake
+    title: A bad script
+    ask:
+      q: A script has wiped the points balances. Which self-service action matters now?
+      options: ["Create a fresh database with no data in it", "Restore to before the script, in a new instance", "Resize the database to give it more headroom"]
+      answer: 1
+      why: Restoring beside the damaged copy keeps the evidence and lets the team compare before switching.
+    text: |
+      Priya restores to two minutes before the script into a second instance, checks the balances and copies back what was lost.
+
+      She has done this before, because the team rehearses it each quarter. A restore button nobody has pressed is a guess.
+    set: { db: { s: hot, tag: data damaged }, copy: { k: db, at: [6, 13], n: Restored copy, sub: before the script } }
+    links: [[ctl, copy], [copy, db, back], [app, db]]
+    metrics: { wait: "40 minutes", hands: "None" }
+  - short: Upgrade
+    title: The version reaches its end
+    text: |
+      A year on, the platform team changes the default Postgres version and announces a date. They open a pull request against each request file, and offer a rehearsal on a restored copy.
+
+      This is where people are needed: to plan, to help the odd cases and to finish.
+    set: { db: { s: ok, tag: upgraded }, copy: null, plat: { k: person, at: [1, 1.5], n: Platform team } }
+    links: [[plat, repo], [repo, policy], [policy, ctl], [ctl, db], [app, db]]
+    metrics: { wait: Planned weeks, hands: "A few days, for all teams" }
+takeaway: Self-service is the whole life of the resource. Creation is the easy part, and resize, restore and upgrade are what decide whether people trust it.
+note: A simplified flow with made-up timings. Real platforms also handle network rules, read replicas, deletion with a final snapshot and budget limits.
+lessons: [platforms/self-service, platforms/how-much-to-hide, infrastructure/control-planes, databases/backups-you-have-restored]
