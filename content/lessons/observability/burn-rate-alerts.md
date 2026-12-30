@@ -125,7 +125,7 @@ large: Generate the rules from short SLO definitions so that every service gets 
 
 ## Where it still bites
 
-**Little traffic.** At 10 requests an hour, one failure is a 10% hourly error ratio, a burn of 1,000, and 13.9% of the month. Send synthetic requests, group related services, retry in the client, or lower the target.
+**Little traffic.** At 10 requests an hour, one failure is a 10% hourly error ratio, a burn of 100, and 13.9% of the month. (The Workbook prints 1,000 for this case. The sum is 0.1 / 0.001.) Send synthetic requests, group related services, retry in the client, or lower the target.
 
 **Unusual targets.** At 90% a full outage spends only 1.4% of the budget in an hour, so the 2% page cannot fire. At 99.999% a full outage spends the month in 26 seconds, faster than any page. Only design helps there, such as releasing to 1% first.
 
