@@ -1,0 +1,116 @@
+title: A security patch restarted the network daemon and it deleted the routes
+org: Datadog
+date: 8 March 2023
+summary: An automatic systemd update ran at the same hour on five regions across three clouds, and on each patched node it removed the routing rules Kubernetes networking depended on.
+part: linux
+minutes: 10
+level: diagnose
+verified: 2026-12-31
+impact:
+  - { n: "60%+", what: of instances disconnected from the network }
+  - { n: "5", what: "regions affected: US1, EU1, US3, US4 and US5, across all services" }
+  - { n: 26 h 55 min, what: from 06:03 on 8 March until all services were operational at 08:58 on 9 March }
+steps:
+  - t: before
+    title: Careful rollouts, and one channel outside them
+    text: |
+      Datadog regions share no direct connection and no global control plane, and run on three cloud providers. Changes go region by region and node by node, by replacing nodes, with bake time of a week to a month between stages.
+
+      The Ubuntu base image still has the default unattended upgrades on: security updates install daily between 06:00 and 07:00 UTC. All times are UTC.
+    sources: [1, 2]
+    decide:
+      ask: Your nodes are replaced regularly through a staged pipeline, which already delivers patches. What should the in-place updater on them do?
+      options:
+        - text: Stay on. A second route for security fixes is extra safety
+          why: It is also a second route for change, with no stages and the same clock on every host. Datadog called its channel redundant with its own patching.
+        - text: Be turned off, with patching done by replacing nodes through the pipeline
+          right: true
+          why: Datadog disabled the channel afterwards, and reports no loss of security posture because the pipeline already applied patches.
+        - text: Stay on, with a longer random delay
+          why: Reasoning, not from the report. It spreads the damage over more hours. Nothing stops the rollout when the first hosts break.
+  - t: before
+    title: A change in behaviour that new nodes never show
+    text: |
+      Since systemd 248, with backports, `systemd-networkd` removes IP rules it does not know about when it starts. Datadog's Ubuntu 22.04 nodes run 249. Cilium, its pod network plugin, installs such rules.
+
+      On a normal boot networkd starts before Cilium adds anything, so every test on a fresh or rebooted node passes. Only a restart on a running node does the damage, and until this day no systemd patch had caused one.
+    sources: [1, 2]
+  - t: "06:00"
+    title: 8 March. The patch installs
+    text: |
+      A security update published the day before is applied, and installing it restarts systemd components. On 22.04 nodes that had downloaded it, the rules vanish. Hosts drop off the network on every provider, and pods lose connectivity on AWS and Azure. This runs on through the hour, across tens of thousands of nodes.
+    sources: [1, 2]
+  - t: "06:03"
+    title: The platform starts failing
+    text: |
+      Internal monitoring alerts three minutes after the first faulty upgrade. Eighteen minutes into the investigation a high-severity incident is declared. By 06:31 enough of the fleet is gone for customers to see it, and the status page says so.
+    sources: [1]
+  - t: "06:00 to 08:00"
+    title: One cloud replaces what the others leave running
+    text: |
+      On Google Cloud and Azure, disconnected instances stay up, and a restart through the cloud API brings them back with their disks. On AWS, Auto Scaling status checks see dead instances, terminate them and start new ones. In US1 about 60% have been replaced by 08:00, along with whatever was on their local disks.
+    sources: [2]
+    decide:
+      ask: You run stores on local disks, with replication. A fault hits most of a fleet at once and auto-healing starts terminating. What policy do you want in place?
+      options:
+        - text: Replace unhealthy nodes immediately, as usual
+          why: It works for one bad node, and it restored many stateless services here. For stores it discarded data that then had to be rebuilt or restored.
+        - text: Stop automatic termination once failures pass a threshold, and reboot first
+          right: true
+          why: Reasoning from the report's comparison, where rebooted instances kept their disks and recovered faster. Many failures at once usually mean a shared cause that a new instance will not escape.
+        - text: Never auto-heal stateful nodes
+          why: Reasoning, not from the report. A single dead disk then waits for a person, and the cluster runs with less redundancy until it comes.
+  - t: "09:13"
+    title: First signs of recovery
+    text: |
+      Web access returns. Datadog says it had worked out the mechanism within the first two to three hours. Restoring capacity is now the job, in order: each region's internal control plane first, then the Kubernetes clusters, then the services.
+    sources: [1, 2]
+    decide:
+      ask: Compute is returning. You have a backlog of historical data and a live stream arriving. What do you restore first?
+      options:
+        - text: Process everything in arrival order, so no gaps remain
+          why: Customers would get their live view and their alerts last, after hours of old data.
+        - text: Live data and alerting first, then backfill
+          right: true
+          why: Datadog did this. Most services serve recent and historical data from separate systems, which let products become usable well before backfill finished.
+        - text: Bring back one product completely before starting the next
+          why: Reasoning, not from the report. Datadog recovered services in parallel once compute was ready, so one product's slow store did not hold up the rest.
+  - t: "16:44"
+    title: The first major service is operational
+    text: |
+      Recovery of metadata stores that need a quorum takes much of the effort. Statically sharded stores lose capacity roughly in proportion to lost nodes, while a quorum-based one stops serving once the quorum is gone.
+    sources: [1]
+  - t: "08:58"
+    title: 9 March. All services are operational
+    text: |
+      Every region is serving again, though historical data is still being filled in.
+    sources: [1]
+  - t: "06:25"
+    title: 10 March. Resolved
+    text: |
+      The backfill is finished, a little over 48 hours after the trigger.
+    sources: [1]
+trigger: An automatic security update to systemd restarted systemd-networkd on running Ubuntu 22.04 nodes.
+causes:
+  - systemd-networkd flushed routing rules that Cilium had installed.
+  - A legacy unattended upgrade channel was still enabled, outside the staged change process.
+  - Its default window made unconnected regions and providers change in the same hour.
+  - Fresh and rebooted nodes could not reproduce the fault, because of boot order.
+  - On AWS, automatic replacement of unhealthy instances discarded local disks.
+changed: Datadog disabled the update channel, configured systemd-networkd to leave the routing table alone on restart, audited for similar channels, and said it would test at this scale of loss, plan degraded modes around live data and improve per-product status reporting.
+lesson: |
+  Regions are only independent if nothing changes them together. A timer in the base image is a deployment system, with the whole fleet as its first stage.
+
+  Test upgrades on hosts that have been running a while, not only on new ones. Boot order hides what a restart will do.
+atYourSize:
+  small: Check whether your servers install updates and restart services by themselves, and decide that on purpose. Stagger it if you keep it.
+  medium: Patch by rolling nodes through a staging cluster first. Test an in-place package upgrade on a node with your network plugin running.
+  large: Audit every base image for timers and agents that can change hosts outside the pipeline. Limit how many instances auto-healing may terminate, and rehearse losing most of a region.
+unsure: The posts read here do not give the recovery time for each region or how much data, if any, could not be rebuilt. The first says services were operational by 08:58 on 9 March, and dates full resolution to the end of backfill a day later.
+sources:
+  - title: "Datadog: 2023-03-08 incident, infrastructure connectivity issue affecting multiple regions"
+    url: https://www.datadoghq.com/blog/2023-03-08-multiregion-infrastructure-connectivity-issue/
+    note: Timeline, response and recovery
+  - title: "Datadog Engineering: 2023-03-08 incident, a deep dive into the platform-level impact"
+    url: https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-impact/
+    note: The systemd, Cilium and cloud provider detail
