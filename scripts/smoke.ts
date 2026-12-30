@@ -14,10 +14,11 @@ const src = join(import.meta.dirname, '../src')
 const { sims } = await import('../src/sims/index.ts'), { drills } = await import('../src/drills/index.ts')
 const catalog = readFileSync(join(src, 'labs/catalog.ts'), 'utf8'), labs = [...catalog.matchAll(/\bid: '([^']+)'/g)].map(m => m[1])
 const fixed = ['/', '/course', '/course/safe-delivery', '/practice', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/capstones', '/nowhere', ...sims.map(s => `/incident/${s.id}`), ...drills.map(d => `/drills/${d.id}`), ...labs.map(l => `/labs/${l}`)]
-const paths = only.length ? only : [...fixed, ...[...byKind.values()].flatMap(a => (all ? a : a.slice(0, 3)))]
+const [part, of] = (args.find(a => a.startsWith('--shard='))?.slice(8) ?? '1/1').split('/').map(Number)
+const paths = (only.length ? only : [...fixed, ...[...byKind.values()].flatMap(a => (all ? a : a.slice(0, 3)))]).filter((_, i) => i % of === part - 1)
 
-const server = await preview({ preview: { port: 4199, strictPort: false }, logLevel: 'error' }), base = server.resolvedUrls!.local[0].replace(/\/$/, '')
-const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' })
+const server = await preview({ preview: { port: 4199 + part, strictPort: false }, logLevel: 'error' }), base = server.resolvedUrls!.local[0].replace(/\/$/, '')
+const browser = await chromium.launch({ args: ['--disable-gpu'], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }) })
 let bad = 0
 if (shots) mkdirSync(shots, { recursive: true })
 async function visit(p: Page, path: string, w: number) {
@@ -41,8 +42,12 @@ await first.goto(base + '/')
 if (!(await first.waitForSelector('main h1', { timeout: 5000 }).catch(() => null))) { console.log('The front page does not render'); process.exit(1) }
 await first.close()
 await Promise.all([1280, 375].flatMap(w => [0, 1, 2].map(async k => {
-  const p = await (await browser.newContext({ viewport: { width: w, height: 860 } })).newPage()
-  for (const path of paths.filter((_, i) => i % 3 === k)) await visit(p, path, w)
+  const open = async () => (await browser.newContext({ viewport: { width: w, height: 860 } })).newPage()
+  let p = await open(), n = 0
+  for (const path of paths.filter((_, i) => i % 3 === k)) {
+    if (++n % 40 === 0) { await p.context().close(); p = await open() }
+    try { await visit(p, path, w) } catch (e) { bad++; console.log(`${path} (${w}px): ${(e as Error).message.split('\n')[0]}`); p = await open() }
+  }
 })))
 await browser.close(); await server.close()
 console.log(`${paths.length} pages at two widths, ${bad} with problems`)
