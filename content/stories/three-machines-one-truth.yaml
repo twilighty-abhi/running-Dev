@@ -1,0 +1,94 @@
+title: Three machines, one truth
+summary: Watch three etcd members agree on a write, lose one, elect a new leader and survive a network split.
+part: clusters
+minutes: 8
+level: design
+metrics: [{ id: up, label: Members that can talk }, { id: w, label: Writes }, { id: lead, label: Leader }]
+scene:
+  nodes:
+    api: { k: control, at: [1.5, 7], n: API server, sub: wants to write }
+    e1: { k: db, at: [7, 2], n: Member 1, sub: leader }
+    e2: { k: db, at: [11.5, 7], n: Member 2, sub: follower }
+    e3: { k: db, at: [7, 13], n: Member 3, sub: follower }
+  links: [[api, e1, idle], [e1, e2, idle], [e1, e3, idle], [e2, e3, idle]]
+steps:
+  - short: At rest
+    title: One leader, two followers
+    text: |
+      Each member keeps a full copy of the cluster's objects. One of them is the leader, and it alone decides the order of changes. It sends the others a regular heartbeat.
+
+      Two of three is a majority. Remember that number, because everything here follows from it.
+    metrics: { up: 3 of 3, w: Accepted, lead: Member 1 }
+  - short: A write
+    title: A write needs two disks
+    text: |
+      The API server wants to store a new Deployment. The leader writes it to its own disk and sends it to the followers.
+
+      As soon as one follower has also written it to disk, two of three hold it. The leader commits and answers. It does not wait for the slower one.
+    links: [[api, e1], [e1, e2], [e1, e3], [e2, e3, idle]]
+    metrics: { up: 3 of 3, w: Accepted, lead: Member 1 }
+  - short: One down
+    title: A member dies
+    ask:
+      q: Member 3 loses power. What can the cluster still do?
+      options: ["Read only", "Read and write as before", "Nothing until member 3 returns", "Write only small objects"]
+      answer: 1
+      why: Two members are still a majority of three, so writes commit. What has gone is the margin, not the service.
+    text: |
+      Member 3 stops answering. Members 1 and 2 are a majority, so writes continue and nobody outside notices.
+
+      This is the moment to act. The cluster now tolerates no further failure, and nothing except your monitoring will say so.
+    set: { e3: { s: down, sub: no power } }
+    links: [[api, e1], [e1, e2], [e1, e3, cut], [e2, e3, cut]]
+    metrics: { up: 2 of 3, w: Accepted, lead: Member 1 }
+  - short: Repaired
+    title: It returns and catches up
+    text: |
+      Power comes back. Member 3 reads its log from disk, finds the leader and receives what it missed. It does not need a restore.
+
+      If the disk had been destroyed, you would remove this member first and then add a fresh one, in that order.
+    set: { e3: { s: ok, sub: catching up } }
+    links: [[api, e1], [e1, e2, idle], [e1, e3], [e2, e3, idle]]
+    metrics: { up: 3 of 3, w: Accepted, lead: Member 1 }
+  - short: Leader lost
+    title: The leader goes quiet
+    text: |
+      Now member 1 fails. The followers stop hearing heartbeats. After an election timeout, one of them asks to lead.
+
+      With the default timeout this takes around a second or a few. Writes pause while it happens.
+    set: { e1: { s: down, sub: silent }, e3: { sub: follower } }
+    links: [[api, e1, cut], [e1, e2, cut], [e1, e3, cut], [e2, e3]]
+    metrics: { up: 2 of 3, w: Paused, lead: None yet }
+  - short: Election
+    title: A new leader
+    text: |
+      Member 2 gets two votes, its own and member 3's, and leads. A member only votes for a candidate whose log is at least as current as its own, so committed writes are not lost.
+
+      The API server connects to a healthy member and carries on.
+    set: { e2: { sub: new leader, s: ok } }
+    links: [[api, e2], [e2, e3]]
+    metrics: { up: 2 of 3, w: Accepted, lead: Member 2 }
+  - short: A split
+    title: The network splits
+    ask:
+      q: All three are healthy again. Then the network cuts member 2, the leader, off from the other two. Who accepts writes?
+      options: ["Member 2, since it was leader", "Both sides", "Members 1 and 3, after electing a leader", "Nobody until the network heals"]
+      answer: 2
+      why: Only a side with a majority can commit. Member 2 alone cannot, whatever it believed a moment ago. This is why there is no split brain.
+    text: |
+      Member 2 still thinks it leads, but it can no longer get a second disk to agree, so nothing it receives is committed. It steps back.
+
+      On the other side, members 1 and 3 are two of three. They elect a leader and continue.
+    set: { e1: { s: ok, sub: new leader }, e2: { s: off, sub: cut off, tag: no majority }, e3: { sub: follower } }
+    links: [[api, e1], [e1, e3], [e1, e2, cut], [e2, e3, cut]]
+    metrics: { up: 2 of 3, w: Accepted, lead: Member 1 }
+  - short: Healed
+    title: The loner comes back
+    text: |
+      The link returns. Member 2 sees that a newer election has happened, becomes a follower and takes the writes it missed. Anything it had accepted but never committed is discarded, and no client was ever told that it succeeded.
+    set: { e2: { s: ok, sub: follower, tag: "" } }
+    links: [[api, e1], [e1, e2], [e1, e3], [e2, e3, idle]]
+    metrics: { up: 3 of 3, w: Accepted, lead: Member 1 }
+takeaway: A change is real only when a majority has it on disk. That gives up writes when you lose the majority, and in return two halves can never both be right.
+note: Simplified. Real clients connect to any member, elections have randomised timeouts and a pre-vote step, and a removed or replaced member needs a membership change.
+lessons: [clusters/three-or-five, clusters/etcd-care, kubernetes/etcd-and-quorum]
