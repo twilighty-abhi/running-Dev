@@ -1,0 +1,51 @@
+title: Roll back, or fix forward?
+summary: The bad release has already written data in a new format.
+part: safe-delivery
+minutes: 5
+level: diagnose
+brief: |
+  Version 58 went out 40 minutes ago. It stores phone numbers in a new format. It also has a bug: orders above $100 fail, which is 3% of orders.
+
+  Version 57 cannot read the new phone format. About 900 customers have saved their details since the release. Someone has already typed the rollback command and is waiting for you.
+ask: What do you do?
+metrics: [{ id: fail, label: Orders failing, v: 3%, bad: true }, { id: data, label: Customers whose profile breaks, v: "0" }, { id: time, label: Time until fixed, v: "-" }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 6], n: Customers }
+    app: { k: server, at: [5, 6], n: App, sub: v58, s: slow, tag: v58, about: "" }
+    db: { k: db, at: [9, 6], n: Database, sub: two phone formats }
+  links: [[users, app], [app, db]]
+options:
+  - text: Roll back to version 57 now
+    verdict: bad
+    title: Large orders work, and 900 customers cannot check out
+    why: Rollback is the right reflex, and it is wrong here. The old code crashes on data the new code wrote. You swapped a 3% problem for one that hits your most recent customers every time they come back.
+    set: { app: { s: hot, tag: v57 crashes } }
+    links: [[users, app, bad], [app, db, bad]]
+    metrics: { fail: 0.5% and rising, data: "900", time: Unknown }
+  - text: Turn off the code path for large orders, then fix it
+    verdict: best
+    title: Large orders use the old checkout again within a minute
+    why: The new checkout was behind a flag, so you switch it off for large orders and leave the data format alone. The damage stops in a minute, and nobody has to write a careful fix in a hurry.
+    set: { app: { s: ok, tag: "v58, flag off" }, flag: { k: flag, at: [5, 0.5], n: New checkout, sub: "off" } }
+    links: [[users, app], [app, db], [flag, app, dash]]
+    metrics: { fail: 0%, data: "0", time: 1 min }
+  - text: Write the fix and release version 59
+    verdict: ok
+    title: It works, after 25 minutes of failing orders
+    why: Going forward is safe for the data. But a build, a review and a staged release take time, and 3% of orders fail while you wait. Under pressure, people also skip the staged release, which is how one incident becomes two.
+    set: { app: { s: ok, tag: v59 } }
+    metrics: { fail: 3% for 25 min, data: "0", time: 25 min }
+  - text: Restore last night's database backup, then roll back
+    verdict: bad
+    title: You delete a morning of orders
+    why: A backup restore is for lost or ruined data. Nothing here is lost. You would throw away every order since last night to fix a bug in 3% of new ones.
+    set: { db: { s: down }, app: { s: down } }
+    links: [[users, app, cut], [app, db, cut]]
+    metrics: { fail: 100% for an hour, data: Everyone, time: Hours }
+thinking:
+  - What has the new version written that the old one has never seen?
+  - What is the smallest thing I can switch off?
+  - Is this getting worse while I decide?
+takeaway: A rollback is only safe if the old code can read what the new code wrote. Decide that before the release, by shipping the reader first and the writer second.
+lessons: [safe-delivery/way-back, databases/expand-and-contract]

@@ -1,0 +1,10 @@
+- term: Artifact
+  def: The thing a build produces and you deploy, such as a container image. Build it once and move the same one through every stage.
+- term: Bake time
+  def: How long you wait and watch after one stage of a rollout before starting the next.
+- term: Blue/green deployment
+  def: Two complete copies of production. Traffic switches from one to the other at once, and can switch back.
+- term: Canary
+  def: A small share of real traffic sent to a new version, to find problems while few people are affected.
+- term: Trunk-based development
+  def: Everyone merges small changes to one main branch at least daily, instead of keeping long-lived branches.
