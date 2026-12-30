@@ -1,0 +1,44 @@
+- term: Disaster recovery
+  def: Getting IT services back after a large loss, such as a region, an account or most of an estate.
+- term: Business continuity
+  def: Keeping the organisation doing its important work while systems, sites, suppliers or people are missing.
+- term: Recovery point objective (RPO)
+  def: How much recent data may be lost, measured as time.
+- term: Recovery time objective (RTO)
+  def: How long a system may stay unavailable before it must be back.
+- term: Maximum tolerable downtime
+  def: The longest outage of a business process its owner will accept. ISO standards call it the maximum tolerable period of disruption.
+- term: Work recovery time
+  def: The time after a system is restored to check data, re-enter what was lost and clear the backlog.
+- term: Business impact analysis
+  def: A study of what stops, what it costs and how long it can be borne when each business service is unavailable.
+- term: Tier inversion
+  def: A critical service that cannot work without a less critical one, and so inherits its longer recovery time.
+- term: Immutable backup
+  def: A copy that cannot be changed or deleted before a set date, even by an administrator.
+- term: Air gap
+  def: A separation where no network path reaches the copy.
+- term: 3-2-1-1-0
+  def: A backup mnemonic of three copies, two kinds of system, one offsite, one immutable or offline, and no errors on restore checks.
+- term: Pilot light
+  def: A recovery design where data is replicated to a second site and most compute there stays switched off until needed.
+- term: Warm standby
+  def: A small working copy of production that can take some traffic at once and be scaled up.
+- term: Failover
+  def: Moving service from a failed or failing copy to another one.
+- term: Failback
+  def: Returning service to the original site after a failover.
+- term: Reconciliation
+  def: Finding and settling differences between two sets of data, such as writes that reached only the old primary.
+- term: Clean room
+  def: An isolated environment where systems are restored and inspected before they are connected to anything else.
+- term: Dwell time
+  def: How long an intruder was inside before being detected.
+- term: Bootstrap order
+  def: The sequence in which systems must be started when nothing is running.
+- term: Circular dependency
+  def: Two or more systems that each need the other in order to start.
+- term: Tabletop exercise
+  def: A discussion in which people talk through how they would handle a scenario, without touching systems.
+- term: Exit strategy
+  def: A planned way to leave a supplier without stopping the service that depends on them.

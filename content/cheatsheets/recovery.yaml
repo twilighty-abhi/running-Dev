@@ -1,0 +1,65 @@
+title: Recovery and continuity on one page
+sections:
+  - title: Which tool for which threat
+    table:
+      head: [Threat, What helps]
+      cells:
+        - [Machine or zone fails, Replicas already running]
+        - [Region lost, "Copy and rebuild path, or a standby, elsewhere"]
+        - [Data deleted or corrupted, "Earlier copy: point-in-time restore"]
+        - [Credential stolen, "Immutable copy that identity cannot reach, clean rebuild"]
+        - [Account suspended, Copy with another provider]
+        - [SaaS vendor lost, Your own export]
+  - title: Sums
+    numbers:
+      - { n: size / throughput, what: copy time }
+      - { n: notice + decide + RTO + verify, what: must fit inside the maximum tolerable downtime }
+      - { n: longest path, what: recovery time of a dependency graph }
+      - { n: lag x write rate, what: writes lost on an unplanned failover }
+      - { n: "100 TB at 1 Gbit/s", what: "more than 9 days" }
+  - title: Backup review
+    items:
+      - Can one login or one provider action destroy every copy?
+      - Is one copy immutable, and was the retention period tried before it was locked?
+      - Can the encryption key be deleted, and would you hear about it?
+      - Do you alert on the age of the newest restored backup?
+      - Are DNS, identity, state, secrets and SaaS data covered?
+  - title: Strategies
+    table:
+      head: [Shape, Back from a lost region, Helps against deletion]
+      cells:
+        - [Restore elsewhere, hours, "Yes, with earlier copies"]
+        - [Pilot light, about an hour, Only with point-in-time copies]
+        - [Warm standby, minutes, Only with point-in-time copies]
+        - [Two live regions, minutes or less, Only with point-in-time copies]
+  - title: Bootstrap order
+    items:
+      - People and a channel outside your systems
+      - Root access and the domain registrar
+      - Network, DNS, identity
+      - Keys and secrets
+      - Source, artifacts, infrastructure state
+      - Platform, then data, then services by tier, then traffic in steps
+  - title: Deciding to fail over
+    items:
+      - One named decider and a deputy
+      - Signals measured from outside the failing region
+      - A time limit and an agreed data loss
+      - Fence the old primary before promoting
+      - Keep its disk until its extra writes are accounted for
+  - title: After a break-in
+    items:
+      - Contain, and talk on a channel the intruder cannot read
+      - Keep evidence
+      - Build clean, restore data and not machine images
+      - Check accounts, jobs, triggers and grants
+      - Rotate every credential, reconnect in stages
+  - title: India reporting and targets
+    table:
+      head: [Who, Rule]
+      cells:
+        - [CERT-In, "Report listed incidents within 6 h; keep logs 180 days"]
+        - [RBI commercial banks, "DR drills half-yearly for critical systems; report within 6 h"]
+        - [SEBI market institutions, "Declare in 30 min, restore in 45 min more, RPO 15 min, quarterly drills"]
+        - [SEBI other regulated entities, "RTO 2 h, RPO 15 min for critical systems"]
+        - [DPDP (from May 2027), "Detailed breach report within 72 h"]
