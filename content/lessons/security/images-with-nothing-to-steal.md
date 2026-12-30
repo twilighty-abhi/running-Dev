@@ -23,6 +23,9 @@ sources:
   - title: "Codecov: April 2021 post-mortem"
     url: https://about.codecov.io/apr-2021-post-mortem/
     note: A storage key read from an intermediate layer of a public image
+  - title: "Codecov: Bash Uploader security update"
+    url: https://about.codecov.io/security-update/
+    note: Alterations from 31 January 2021, noticed on 1 April through a checksum
   - title: "Docker: Build secrets"
     url: https://docs.docker.com/build/building/secrets/
     note: Secret mounts, and why ARG and ENV keep secrets

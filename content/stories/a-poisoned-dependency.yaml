@@ -47,7 +47,7 @@ steps:
     text: |
       The keys leave over an ordinary HTTPS request. With the publishing token, the same code can add itself to Tiffin's own packages.
 
-      The Shai-Hulud worm of 2025 spread this way, from one maintainer's credentials to hundreds of packages.
+      The Shai-Hulud worm of 2025 worked along these lines, using stolen credentials to spread. CISA counted more than 500 compromised packages.
     links: [[repo, ci], [reg, ci, bad], [ci, out, bad], [ci, keys, bad]]
     set: { out: { s: hot, tag: has the keys } }
     metrics: { run: "Yes", reach: Your packages too }
