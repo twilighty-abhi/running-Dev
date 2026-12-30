@@ -1,0 +1,99 @@
+title: One GPU box, grown into a fleet
+summary: How hosting a language model changes from an API call to several clusters, and what forces each step.
+part: model-serving
+assumes: |
+  The sizes are people who use the feature, not requests, because one pasted document can cost as much as fifty questions. Costs are rough monthly figures for rented GPUs at list prices in late 2026, without salaries. Your own numbers depend on the model, the length of prompts and how busy the GPUs are: work them out in the [sizing lab](/labs/model-fit).
+scene:
+  nodes:
+    users: { k: people, at: [1, 8], n: People who ask, about: "Count their tokens, not their clicks. A few long prompts can fill a GPU while the number of requests stays flat." }
+    app: { k: server, at: [4, 8], n: Your app, about: "It calls one small module of yours, never a provider directly. That module is what lets everything behind it change." }
+stages:
+  - title: Somebody else's GPUs
+    users: A prototype
+    cost: What you use, often under $100 a month
+    page: Nobody
+    skip: GPUs
+    text: |
+      A hosted API answers in a second and costs nothing while nobody asks. The work at this stage is not infrastructure. It is finding out whether the feature is any good.
+
+      Three habits are cheap now: keep every call behind one module, pin the model version, and keep a small set of questions with expected answers.
+    set:
+      api: { k: model, at: [8, 6], n: Hosted model, about: "Pin its version. A model that changes under you is a release you did not make." }
+      evals: { k: repo, at: [8, 12], n: Test questions, about: "Twenty questions with facts that must appear. They decide whether a change ships, at this stage and every later one." }
+    links: [[users, app], [app, api], [evals, api, dash]]
+    watch: ["A contract or a law says the data may not leave.", "The bill, worked out from real traffic, passes the price of a busy GPU."]
+  - title: One box you can rebuild
+    users: One team
+    trigger: A customer's contract said their messages may not leave your network.
+    cost: $500 to $2,500 a month
+    page: Whoever set it up, in working hours
+    skip: Kubernetes, a router, a serving platform
+    text: |
+      One GPU, one serving engine in a container, and a proxy with a login in front of it. The engine's own port stays off the network.
+
+      Limits matter more than speed. Without a cap on prompt length and on waiting requests, one person with a long document makes everyone else wait.
+    set:
+      api: { k: gpu, at: [8.5, 5.5], n: GPU box, about: "Everything on it comes from a script: driver, container, model. It will die one day, and rebuilding it should be dull." }
+      gate: { k: gate, at: [6.2, 9.2], n: Login and limits, about: "Checks who is asking, caps prompt length, and says no quickly when the line is full." }
+      weights: { k: bucket, at: [11.5, 5], n: Model files, about: "Your own copy of a pinned version. Downloading from the internet at start-up is a dependency you will meet at the worst time." }
+      evals: { at: [11.5, 12] }
+      mon: { k: monitor, at: [2.5, 2], n: First word, about: "Time to first word, time between words, requests waiting and memory for conversations. GPU usage alone tells you almost nothing." }
+    links: [[users, app], [app, gate], [gate, api], [weights, api, dash], [evals, api, dash]]
+    watch: ["Every upgrade of the engine is an outage.", "People plan their day around the box being up."]
+  - title: Two of them
+    users: The whole company
+    trigger: A driver update took an hour, during the week when support needed it most.
+    cost: $1,500 to $6,000 a month
+    page: A rota in working hours, with an API as the way out
+    skip: Kubernetes, unless you already run it
+    text: |
+      The second box is for surviving, and for changing one while the other serves. You now pay for a spare that is idle most of the time.
+
+      The hosted API comes back as a fallback. Send it a little real traffic every day, or its key and its prompt will be out of date on the day you need it.
+    set:
+      b2: { k: gpu, at: [8.5, 10.7], n: Second box, about: "The peak has to fit on one of them. If it needs both, you have no spare, only twice the parts that can fail." }
+      gate: { n: Gateway, about: "Sends each request to the box with room, holds the limits, and falls back to the hosted API when both are gone." }
+      weights: { at: [12, 6] }
+      ext: { k: model, at: [6.2, 2.5], n: Hosted model, sub: fallback, about: "A way out that is used every day in small doses, so that it works when you need it." }
+    links: [[users, app], [app, gate], [gate, api], [gate, b2], [gate, ext, dash], [weights, api, dash], [weights, b2, dash], [evals, b2, dash]]
+    watch: ["Three models want four GPUs, and somebody moves them around by hand.", "The load at noon is ten times the load at night."]
+  - title: A pool of GPUs
+    users: Your customers
+    trigger: Four models, six GPUs, and a spreadsheet that said which was where. The spreadsheet was wrong.
+    cost: $10,000 to $60,000 a month
+    page: A full rota, day and night
+    skip: Splitting reading and writing onto separate GPUs
+    text: |
+      This is where Kubernetes earns its place: several models, uneven load and hardware that has to be shared. Scale on the length of the queue, because GPU usage reads 100% whether one person waits or fifty.
+
+      New copies take minutes to load a model. So scaling helps with the shape of the day and not with a sudden spike. Limits handle the spike.
+    set:
+      api: { k: node, n: GPU pool, sub: model A, about: "Nodes with GPUs, and software that hands them to pods. Drivers and firmware become things you roll out carefully." }
+      b2: { k: node, n: GPU pool, sub: model B, about: "The same pool, another model. Quotas decide who gets the last GPU, before two teams have to argue about it." }
+      q: { k: queue, at: [4, 13.5], n: Night work, about: "Summaries and imports that can wait. They fill GPUs that are paid for and idle at night." }
+      evals: { k: pipeline, n: Checks before release, about: "A new prompt, a new model or a new engine setting all pass the same questions first." }
+    links: [[users, app], [app, gate], [gate, api], [gate, b2], [gate, ext, dash], [q, b2, dash], [weights, api, dash], [weights, b2, dash], [evals, b2, dash]]
+    watch: ["Teams wait for your team to add a model.", "The same long instructions are read again and again, millions of times a day."]
+  - title: A fleet of cells
+    users: Many products, several regions
+    trigger: One bad engine setting reached every GPU at once, and every product that used a model stopped.
+    cost: $200,000 a month and up
+    page: A team whose job this is
+    skip: Building your own engine
+    text: |
+      Several clusters that can each fail alone. Changes reach one first and wait, like any other release. The base load runs on reserved GPUs, and the peaks go wherever there is room.
+
+      Quality becomes a signal to watch per kind of hardware, because the same model can answer slightly worse on one of them without a single error.
+    set:
+      api: { n: Cell A, sub: region one, about: "A complete copy: gateway, models, files. A mistake stays inside it." }
+      b2: { n: Cell B, sub: region two, about: "Shares nothing with its neighbour but the way it is built." }
+      qual: { k: monitor, at: [9.5, 1.2], n: Answer quality, about: "The same test questions, asked all day on every kind of hardware. Errors stay at zero while answers get worse." }
+      money: { k: bill, at: [1, 14], n: Cost per answer, about: "Tokens by team and product. Without it, the biggest line on the invoice belongs to nobody." }
+    links: [[users, app], [app, gate], [gate, api], [gate, b2], [gate, ext, dash], [q, b2, dash], [weights, api, dash], [weights, b2, dash], [evals, b2, dash], [qual, api, dash]]
+    watch: ["You will be telling other people what to watch."]
+thinking:
+  - A GPU that waits costs the same as one that works. Know how busy yours really are.
+  - Count tokens. Requests hide the work.
+  - Each stage should be forced by something you can point to. Two people running stage four will spend their time on the platform and none on the model.
+  - Keep the hosted API within reach. It is the cheapest second site you can have.
+lessons: [model-serving/one-gpu-box-to-a-fleet, model-serving/own-gpu-or-api, model-serving/metrics-that-matter]
