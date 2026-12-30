@@ -1,0 +1,51 @@
+title: Cut the bill by Friday
+summary: Finance wants a quarter off the cloud bill in four days, and one tempting cut removes the standby.
+part: cost
+minutes: 5
+level: diagnose
+brief: |
+  It is Monday. Tiffin's cloud bill is $14,000 a month, and the founder needs $3,500 off by Friday because a funding round slipped.
+
+  You find: test environments running all week with $3,000 of compute in them, $1,200 of debug logs that nobody searches, $500 of snapshots of deleted servers, and a database standby that costs $2,900 and has not been used all year. A backup copy in a second account costs $400.
+ask: What do you do?
+metrics: [{ id: saved, label: Saved a month, v: $0 }, { id: risk, label: One machine dies, v: Back in minutes }, { id: undo, label: Can be reversed, v: "-" }]
+scene:
+  nodes:
+    app: { k: server, at: [2, 7], n: Checkout }
+    db: { k: db, at: [6, 7], n: Database, sub: primary }
+    sb: { k: db, at: [10, 7], n: Standby, sub: "$2,900 a month" }
+    test: { k: server, at: [2, 14], n: Test environments, sub: on all week }
+    logs: { k: monitor, at: [10, 14], n: Debug logs, sub: "$1,200 a month" }
+  links: [[app, db], [db, sb, dash], [app, logs, dash]]
+options:
+  - text: Stop test environments outside work hours, turn off debug logs, delete the orphaned snapshots, and report $3,800
+    verdict: best
+    title: The target is met and nothing customers depend on moves
+    why: About $2,100 from 70% of the test compute, $1,200 from logs and $500 from snapshots. Each can be turned back on or, for snapshots, removed only after the owners confirm. Say in the report which savings start today and which appear on next month's bill.
+    set: { test: { s: off, sub: nights and weekends }, logs: { s: ok, sub: info level } }
+    metrics: { saved: "$3,800", risk: Back in minutes, undo: Yes }
+  - text: Remove the standby and the second backup copy
+    verdict: bad
+    title: $3,300 saved, and one failure now means hours of restore
+    why: It is the biggest single line and it looks idle, because that is its job. Without it a dead machine means restoring from backup, and without the second copy one stolen key can take the data and the backup together.
+    set: { sb: { s: ghost, sub: removed } }
+    links: [[app, db], [app, logs, dash]]
+    metrics: { saved: "$3,300", risk: Hours of outage, undo: "Not after data is lost" }
+  - text: Buy a three-year commitment that covers today's usage
+    verdict: bad
+    title: A discount on the waste, for three years
+    why: The discount shows up quickly, which is why it tempts. It charges for the test machines you were about to switch off, and it cannot be undone when the runway question is exactly what is open.
+    set: { test: { s: hot, sub: committed for 3 years } }
+    metrics: { saved: "About $3,000", risk: Back in minutes, undo: "No" }
+  - text: Make every production server and the database one size smaller on Thursday night
+    verdict: ok
+    title: It may work, and you find out at Friday lunch
+    why: Rightsizing is real money, but two days is too little to load test, and the busiest hour comes right after the change. Do it next month, one tier at a time, with a way back.
+    set: { app: { s: slow }, db: { s: slow, sub: smaller } }
+    metrics: { saved: "About $3,500", risk: Slow or down at peak, undo: With a failover }
+thinking:
+  - Which savings have no customer on the other end?
+  - What does each cut change about recovery time and data loss?
+  - What can I undo next week?
+takeaway: Take the savings that have no user first. If the target still needs a cut in safety, put the new recovery time in writing and let the person asking choose it.
+lessons: [cost/the-waste-sweep, cost/when-not-to-optimise, cost/rightsizing-without-an-outage]
