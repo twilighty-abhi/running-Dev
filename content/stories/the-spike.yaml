@@ -1,0 +1,89 @@
+title: A small app meets a big crowd
+summary: A post goes viral at lunch. Watch what breaks first, second and third, and what cheap preparation would have done.
+part: judgement
+minutes: 8
+level: diagnose
+metrics: [{ id: rps, label: Requests a second }, { id: db, label: Database busy }, { id: ok, label: Orders succeeding }]
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    app: { k: server, at: [6, 7], n: App server, sub: also sends photos }
+    db: { k: db, at: [11, 7], n: Postgres, sub: menu and orders }
+  links: [[users, app], [app, db]]
+steps:
+  - short: A quiet day
+    title: Everything fits
+    text: |
+      Tiffin, our fictional lunch app, has 10,000 daily users, one app server and one database. The usual lunch peak is about 60 requests a second.
+
+      Nothing is busy. Nobody has a reason to look.
+    metrics: { rps: "60", db: 15%, ok: 100% }
+  - short: The post
+    title: Ten times the crowd
+    text: |
+      At 12:20 someone with a large following posts about the app. Within minutes the site is taking 600 requests a second.
+
+      There was no warning. There rarely is.
+    links: [[users, app, flow], [app, db, flow]]
+    metrics: { rps: "600", db: 70%, ok: 100% }
+  - short: First break
+    title: The database queue forms
+    ask:
+      q: Traffic is ten times normal. What is likely to give way first on this setup?
+      options: ["The network card", "The database", "The load balancer", "The disk filling up"]
+      answer: 1
+      why: Every visitor loads the menu, and the menu query has no index and no cache. Work that was invisible at 60 a second is now most of what the database does.
+    text: |
+      The menu page runs one slow query on every view. At 60 a second it cost little. At 600 the database is nearly full, and queries wait for each other.
+
+      The app's pool of 20 connections is soon all in use. New requests wait for a connection.
+    set: { db: { s: hot, tag: queries waiting }, app: { s: slow, tag: pool exhausted } }
+    links: [[users, app], [app, db, bad]]
+    metrics: { rps: "600", db: 98%, ok: 60% }
+    bad: [db, ok]
+  - short: Second break
+    title: Everyone taps again
+    text: |
+      Pages time out, so people reload. The phone app retries at once, three times.
+
+      The load now includes the original crowd and their retries. Most of the work the server does is for requests whose senders have already given up.
+    set: { users: { tag: reloading, s: hot } }
+    links: [[users, app, bad], [app, db, bad]]
+    metrics: { rps: "1,800", db: 100%, ok: 10% }
+    bad: [rps, db, ok]
+  - short: Third break
+    title: The server falls over
+    ask:
+      q: Someone proposes starting three more app servers. What happens?
+      options: ["The site recovers at once", "The database gets busier", "The retries stop", "The slow query gets faster"]
+      answer: 1
+      why: The database is the constraint. More app servers bring more connections and more waiting to the one thing that cannot take it.
+    text: |
+      Waiting requests pile up in memory and the app server is killed. It restarts into the same crowd, with nothing cached, and is killed again.
+
+      Removing the post would not help now. The retries keep the pile alive.
+    set: { app: { s: down, tag: restarting } }
+    links: [[users, app, cut], [app, db, idle]]
+    metrics: { rps: "1,800", db: 40%, ok: 0% }
+    bad: [rps, ok]
+  - short: Way out
+    title: Let fewer in
+    text: |
+      The fix on the day is to refuse some traffic. A static "busy, try shortly" page goes in front, the menu is cached for 30 seconds, and the missing index is added without locking the table.
+
+      Traffic is let back in steps.
+    set: { users: { s: ok, tag: some wait }, gate: { k: gate, at: [3.5, 7], n: Limit, sub: excess waits }, app: { s: ok, tag: serving }, db: { s: ok, tag: index added } }
+    links: [[users, gate], [gate, app], [app, db]]
+    metrics: { rps: "600", db: 35%, ok: 85% }
+  - short: Cheap prep
+    title: What an afternoon would have bought
+    text: |
+      A CDN for photos, a 30 second cache on the menu, the index, timeouts on database calls, retries that back off, and a limit that turns excess away early. None of it needs new architecture.
+
+      With the menu served from cache, the database sees orders, which are a small share of the traffic. A load test at ten times the usual peak would have found the query a month earlier.
+    set: { cdn: { k: cdn, at: [3.5, 1.5], n: CDN, sub: photos }, cache: { k: cache, at: [8.5, 1.5], n: Menu cache, sub: 30 seconds }, db: { tag: orders mostly } }
+    links: [[users, cdn], [users, gate], [gate, app], [app, cache], [app, db]]
+    metrics: { rps: "600", db: 20%, ok: 100% }
+takeaway: A spike breaks the busiest shared thing first, then retries keep it broken. Cache the common read, bound the waiting and turn excess away early.
+note: An invented example with round numbers. Real figures depend on your queries and machines, so load test your own.
+lessons: [judgement/queues-and-busy-servers, judgement/find-the-bottleneck, designing-for-failure/load-shedding]

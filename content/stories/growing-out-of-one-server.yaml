@@ -1,0 +1,84 @@
+title: Growing out of one server
+summary: The order in which a real system sensibly grows, with each step forced by a pain.
+part: judgement
+minutes: 8
+level: design
+scene:
+  nodes:
+    users: { k: people, at: [1, 7], n: Customers }
+    one: { k: server, at: [6, 7], n: One server, sub: app and database }
+  links: [[users, one]]
+steps:
+  - short: One box
+    title: Start with one of everything
+    text: |
+      Tiffin, our fictional lunch app, runs the application and Postgres on one server. It has one codebase, one deploy script and nightly backups copied somewhere else.
+
+      The peak is a few requests a second. The server is nearly idle.
+  - short: Lost data
+    title: The first pain is fear
+    text: |
+      Someone runs an update without a `WHERE`. Last night's backup loses a day of orders.
+
+      The database moves to a managed service with point-in-time recovery, and someone restores it once to see that it works.
+    set: { one: { n: App server, sub: application only }, db: { k: db, at: [11, 7], n: Managed Postgres, sub: recovery to a minute }, bak: { k: bucket, at: [11, 12.5], n: Backups } }
+    links: [[users, one], [one, db], [db, bak]]
+  - short: Slow pages
+    title: Photos crowd out orders
+    ask:
+      q: The app server is busy at lunch, mostly sending images. What is the cheapest fix?
+      options: ["A second app server", "Object storage and a CDN for images", "A bigger database", "Splitting images into a service on Kubernetes"]
+      answer: 1
+      why: The work can leave the server altogether. A CDN sends files for less, from nearer the customer, and there is nothing new to run.
+    text: |
+      Images move to object storage behind a CDN. The server goes back to doing the thing only it can do.
+
+      Uploaded files are now outside the server, which matters at the next step.
+    set: { cdn: { k: cdn, at: [3.5, 2], n: CDN and storage, sub: images } }
+    links: [[users, cdn], [users, one], [one, db], [db, bak]]
+  - short: Slow jobs
+    title: Customers wait for email
+    text: |
+      Placing an order sends a receipt and updates a partner before replying. When the mail provider is slow, checkout is slow.
+
+      A jobs table in Postgres and a worker process take that work out of the request. No broker is needed.
+    set: { wk: { k: box, at: [6, 12.5], n: Worker, sub: reads jobs table } }
+    links: [[users, cdn], [users, one], [one, db], [wk, db], [db, bak]]
+  - short: Downtime
+    title: One server is one outage
+    ask:
+      q: The server ran out of memory at lunch and the app was gone for two minutes. It was only 20% busy on average. What is a second server for?
+      options: ["Handling more requests", "Surviving losing one", "Making the database faster", "Storing more images"]
+      answer: 1
+      why: Capacity was never the problem. Two copies mean one can fail, or be replaced during a release, while the other serves.
+    text: |
+      A load balancer and a second app server go in. This works only because sessions and files are no longer on the box.
+
+      The database gets a standby, for the same reason.
+    set: { lb: { k: lb, at: [3.5, 8], n: Load balancer }, one: { at: [7, 5], n: App 1, sub: "" }, two: { k: server, at: [7, 10], n: App 2 }, db: { at: [10.5, 7], sub: primary }, sb: { k: db, at: [13, 4], n: Standby }, wk: { at: [7, 15] }, bak: { at: [11, 13] } }
+    links: [[users, cdn], [users, lb], [lb, one], [lb, two], [one, db], [two, db], [wk, db], [db, sb, dash], [db, bak]]
+  - short: Hot database
+    title: The same question, all day
+    text: |
+      The database is now the busy part. Query statistics show one menu query using most of its time. An index helps. Then the answer is cached, with a short lifetime.
+
+      The cache arrives after the measurement, and it is the first part that can serve something out of date.
+    set: { ca: { k: cache, at: [10.5, 1.5], n: Menu cache } }
+    links: [[users, cdn], [users, lb], [lb, one], [lb, two], [one, ca], [one, db], [two, db], [wk, db], [db, sb, dash], [db, bak]]
+  - short: Heavy reads
+    title: Reports fight with orders
+    text: |
+      Finance runs reports on the primary and lunch slows down. A read replica takes the reports, which can be a few seconds old.
+
+      Orders stay on the primary, because a customer must see what they just did.
+    set: { rep: { k: db, at: [13, 10], n: Read replica, sub: reports } }
+    links: [[users, cdn], [users, lb], [lb, one], [lb, two], [one, ca], [one, db], [two, db], [wk, db], [db, sb, dash], [db, rep, dash], [db, bak]]
+  - short: Not yet
+    title: Everything still missing
+    text: |
+      There is one codebase. There are no microservices, no Kafka, no Kubernetes, no sharding and no second region. Each has a trigger written down, and none has fired.
+
+      The [full blueprint](/blueprints/tiffin) carries on to the sizes where some of them do.
+takeaway: Grow by removing the current pain. Safety comes first, then moving work out of the way, then a second copy, and only then scaling the database.
+note: One plausible order for one kind of app. Yours may hurt in a different place first, and that pain should set the order.
+lessons: [judgement/do-we-need-this-yet, judgement/what-one-machine-can-do, judgement/build-the-seams]
