@@ -23,7 +23,8 @@ export type Segment =
   | { t: 'scene'; data: Scene & { caption?: string } }
   | { t: 'size'; data: { small: Html; medium: Html; large: Html } }
   | { t: 'widget'; data: { id: string } }
-  | { t: 'note'; data: { text: Html } }
+  | { t: 'note' | 'reveal'; data: { text: Html } }
+  | { t: 'rubric'; data: { must: Html[] } }
 export interface LessonFile {
   meta: { title: string; summary: Html; level: Level; minutes: number; verified: string; applies?: string; check: Question[]; models?: string[]; next?: string; sources: Source[] }
   segs: Segment[]; heads: string[]
@@ -46,7 +47,7 @@ export interface Index {
   course: { parts: Part[] }
   lessons: Record<string, { title: string; summary: Html; level: Level; minutes: number; check: number }>
   stories: Record<string, Entry>; incidents: Record<string, Entry>; replays: Record<string, Entry>; blueprints: Record<string, Entry>
-  companies: Record<string, { title: string; summary: Html; order: number }>
+  companies: Record<string, { title: string; summary: Html; order: number }>; capstones: Record<string, { title: string; summary: Html; order: number; time: string }>
   cheatsheets: string[]
 }
 export interface Entry { title: string; summary: Html; part: string; minutes: number; level: Level; steps: number; order?: number; date?: string; org?: string }

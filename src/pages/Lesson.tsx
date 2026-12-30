@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { allLessons, idx, lessonsOf, load, partOf } from '../data.ts'
 import { useKeys, useLoad, useTitle } from '../hooks.ts'
@@ -14,11 +14,17 @@ function Seg({ s, id }: { s: Segment; id: string }) {
   switch (s.t) {
     case 'html': return <Html className="prose" html={s.html} />
     case 'predict': return <div className="prose aside"><Ask id={id} q={s.data} /></div>
+    case 'reveal': return <details className="prose aside"><summary style={{ cursor: 'pointer', fontWeight: 700 }}>Compare with a strong answer, once yours is written</summary><Html className="stack" html={s.data.text} /></details>
+    case 'rubric': return <Rubric id={id} must={s.data.must} />
     case 'note': return <Html className="prose aside" html={s.data.text} />
     case 'size': return <div className="prose"><h2>What to do at your size</h2><dl className="rows">{([['Small', 'about 100 users', s.data.small], ['Medium', 'about 10,000', s.data.medium], ['Large', '1,000,000 or more', s.data.large]] as const).map(([a, b, h]) => <div key={a}><dt>{a}<br /><span className="small quiet" style={{ fontWeight: 500 }}>{b}</span></dt><dd><Html inline html={h} /></dd></div>)}</dl></div>
     case 'scene': return <figure className="dark slab"><SceneView scene={s.data} label={s.data.caption ?? 'Diagram'} />{s.data.caption && <figcaption className="quiet">{s.data.caption}</figcaption>}</figure>
     case 'widget': { const W = widgets[s.data.id]; return W ? <div className="dark slab"><Suspense fallback={<p className="quiet">Loading</p>}><W /></Suspense></div> : null }
   }
+}
+function Rubric({ id, must }: { id: string; must: string[] }) {
+  const [on, setOn] = useState<number[]>([]), flip = (i: number) => { const n = on.includes(i) ? on.filter(x => x !== i) : [...on, i]; setOn(n); if (n.length === must.length) finish(id.split('#')[0], 'capstone: met every point of the rubric') }
+  return <div className="prose"><h2>Score it honestly</h2><div className="opts">{must.map((m, i) => <button key={i} aria-pressed={on.includes(i)} onClick={() => flip(i)}><Html inline html={m} /></button>)}</div><p role="status" className="quiet">{on.length} of {must.length}{on.length === must.length ? '. That is a system you can defend.' : ''}</p></div>
 }
 export function Lesson() {
   const { part = '', slug = '' } = useParams(), id = `${part}/${slug}`, f = useLoad<LessonFile>(load.lesson(id), id), { done } = useStore(), nav = useNavigate()
@@ -54,4 +60,17 @@ export function Company() {
   if (f === null) return <NotFound />
   if (!f) return <Loading />
   return <article className="paper"><div className="in band stack gl"><div className="prose"><p className="small quiet"><Link to="/companies">How others do it</Link></p><h1>{f.meta.title}</h1></div>{f.segs.map((s, i) => <Seg key={i} s={s} id={`company/${id}#p${i}`} />)}<div className="prose"><Sources list={f.meta.sources} verified={f.meta.verified} /><p className="small quiet">Written from public sources. Not affiliated with or endorsed by the company.</p></div></div></article>
+}
+export function Capstones() {
+  useTitle('Capstones')
+  const { done } = useStore(), all = Object.entries(idx.capstones).sort((a, b) => a[1].order - b[1].order)
+  return <div className="in band stack gl"><Head title="Capstones"><p>Projects with no single right answer. Build or write first, score yourself with the rubric, then compare.</p></Head>
+    <ul className="list">{all.map(([i, c]) => <li key={i}><Link className="item" to={`/capstones/${i}`}><span><b>{c.title}</b><br /><Html inline className="quiet" html={c.summary} /></span><span className={done[`capstones/${i}`] ? 'popc' : ''}>{done[`capstones/${i}`] ? 'Done' : c.time}</span></Link></li>)}</ul></div>
+}
+export function Capstone() {
+  const { id = '' } = useParams(), f = useLoad<LessonFile>(load.capstone(id), id)
+  useTitle(f?.meta.title)
+  if (f === null) return <NotFound />
+  if (!f) return <Loading />
+  return <article className="paper" key={id}><div className="in band stack gl"><div className="prose"><p className="small quiet"><Link to="/capstones">Capstones</Link></p><h1>{f.meta.title}</h1></div>{f.segs.map((s, i) => <Seg key={i} s={s} id={`capstones/${id}#p${i}`} />)}</div></article>
 }

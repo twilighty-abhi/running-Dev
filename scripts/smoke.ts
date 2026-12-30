@@ -7,13 +7,13 @@ import { preview } from 'vite'
 import { files, idOf } from './content-lib.ts'
 
 const args = process.argv.slice(2), shots = args.find(a => a.startsWith('--shots='))?.slice(8), only = args.filter(a => a.startsWith('/')), all = args.includes('--all')
-const url = { lessons: '/learn/', companies: '/companies/', stories: '/stories/', incidents: '/incidents/', replays: '/replays/', blueprints: '/blueprints/', cheatsheets: '/cheatsheets/' } as Record<string, string>
+const url = { lessons: '/learn/', companies: '/companies/', capstones: '/capstones/', stories: '/stories/', incidents: '/incidents/', replays: '/replays/', blueprints: '/blueprints/', cheatsheets: '/cheatsheets/' } as Record<string, string>
 const byKind = new Map<string, string[]>()
 for (const f of files()) { const { kind, id } = idOf(f); if (url[kind]) byKind.set(kind, [...(byKind.get(kind) ?? []), url[kind] + id]) }
 const src = join(import.meta.dirname, '../src')
 const { sims } = await import('../src/sims/index.ts'), { drills } = await import('../src/drills/index.ts')
 const catalog = readFileSync(join(src, 'labs/catalog.ts'), 'utf8'), labs = [...catalog.matchAll(/\bid: '([^']+)'/g)].map(m => m[1])
-const fixed = ['/', '/course', '/course/safe-delivery', '/practice', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/nowhere', ...sims.map(s => `/incident/${s.id}`), ...drills.map(d => `/drills/${d.id}`), ...labs.map(l => `/labs/${l}`)]
+const fixed = ['/', '/course', '/course/safe-delivery', '/practice', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/capstones', '/nowhere', ...sims.map(s => `/incident/${s.id}`), ...drills.map(d => `/drills/${d.id}`), ...labs.map(l => `/labs/${l}`)]
 const paths = only.length ? only : [...fixed, ...[...byKind.values()].flatMap(a => (all ? a : a.slice(0, 3)))]
 
 const server = await preview({ preview: { port: 4199, strictPort: false }, logLevel: 'error' }), base = server.resolvedUrls!.local[0].replace(/\/$/, '')

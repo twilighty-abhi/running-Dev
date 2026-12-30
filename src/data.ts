@@ -7,6 +7,7 @@ const incidents = import.meta.glob('../content/incidents/*.yaml')
 const replays = import.meta.glob('../content/replays/*.yaml')
 const blueprints = import.meta.glob('../content/blueprints/*.yaml')
 const companies = import.meta.glob('../content/companies/*.md')
+const capstones = import.meta.glob('../content/capstones/*.md')
 const cheatsheets = import.meta.glob('../content/cheatsheets/*.yaml')
 export const load = {
   lesson: (id: string) => lessons[`../content/lessons/${id}.md`],
@@ -15,6 +16,7 @@ export const load = {
   replay: (id: string) => replays[`../content/replays/${id}.yaml`],
   blueprint: (id: string) => blueprints[`../content/blueprints/${id}.yaml`],
   company: (id: string) => companies[`../content/companies/${id}.md`],
+  capstone: (id: string) => capstones[`../content/capstones/${id}.md`],
   cheatsheet: (id: string) => cheatsheets[`../content/cheatsheets/${id}.yaml`],
   models: () => import('../content/models.yaml'),
 }

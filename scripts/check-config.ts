@@ -25,7 +25,7 @@ for (const f of files().filter(f => f.endsWith('.md') && f.includes(filter))) {
   const src = readFileSync(f, 'utf8'), at = relative(ROOT, f); let i = 0
   for (const m of src.matchAll(/^```([a-z]+)([^\n]*)\n([\s\S]*?)^```$/gm)) {
     const [, lang, tags, code] = m, line = src.slice(0, m.index).split('\n').length, where = `${at}:${line}`
-    if (['predict', 'scene', 'size', 'widget', 'note', 'text'].includes(lang)) continue
+    if (['predict', 'scene', 'size', 'widget', 'note', 'rubric', 'reveal', 'text'].includes(lang)) continue
     i++; count++
     if (lang === 'yaml' && !/\{\{/.test(code)) for (const d of parseAllDocuments(code)) if (d.errors.length) say(where, d.errors[0].message.split('\n')[0])
     if (lang === 'json') try { JSON.parse(code) } catch (e) { say(where, (e as Error).message) }
