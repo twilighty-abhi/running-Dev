@@ -1,0 +1,57 @@
+title: Cost on one page
+sections:
+  - title: The one equation
+    items:
+      - "Bill = usage x rate, plus commitments you did not use"
+      - Cut usage first, then buy a discount on what is left
+      - "Unit cost = total cost / successful units sold"
+      - "Unit cost = fixed / units + marginal"
+  - title: Meters that surprise (AWS us-east-1 list, December 2026)
+    numbers:
+      - { n: "$0.045/GB", what: "NAT gateway processing, plus $0.045 an hour" }
+      - { n: "$0.01/GB", what: "between zones, in each direction" }
+      - { n: "$0.09/GB", what: "internet egress, first 10 TB" }
+      - { n: "$0.005/h", what: "each public IPv4 address, used or idle" }
+      - { n: "$0.50/GB", what: "CloudWatch log ingestion" }
+      - { n: "$0.60/h", what: "EKS cluster in extended support, against $0.10" }
+  - title: Compute choices
+    table:
+      head: [Choice, Up to, You give up]
+      cells:
+        - ["On demand", "-", "Money"]
+        - ["Compute Savings Plan", "66%", "A fixed hourly spend"]
+        - ["EC2 Instance Savings Plan", "72%", "Also family and region"]
+        - ["Spot", "90%", "The promise it stays"]
+  - title: Sums worth knowing
+    items:
+      - "Commitment pays if used more than 1 - discount of the hours"
+      - "Effective savings rate = 1 - paid / on-demand equivalent"
+      - "Payback months = one-off cost / (monthly saving - monthly upkeep)"
+      - "Fleet headroom across zones = zones / (zones - 1)"
+      - "Cost per task = all calls and retries / tasks done right"
+  - title: Waste sweep, reversibly
+    items:
+      - Name an owner before touching anything
+      - Stop or detach, then wait a full business cycle
+      - Snapshot and record config, then delete
+      - Add an expiry rule so it does not return
+      - "Leave standbys and second-account backups alone"
+  - title: Before shrinking anything
+    items:
+      - p99 and peak over a full cycle, not daily averages
+      - Memory, IOPS, network and connections, as well as CPU
+      - Write the signal that means "put it back"
+      - Change one thing, and watch the next real peak
+  - title: Guardrails, fastest first
+    items:
+      - Recursion and retry limits in code
+      - Maximums on every autoscaler and function
+      - Alarms on usage, such as invocations and bytes
+      - Budgets and anomaly detection, as a late backstop
+      - A kill switch you have tried once
+  - title: Stop optimising when
+    items:
+      - The payback is longer than the system will stay as it is
+      - Upkeep eats the saving
+      - A day of work costs more than months of the bill
+      - The cut buys money with recovery time nobody has agreed to
