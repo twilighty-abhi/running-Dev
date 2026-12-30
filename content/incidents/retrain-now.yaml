@@ -1,0 +1,60 @@
+title: Accuracy dropped, retrain now?
+summary: The delivery estimates got worse on Monday, and the retrain button is right there.
+part: mlops
+minutes: 5
+level: diagnose
+brief: |
+  Since Monday, Tiffin's delivery estimates have been too short by 8 minutes on average. Last week they were off by 3. No model was released, and errors and latency are normal.
+
+  Two things happened on Monday. The restaurant tablet app was updated, and a public holiday made lunch quieter than usual. The share of orders with no value for "kitchen queue" went from 2% to 60%. The model treats a missing queue as an empty kitchen.
+
+  A retrain takes 40 minutes. A colleague's mouse is over the button.
+ask: What do you do?
+metrics: [{ id: late, label: Estimates too short by, v: 8 min, bad: true }, { id: missing, label: Orders missing the queue, v: 60%, bad: true }, { id: fix, label: Time to honest estimates, v: "-" }]
+scene:
+  nodes:
+    tab: { k: phone, at: [1, 6], n: Kitchen tablets, sub: updated Monday }
+    feat: { k: db, at: [5, 6], n: Queue feature, sub: 60% empty, s: slow }
+    model: { k: model, at: [9, 6], n: Estimate model, sub: unchanged }
+    users: { k: people, at: [13, 6], n: Customers }
+  links: [[tab, feat, bad], [feat, model], [model, users]]
+options:
+  - text: Retrain on the latest data
+    verdict: bad
+    title: The model learns that an empty queue means a slow kitchen
+    why: The retrain button is for a world that changed. Here the data broke. Trained on it, the model loses the queue signal, and becomes wrong again the day the tablets are fixed.
+    set: { model: { sub: retrained on gaps, s: hot }, feat: { s: hot } }
+    links: [[tab, feat, bad], [feat, model, bad], [model, users, bad]]
+    metrics: { late: 6 min and unstable, fix: "40 min, then wrong again" }
+  - text: Roll back to the previous model version
+    verdict: bad
+    title: Nothing changes
+    why: Rollback is the right reflex after a release, and there was none. Every version reads the same empty field.
+    set: { model: { sub: previous version, s: slow } }
+    links: [[tab, feat, bad], [feat, model], [model, users, bad]]
+    metrics: { late: 8 min, fix: Not fixed }
+  - text: Use the fallback for orders with no queue value, and get the tablet update fixed
+    verdict: best
+    title: Honest estimates in minutes
+    why: Orders without the input get the usual queue for that restaurant and hour, which the pipeline already uses elsewhere. The source gets fixed, the bad days are marked so that no retrain learns from them, and a check on empty values goes in.
+    set: { rule: { k: gate, at: [5, 0.5], n: Usual queue value, s: ok }, model: { sub: fed properly, s: ok }, feat: { sub: being fixed } }
+    links: [[tab, feat, dash], [feat, rule], [rule, model], [model, users]]
+    metrics: { late: 4 min, missing: "covered by the default", fix: 10 min }
+  - text: Add 8 minutes to every estimate
+    verdict: ok
+    title: The average is right and most orders are not
+    why: It stops some angry calls at once. But 40% of orders still have a queue value and are now promised too late, and someone has to remember to remove it.
+    set: { model: { sub: "plus 8 min", s: slow } }
+    metrics: { late: 0 on average, fix: "5 min, with a debt" }
+  - text: Wait for Friday, the holiday probably skewed the week
+    verdict: bad
+    title: Four more days of late food
+    why: The holiday is tempting because it is a real change. It does not explain a field that went from 2% empty to 60% empty.
+    set: { users: { s: hot } }
+    metrics: { late: 8 min, fix: Not before Friday }
+thinking:
+  - Did the world change, or did the data that describes it change?
+  - Which input moved, and who produces it?
+  - What would a model trained on today's data believe?
+takeaway: Look at the inputs before you touch the model. Retraining on broken data turns a fault you can fix into behaviour you have to hunt down.
+lessons: [mlops/retraining, mlops/data-checks]
