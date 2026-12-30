@@ -42,6 +42,9 @@ sources:
   - title: "Ray: Security"
     url: https://docs.ray.io/en/latest/ray-security/index.html
     note: Anyone who reaches the dashboard or client ports can run code
+  - title: "InfoQ: Netflix LLM platform"
+    url: https://www.infoq.com/news/2026/07/netflix-llm-platform/
+    note: A secondary report of Netflix on mismatched Triton and vLLM versions, and pinning them together
 ---
 Most comparisons of serving tools are feature tables. The first column should be "will anyone fix a security hole in it next year", because for some well-known names the answer is no.
 
@@ -87,7 +90,7 @@ large: A serving platform owned by a named team, with a paved path for new model
 
 ## Where it bites
 
-A server bundles engines at particular versions. Netflix reports that mismatched Triton and vLLM versions can stop a deployment from loading, so they test and pin the pair together. Do the same with any two layers.
+A server bundles engines at particular versions. Netflix reports, as summarised by InfoQ, that mismatched Triton and vLLM versions can stop a deployment from loading, so they test and pin the pair together. Do the same with any two layers.
 
 Ray deserves a warning of its own. Its documentation says anyone who can reach the dashboard, Jobs or Client ports can run arbitrary code. Token authentication does not replace network isolation.
 

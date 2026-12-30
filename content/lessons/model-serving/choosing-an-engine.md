@@ -38,7 +38,10 @@ sources:
     note: Parallel slots, continuous batching, metrics and API key
   - title: "Ollama FAQ"
     url: https://docs.ollama.com/faq
-    note: Default context, parallel requests, queue limit and listen address
+    note: Parallel requests, queue limit and listen address
+  - title: "Ollama documentation: Context length"
+    url: https://docs.ollama.com/context-length
+    note: The default context by amount of VRAM
 ---
 The engine is the part that turns GPU memory and GPU time into tokens. Four serious choices cover almost every case, and the default is not a hard call.
 
@@ -58,7 +61,7 @@ why: A 20% speed gain is worth less than a model that loads on the day it is rel
 | **TensorRT-LLM** | The most from NVIDIA hardware, with engineers to tune it | NVIDIA only; 1.3 removed the old engine-build path |
 | **llama.cpp** | Laptops, CPUs, Apple silicon, edge boxes, mixed CPU and GPU | Not built for hundreds of concurrent users |
 
-**Ollama** is a friendly local runner for developers and small internal tools. Its defaults say what it is for: a 4,096 token context, one request at a time per model on most GPU setups, and it listens only on the local machine. Keep it there, or put something with authentication in front.
+**Ollama** is a friendly local runner for developers and small internal tools. Its defaults say what it is for: a context that depends on your GPU memory (about 4,000 tokens below 24 GiB), one request at a time per model on most GPU setups, and it listens only on the local machine. Keep it there, or put something with authentication in front.
 
 Hugging Face's Text Generation Inference is archived. Do not start on it.
 
