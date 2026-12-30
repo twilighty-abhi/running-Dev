@@ -1,0 +1,48 @@
+- term: SLI
+  def: Service level indicator. A measure of how well a service is serving, best written as good events divided by valid events.
+- term: SLO
+  def: Service level objective. The target for an indicator over a window of time.
+- term: SLA
+  def: Service level agreement. A contract that says what happens if a level of service is missed.
+- term: Error budget
+  def: The failure a target allows, which is 100% minus the SLO. It can be spent on releases and experiments.
+- term: Burn rate
+  def: How fast the error budget is being used compared with the rate that would use it up exactly at the end of the window.
+- term: Golden signals
+  def: Latency, traffic, errors and saturation, the four measures Google suggests for any user-facing system.
+- term: Saturation
+  def: How full the most limited part of a system is, including work waiting in line for it.
+- term: Time series
+  def: A sequence of timestamped values identified by a metric name and one set of label values.
+- term: Cardinality
+  def: The number of distinct values or combinations. In a metrics system it decides how many time series exist.
+- term: Histogram
+  def: A metric that counts observations into ranges, so that percentiles can be estimated across many processes.
+- term: Recording rule
+  def: A query that the metrics server runs on a schedule and stores as a new series.
+- term: Span
+  def: One timed step within a trace, with a name, a start, a duration and attributes.
+- term: Distributed trace
+  def: The tree of spans that records the path of one request through several services.
+- term: Tail sampling
+  def: Deciding whether to keep a trace after seeing it, so that errors and slow requests can be kept.
+- term: Head sampling
+  def: Deciding whether to keep a trace when the request starts, before its outcome is known.
+- term: Exemplar
+  def: A sample trace ID attached to a metric measurement, so you can jump from a graph to one request.
+- term: OpenTelemetry Collector
+  def: A program that receives telemetry, filters or changes it, and sends it to one or more backends.
+- term: Incident commander
+  def: The one person who coordinates an incident, delegates the work and makes the decisions.
+- term: Mitigation
+  def: An action that reduces harm to users now, such as a rollback, before the cause is understood.
+- term: Postmortem
+  def: A written review of an incident that records impact, timeline, contributing factors and actions.
+- term: MTTR
+  def: Mean time to recovery. An average of incident durations, which is very noisy when incidents are few and uneven.
+- term: Goodput
+  def: The requests answered correctly and soon enough to be of use, as opposed to all requests received.
+- term: Game day
+  def: A planned exercise where a failure is caused or imitated to test both the system and the people.
+- term: Alert fatigue
+  def: The habit of ignoring alerts that grows when too many of them need no action.
