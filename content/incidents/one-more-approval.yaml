@@ -1,0 +1,51 @@
+title: One more approval?
+summary: After an outage, someone proposes a change board.
+part: people
+minutes: 6
+level: design
+brief: |
+  Last Tuesday a configuration change took checkout down for 40 minutes. It was reviewed by one person, who saw a one line diff. It went to every server at once. Undoing it meant finding who could edit the file.
+
+  The head of operations proposes a board that meets Mondays and Thursdays and approves every production change. The team ships about 25 changes a week. Leadership wants an answer today.
+ask: What do you propose?
+metrics: [{ id: wait, label: Wait before release, v: Hours }, { id: batch, label: Changes released together, v: "1" }, { id: reach, label: Servers hit by a bad change, v: All, bad: true }]
+scene:
+  nodes:
+    dev: { k: person, at: [1, 7], n: Author }
+    ci: { k: pipeline, at: [5, 7], n: Pipeline }
+    prod: { k: server, at: [11, 7], n: All servers, s: hot, tag: config at once }
+  links: [[dev, ci], [ci, prod]]
+options:
+  - text: Accept the board for every change
+    verdict: bad
+    title: Releases bunch up around two meetings
+    why: It looks responsible and answers leadership today. A board sees a ticket, not the effect of a config line. Twice a week with 25 changes means about 12 per release, so the next failure has a dozen suspects and still reaches every server.
+    set: { cab: { k: gate, at: [8, 7], n: Change board, s: slow, tag: Mon and Thu } }
+    links: [[dev, ci], [ci, cab], [cab, prod]]
+    metrics: { wait: Up to 4 days, batch: about 12, reach: All }
+  - text: Stage config changes like code, with one-step undo, and require a second reviewer only for risky paths
+    verdict: best
+    title: The same mistake now reaches one server and is undone in a minute
+    why: It fixes what happened. Config goes to one server first, the pipeline compares error rates and reverts, and changes to shared settings get a reviewer who knows them. Offer leadership a date and a measure, the share of bad changes caught before the second server.
+    set: { prod: { s: ok, tag: one first }, flag: { k: monitor, at: [8, 2], n: Error check, sub: reverts on its own } }
+    links: [[dev, ci], [ci, prod], [flag, prod, dash]]
+    metrics: { wait: Hours, batch: "1", reach: One server }
+  - text: Require two approvals on every change
+    verdict: bad
+    title: Everything slows, and the second signature skims
+    why: It is cheap to switch on. A second person looking at the same one line diff sees what the first saw, the change still goes everywhere at once, and reviews queue.
+    set: { dev: { tag: waits for two } }
+    metrics: { wait: A day or more, batch: Growing, reach: All }
+  - text: Use the board for now, with a date to replace it once staged rollout exists
+    verdict: ok
+    title: Politically easy, and temporary controls tend to stay
+    why: It can buy trust while the real fix is built. It costs batching in the meantime, and it survives unless the end condition is written down and someone owns it. If you take this, limit the board to shared configuration.
+    set: { cab: { k: gate, at: [8, 7], n: Change board, sub: until staged, s: slow } }
+    links: [[dev, ci], [ci, cab], [cab, prod]]
+    metrics: { wait: Up to 4 days, batch: about 12, reach: All }
+thinking:
+  - Which part of the outage would the proposed control have stopped?
+  - What made one line able to reach every server at once?
+  - What does the control do to the size of each release?
+takeaway: Answer an outage with a control that acts on how it happened, which is rarely another signature.
+lessons: [people/change-approval, safe-delivery/config-is-a-deploy, safe-delivery/waves-and-bake-time]
