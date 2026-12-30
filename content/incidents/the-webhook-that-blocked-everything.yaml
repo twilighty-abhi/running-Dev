@@ -1,0 +1,58 @@
+title: Nothing new will start, including the fix
+summary: A policy webhook is down, it fails closed, and its own pods need its permission to be created.
+part: kubernetes
+minutes: 5
+level: diagnose
+brief: |
+  After a node drain, no new pod can be created anywhere. Events say "failed calling webhook ... connection refused".
+
+  The policy service had both replicas on the drained node. Its webhook has failurePolicy Fail and matches every pod in every namespace. Its Deployment wants 2 pods and has 0. Running apps are still serving, and a spare node has room.
+ask: How do you break the circle?
+metrics: [{ id: web, label: Running apps, v: Serving }, { id: new, label: New pods, v: Refused, bad: true }, { id: pol, label: Policy enforced, v: Blocking all }]
+scene:
+  nodes:
+    api: { k: control, at: [6, 7], n: API server }
+    hook: { k: server, at: [11, 2], n: Policy service, sub: 0 of 2, s: down }
+    dep: { k: box, at: [1, 7], n: New pods, sub: refused, s: off }
+    app: { k: node, at: [11, 12], n: Running apps, s: ok }
+  links: [[dep, api, bad], [api, hook, cut], [api, app, idle]]
+options:
+  - text: Save and delete the webhook configuration, let the service start, then restore it narrower
+    verdict: best
+    title: Pods are created again within a minute
+    why: The configuration is the lock, and deleting it does not need the webhook. Once the service is healthy you put it back with its own namespace and kube-system excluded, and check what was created while it was off.
+    set: { hook: { s: ok, sub: 2 of 2 }, dep: { s: ok, sub: created } }
+    links: [[dep, api], [api, hook], [api, app, idle]]
+    metrics: { new: Created, pol: "Off for minutes" }
+  - text: Change failurePolicy to Ignore
+    verdict: ok
+    title: It works, and leaves a policy that silently skips
+    why: Creation resumes because failures are now let through. It is a smaller change than deleting. But every call still waits for a connection that fails, and if nobody turns it back, the control is gone without any sign.
+    set: { dep: { s: ok, sub: created }, hook: { s: slow, sub: recovering } }
+    links: [[dep, api], [api, hook, idle]]
+    metrics: { new: Created, pol: Skipped on error }
+  - text: Scale the policy Deployment to 4 replicas
+    verdict: bad
+    title: Four wanted, none created
+    why: Scaling is the usual cure for too few pods. Each new pod must pass the webhook that has no pods.
+    set: { hook: { sub: 0 of 4 } }
+    metrics: { new: Refused, pol: Blocking all }
+  - text: Restart the API server
+    verdict: bad
+    title: The same rule, after a gap in the control plane
+    why: The configuration is stored in etcd and is read again on start. You added an API outage to a creation outage.
+    set: { api: { s: down, sub: restarting } }
+    links: [[dep, api, cut], [api, hook, cut], [api, app, idle]]
+    metrics: { new: Refused, pol: Blocking all }
+  - text: Uncordon the drained node and wait for the old pods to return
+    verdict: bad
+    title: Nothing returns
+    why: Drained pods were deleted, not paused. Their replacements are new pods, which are refused.
+    set: { hook: { sub: still 0 } }
+    metrics: { new: Refused, pol: Blocking all }
+thinking:
+  - Which object causes the refusal, and does changing it need the broken service?
+  - What is still working that I must not disturb?
+  - What got through while the check was off?
+takeaway: Anything in the write path needs a way out that does not pass through itself. Exclude its own namespace before you need to.
+lessons: [kubernetes/admission-without-outages, designing-for-failure/static-stability]
