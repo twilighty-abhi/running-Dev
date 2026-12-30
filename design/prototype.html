@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevOps course prototype</title>
+<meta name="claude:search" content="Clickable prototype of an interactive DevOps course. The learner runs a fictional lunch delivery app: a steel isometric system that fills in as they learn, a sample lesson with a live calculator, a playable incident with moving graphs, a rollout planning lab, and a progress record with a weekly target. Minimal, near-black, one marigold accent.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=JetBrains+Mono:wght@400;500&family=Urbanist:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0d0d0d;--up:#171717;--line:#343434;--ink:#fff;--ink2:#a8a8a8;--pop:#ffc93c;--red:#ff705c;--ok:#4fdc9f;
+--serif:Gloock,Georgia,serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 17px/1.6 Urbanist,"Avenir Next",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--serif);font-weight:400;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(38px,5.2vw,64px)}h2{font-size:clamp(27px,3vw,38px)}h3{font-size:19px;font-weight:700;line-height:1.3}
+p{max-width:62ch}a{color:inherit;text-underline-offset:4px;text-decoration-color:var(--ink2)}a:hover{text-decoration-color:currentColor}
+.in{max-width:1160px;margin:auto;padding-inline:max(20px,3vw)}
+.band{padding-block:clamp(36px,5vw,72px)}
+.stack{display:grid;gap:14px;align-content:start}.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.quiet{color:var(--ink2)}.small{font-size:15px}.num{font-family:var(--mono)}
+.gap{gap:clamp(40px,5.5vw,80px)}
+/* flat button */
+button,.btn{font:600 16px/1.2 Urbanist,sans-serif;min-height:46px;padding:12px 20px;border:1px solid #5c5c5c;border-radius:0;background:transparent;color:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover:not(:disabled),.btn:hover{border-color:currentColor}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--pop);outline-offset:4px}
+/* plank: a face with two solid edges that disappear when pressed */
+.go{--f:#fff;--r:#b4b4b4;--b:#858585;position:relative;border:0;background:var(--f);color:#0d0d0d;font-weight:700;padding:14px 26px;min-height:50px;margin:0 5px 5px 0;transition:transform .09s}
+.go.pop{--f:#ffc93c;--r:#c4941a;--b:#8f6a0c}
+.go::before,.go::after{content:"";position:absolute;transform-origin:0 0;transition:width .09s,height .09s}
+.go::before{left:100%;top:0;width:5px;height:100%;background:var(--r);transform:skewY(45deg)}
+.go::after{left:0;top:100%;width:100%;height:5px;background:var(--b);transform:skewX(45deg)}
+.go:active:not(:disabled){transform:translate(5px,5px)}.go:active:not(:disabled)::before{width:0}.go:active:not(:disabled)::after{height:0}
+/* tabs */
+.seg{display:flex;flex-wrap:wrap;gap:0 28px}
+.seg button{justify-content:flex-start;border:0;border-bottom:2px solid transparent;padding:10px 0;color:var(--ink2);min-width:44px}
+.seg button:hover:not(:disabled){color:var(--ink)}.seg [aria-pressed=true]{color:var(--ink);border-color:var(--pop)}
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:0 34px;padding-block:14px}
+.logo{display:flex;align-items:center;gap:12px;font:400 20px var(--serif);text-decoration:none;margin-right:auto;min-height:44px}
+nav{display:flex;overflow-x:auto;gap:28px}
+nav a{flex:none;text-decoration:none;font-weight:600;font-size:16px;color:var(--ink2);padding:11px 0;border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink)}nav a[aria-current]{color:var(--ink);border-color:var(--pop)}
+main>section[hidden]{display:none}
+/* home */
+.hero{padding-block:clamp(20px,3vw,40px) clamp(36px,5vw,64px);display:grid;gap:clamp(18px,2.4vw,30px)}
+.top{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;justify-content:space-between}
+.view{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,3fr);gap:clamp(20px,3vw,44px);align-items:center}
+#scene{width:100%;height:auto;display:block;overflow:visible}
+#scene text{font:600 14.500px Urbanist,sans-serif;fill:#a8a8a8;text-anchor:middle}
+#scene .p{cursor:pointer;outline:none}#scene .p:hover text,#scene .sel text{fill:#fff}
+#scene .hit{fill:transparent;stroke:transparent;stroke-width:2}#scene .p:hover .hit{stroke:#5c5c5c}#scene .sel .hit,#scene .p:focus-visible .hit{stroke:var(--pop)}
+.chips{display:none;flex-wrap:wrap;gap:0 20px}.chips button{border:0;padding:8px 0;color:var(--ink2);font-size:16px}.chips .ghost{font-style:italic}.chips [aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px var(--pop)}
+.cap{min-height:190px;align-content:center}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,44px);margin:0;border-top:1px solid var(--line);padding-top:18px}
+.facts dt{color:var(--ink2);font-size:15px}.facts dd{margin:4px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.next{border-top:1px solid var(--line)}
+.next>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:center;padding-block:clamp(24px,3vw,38px);border-bottom:1px solid var(--line)}
+/* lesson: a white page, because it is for reading */
+#v-lesson{background:#fff;color:#0d0d0d;--ink:#0d0d0d;--ink2:#5e5e5e;--line:#dadada;--pop:#a87400}
+.read{max-width:720px;font-size:19px;line-height:1.65}.read h2{margin-top:clamp(20px,3vw,36px)}
+.calc{background:#0d0d0d;color:#fff;--ink:#fff;--ink2:#a8a8a8;--line:#343434;--pop:#ffc93c;padding:clamp(22px,3.4vw,44px);display:grid;gap:22px}
+.calc output{font:400 clamp(40px,6.4vw,76px)/1 var(--serif);display:block}
+.rows{display:grid;border-top:1px solid var(--line);margin:0}.rows div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:16px 0;border-bottom:1px solid var(--line)}.rows dt{font-weight:700}.rows dd{margin:0}
+/* incident */
+.inc{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:clamp(28px,4vw,60px);align-items:start}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.gauges b{display:block;font:400 clamp(30px,3.6vw,44px)/1.1 var(--serif)}.gauges span{font-size:15px;color:var(--ink2);line-height:1.35;display:block;margin-top:4px}
+.bad{color:var(--red)}.good{color:var(--ok)}
+#chart{display:block;width:100%;height:280px}#chart text,#scatter text{font:500 14px Urbanist,sans-serif;fill:var(--ink2)}
+.opts{display:grid;border-top:1px solid var(--line)}
+.opts button{justify-content:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);padding:14px 0;min-height:52px;font-size:17px;gap:14px;width:100%}
+.opts button:hover:not(:disabled){color:var(--pop);border-color:var(--line)}
+.opts [aria-pressed]::before{content:"";flex:none;width:16px;height:16px;border:1.5px solid var(--ink2);transform:rotate(45deg) scale(.8)}
+.opts [aria-pressed=true]::before{background:var(--pop);border-color:var(--pop)}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px;line-height:1.4}#log li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}
+#log time{font:14px/1.5 var(--mono);color:var(--ink2)}
+.report{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;color:var(--ink2)}.report b{display:block;font:400 clamp(34px,5.4vw,68px)/1.05 var(--serif);color:var(--ink)}
+.result{border-top:1px solid var(--line);padding-top:clamp(28px,4vw,52px);outline:none}
+pre{margin:0;overflow-x:auto;font:14px/1.8 var(--mono);background:var(--up);padding:20px}
+.lab{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:start}
+.sites{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px}
+.sites i{aspect-ratio:1;border:1px solid #5c5c5c;color:var(--ink2);display:grid;place-items:center;font:500 14px var(--mono)}
+.sites .arm{border-radius:50%}.sites .new{background:#fff;border-color:#fff;color:#0d0d0d}.sites .hurt{background:var(--red);border-color:var(--red);color:#0d0d0d}
+input[type=range]{width:100%;height:44px;accent-color:var(--pop);margin:0}label{font-weight:700}
+#scatter{display:block;width:100%;height:270px}#plans{margin:0;padding-left:22px;color:var(--ink2);font-size:15px}
+.weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.weeks div{display:grid;gap:6px;font-size:15px;color:var(--ink2);align-content:start}.weeks span{height:26px;border:1px solid var(--line)}.weeks .hit{background:#fff;border-color:#fff}.weeks .now{background:var(--pop);border-color:var(--pop)}.weeks .miss{border:1px dashed var(--red)}
+.cal{display:grid;gap:16px}.cal div{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;gap:14px;align-items:center;font-size:15px}
+.track{position:relative;height:10px;background:var(--line)}.track i{position:absolute;inset:0 auto 0 0;background:#fff}.track u{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--pop)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.list li{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+.cols{columns:2;column-gap:clamp(28px,5vw,72px);border:0}.cols li{break-inside:avoid}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,5vw,72px)}
+footer{padding-block:24px 40px;font-size:15px;color:var(--ink2);border-top:1px solid var(--line)}
+@media(max-width:860px){.view,.inc,.lab,.two{grid-template-columns:minmax(0,1fr)}.cap{min-height:128px;padding-top:14px}}
+@media(max-width:640px){#scene text{display:none}.chips{display:flex}.gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.facts{grid-template-columns:minmax(0,1fr);gap:12px}.next>div{grid-template-columns:minmax(0,1fr)}.sites{gap:5px}.cols{columns:1}.rows div{grid-template-columns:minmax(0,1fr);gap:2px}nav{gap:15px}nav a{font-size:15px}.read{font-size:18px}.report{gap:12px}.report span{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.dot{display:none}.go,.go::before,.go::after{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<a class="logo" href="#home"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 14 24 19.500 13 25 2 19.500Z" fill="#6d6d6d"/><path d="M13 8.500 24 14 13 19.500 2 14Z" fill="#b8b8b8" stroke="#0d0d0d"/><path d="M13 3 24 8.500 13 14 2 8.500Z" fill="#ffc93c" stroke="#0d0d0d"/></svg>DevOps in Depth</a>
+<nav aria-label="Main"><a href="#home">Production</a><a href="#incident">Today's page</a><a href="#lab">Rollout lab</a><a href="#record">Record</a></nav>
+</div></header>
+<main>
+
+<section id="v-home"><div class="in">
+<div class="hero">
+<div class="top"><div class="stack"><h1>Tiffin is yours to run</h1><p class="quiet">A lunch delivery app, busiest at 1 p.m. The outlined parts are ones you have not learned to run yet.</p></div>
+<div class="seg" id="scale" role="group" aria-label="How many people use Tiffin each day"></div></div>
+<div class="view"><svg id="scene" role="group" aria-label="Tiffin's system"></svg><div><div class="chips" id="chips"></div><div class="cap stack" id="cap" aria-live="polite"></div></div></div>
+<dl class="facts" id="facts"></dl>
+</div>
+<div class="next">
+<div><div class="stack" style="gap:8px"><h2>Checkout is failing at lunch</h2><p class="quiet">Today's page. A release went out six minutes ago. About three minutes to play.</p></div><a class="go pop btn" href="#incident">Take the page</a></div>
+<div><div class="stack" style="gap:8px"><h2>A 1% canary tells a small app nothing</h2><p class="quiet">Safe delivery, lesson 6 of 18. Pick up where you stopped.</p></div><a class="go btn" href="#lesson">Continue</a></div>
+<div style="border:0"><p id="weekline"></p><a href="#record">See your record</a></div>
+</div></div></section>
+
+<section id="v-lesson" hidden><div class="in band stack gap" style="gap:clamp(28px,4vw,52px)">
+<div class="read stack" style="gap:20px"><h1>A 1% canary tells a small app nothing</h1>
+<p>The advice to send 1% of traffic to a new version comes from companies where 1% is thousands of requests a second. Copy it at your size and you get a green dashboard that has not seen enough traffic to be anything else.</p>
+<p>A canary is an experiment. Before you trust the result, ask how long it needs to run.</p></div>
+<div class="calc"><h3>How long until a bad release shows itself?</h3>
+<div class="two" style="gap:20px 48px"><div class="stack" style="gap:4px"><span class="quiet" id="cu">People using the app each day</span><div class="seg" id="cusers" role="group" aria-labelledby="cu"></div></div>
+<div><label for="cshare">Canary gets <span id="csharev" class="num"></span> of traffic</label><input type="range" id="cshare" min="1" max="50" value="1"></div></div>
+<div aria-live="polite"><output id="cout" for="cshare"></output><p id="cnote" class="quiet" style="margin-top:10px"></p></div>
+<p class="small quiet">Assumes the bug fails 1 request in 200, and you want to see 10 extra failures before calling it real. Peak traffic is taken as 58 requests a second per 10,000 daily users.</p></div>
+<div class="read stack" style="gap:20px"><h2>What to do at your size</h2>
+<dl class="rows"><div><dt>100 users</dt><dd>Skip the canary. Deploy, run one real order through, and keep the rollback one command away.</dd></div><div><dt>10,000 users</dt><dd>Two servers, so send half the traffic to the new one and watch for five minutes. Crude, and it works.</dd></div><div><dt>1,000,000 users</dt><dd>Now 1% means something. Compare it with a fresh copy of the old version, not with the whole fleet, or you will mistake a cold cache for a bug.</dd></div></dl>
+<h2>Where it still bites</h2>
+<p>Errors are the easy case. A memory leak needs hours. A bug in the monthly invoice needs the end of the month. A crash that only happens on ARM needs an ARM machine in the first group. No traffic percentage fixes those, so decide in advance which failures your canary cannot see, and cover them some other way.</p>
+<h2>When to ignore this lesson</h2>
+<p>If the change cannot be undone, such as dropping a column, a canary is the wrong tool. Make the change reversible first.</p>
+<div class="row" style="margin-top:12px"><a class="go btn" href="#lab" style="--f:#0d0d0d;--r:#5e5e5e;--b:#8f8f8f;color:#fff">Try it on 20 locations</a></div></div>
+</div></section>
+
+<section id="v-incident" hidden><div class="in band stack" style="gap:clamp(28px,4vw,48px)">
+<div class="stack"><h1>Checkout is failing at lunch</h1><p class="quiet">You are on call for Tiffin. Orders began failing after a 12:58 release, and the database is at 100% CPU.</p></div>
+<div class="inc"><div class="stack" style="gap:26px">
+<div class="gauges" id="gauges"></div>
+<div class="stack"><div class="row small quiet" style="gap:6px 24px"><span><svg width="24" height="10" aria-hidden="true"><path d="M0 5H24" stroke="#fff" stroke-width="3.500"/></svg> Orders completed</span><span><svg width="24" height="10" aria-hidden="true"><path d="M0 5H24" stroke="#ff705c" stroke-width="2"/></svg> Requests hitting the database</span><span><svg width="24" height="10" aria-hidden="true"><path d="M0 5H24" stroke="#a8a8a8" stroke-width="1.500" stroke-dasharray="3 4"/></svg> Orders people want to place</span></div>
+<svg id="chart" role="img" aria-label="Requests per second over time"></svg></div>
+<div class="row" id="time"><button id="pause">Pause</button><button id="fast" aria-pressed="false">Speed up</button><button id="again">Start over</button></div>
+</div><div class="stack" id="side" style="gap:22px"></div></div>
+<div id="done"></div>
+<p class="small quiet">A simplified model: one database, steady demand, and every failed request retried up to three times. The numbers are illustrative.</p>
+</div></section>
+
+<section id="v-lab" hidden><div class="in band stack" style="gap:clamp(28px,4vw,52px)">
+<div class="stack"><h1>Ship it to 20 locations</h1><p class="quiet">Five of them, the circles, run on ARM. Four releases in ten carry a bug, and some bugs take 20 minutes to show. You choose how the release spreads.</p></div>
+<div class="lab"><div class="stack" style="gap:28px">
+<div class="stack" style="gap:10px"><label id="wl">Locations in each wave</label><div class="opts" id="waves" role="group" aria-labelledby="wl"></div></div>
+<div><label for="bake">Wait after each wave: <span class="num" id="bakev"></span></label><input type="range" id="bake" min="0" max="60" step="5" value="10"></div>
+<div class="opts"><button id="mixed" aria-pressed="false">Put an ARM location in wave one</button></div>
+<div class="row"><button class="go" id="ship">Ship it</button><button id="many">Average 200 releases</button></div>
+</div><div class="stack" style="gap:22px">
+<div class="sites" id="sites" role="img" aria-label="Twenty locations"></div>
+<p id="shipmsg" aria-live="polite" style="min-height:3.4em">Version 1 is running everywhere.</p>
+<div id="cmp" class="stack" hidden><h3>Your plans, averaged over 200 releases</h3><svg id="scatter" role="img" aria-label="Hours to ship against damage per release"></svg><ol id="plans"></ol></div>
+</div></div>
+<p class="small quiet">A model. Bugs split evenly between ones that show in 2 minutes, ones that show in 20, and ones that only affect ARM. Customers report anything you miss after an hour.</p>
+</div></section>
+
+<section id="v-record" hidden><div class="in band stack gap">
+<div class="two" style="align-items:end"><div class="stack" style="gap:18px"><h1>Your record</h1><p class="quiet">You set the target. A missed session spends some of your budget, the way downtime spends an error budget. Nothing resets to zero.</p><div><span class="quiet small">Sessions a week</span><div class="seg" id="target" role="group" aria-label="Sessions a week"></div></div></div>
+<div class="stack" style="gap:18px"><h3 id="budget"></h3><div class="weeks" id="weeks"></div></div></div>
+<div class="two"><div class="stack" style="gap:20px"><h2>Sure, or right?</h2><p class="quiet">Every prediction asks how sure you are. The bar is how often you were right. The mark is what you claimed.</p><div class="cal" id="cal"></div><p id="calnote"></p></div>
+<div class="stack" style="gap:20px"><h2>Starting to fade</h2><p class="quiet">Skills you showed a while ago. Five minutes keeps them.</p><ul class="list" id="fade"></ul></div></div>
+<div class="stack" style="gap:20px"><h2>The course</h2><ul class="list cols" id="parts"></ul></div>
+<div class="stack" style="gap:18px"><h2>Learning log</h2><pre id="gitlog"></pre><div class="row"><button id="copylog">Copy log</button><button id="reset">Reset prototype</button></div></div>
+</div></section>
+</main>
+<footer><div class="in">Design prototype. Tiffin is fictional, and the progress shown is sample data until you play.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='did-proto-1',calm=matchMedia('(prefers-reduced-motion:reduce)');
+let S={runs:[],target:3,played:0};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const copy=(b,t)=>navigator.clipboard.writeText(t).then(()=>{const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1400)}).catch(()=>{b.textContent='Select the text to copy'});
+
+/* ---------- Production scene ---------- */
+const won=()=>S.runs.some(r=>r.won);
+const U={id:'users',k:'people',n:'Customers',t:'Everyone orders between 12:30 and 1:30. Size for that hour, not for the daily average.'};
+const stages=[
+{u:'100',cost:'$0 to $50 a month',call:'An uptime alert on your phone',skip:'Kubernetes, caches, queues, a second server',
+ p:[{...U,x:170,y:330},{id:'vm',k:'server',n:'One server',x:420,y:300,on:1,t:'The app and Postgres on one machine. At 100 daily users the peak is under one request a second.'},
+ {id:'bak',k:'box',n:'Backups',x:670,y:335,on:1,t:'Copies kept off the server. A backup only counts once you have restored from it.'}],r:[['users','vm'],['vm','bak']]},
+{u:'10,000',cost:'$200 to $2,000 a month',call:'A simple rota of 2 to 5 people',skip:'Sharding, service mesh, a platform team',
+ p:[{...U,x:80,y:300},{id:'lb',k:'slab',n:'Load balancer',x:250,y:290,on:1,t:'Lets you deploy with no downtime and lose a server without anyone noticing. Throughput is not the reason yet.'},
+ {id:'a1',k:'server',n:'App server',x:425,y:205,on:1,t:'The same monolith as before, holding no state, so any copy can take any request.'},
+ {id:'a2',k:'server',n:'App server',x:425,y:375,on:1,t:'The second copy. One can fail, or be replaced during a release.'},
+ {id:'db',k:'db',n:'Postgres',x:600,y:290,on:1,t:'Still one primary database. At this stage it is usually the next thing to run hot.'},
+ {id:'sb',k:'db',n:'Standby',x:745,y:235,t:'A copy ready to take over. You earn it in the databases part, by surviving a failover.'},
+ {id:'bak',k:'box',n:'Backups',x:745,y:355,on:1,t:'Point-in-time recovery, with a restore you have rehearsed.'},
+ {id:'slo',k:'tower',n:'SLO and tracing',x:240,y:150,t:'One target users would recognise, and traces on the paths that matter. Earned in the observability part.'}],
+ r:[['users','lb'],['lb','a1'],['lb','a2'],['a1','db'],['a2','db'],['db','sb'],['db','bak']]},
+{u:'1,000,000',cost:'$20,000 to $200,000 a month',call:'A full rota with a primary and a secondary',skip:'Your own database engine, orchestrator or CI system',
+ p:[{...U,x:70,y:305},{id:'cdn',k:'slab',n:'CDN',x:185,y:250,on:1,t:'Serves images and static files near the customer, so they never reach your servers.'},
+ {id:'shed',k:'gate',n:'Load shedder',x:305,y:310,win:1,t:'Turns some requests away early so the rest succeed. You earn it by recovering today\'s incident.'},
+ {id:'a1',k:'server',n:'App fleet',x:455,y:236,on:1,t:'Still one codebase, with firm boundaries inside it. Copies are added before the lunch peak, not during it.'},
+ {id:'a2',k:'server',n:'App fleet',x:530,y:345,on:1,t:'Releases reach a few servers first. That is the canary you are learning now.'},
+ {id:'wk',k:'server',n:'Workers',x:520,y:475,t:'Receipts and restaurant notices, done outside the request.'},
+ {id:'ca',k:'box',n:'Cache',x:585,y:171,t:'Takes repeated reads off the database, and becomes something you cannot restart carelessly.'},
+ {id:'q',k:'slab',n:'Queue',x:650,y:405,t:'Holds work until workers can take it. Watch the age of the oldest job, not only the count.'},
+ {id:'db',k:'db',n:'Postgres',x:670,y:280,on:1,t:'One primary still, with big tables partitioned. Writes are the next limit.'},
+ {id:'rp',k:'db',n:'Read replicas',x:790,y:220,t:'Serve reads that can be slightly old.'},
+ {id:'bak',k:'box',n:'Backups',x:790,y:340,on:1,t:'In a separate account, so one stolen key cannot delete both.'}],
+ r:[['users','cdn'],['users','shed'],['cdn','shed'],['shed','a1'],['shed','a2'],['a1','ca'],['a1','db'],['a2','db'],['a2','q'],['q','wk'],['db','rp'],['db','bak']]}];
+let st=S.stage??1,sel=null;
+const has=p=>p.id==='users'||p.on||(p.win&&won());
+const poly=(pts,f)=>`<polygon points="${pts.map(p=>p.join()).join(' ')}" fill="${f}"/>`;
+const box=(x,y,w,h,c='s')=>{const d=w/2;return poly([[x-w,y-h],[x,y+d-h],[x,y+d],[x-w,y]],`url(#${c}l)`)+poly([[x+w,y-h],[x,y+d-h],[x,y+d],[x+w,y]],`url(#${c}r)`)+poly([[x,y-d-h],[x+w,y-h],[x,y+d-h],[x-w,y-h]],`url(#${c}t)`)};
+const grad=(id,st,v)=>`<linearGradient id="${id}" ${v?'x2="0" y2="1"':'x2="1" y2="0"'}>${st.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const defs='<defs>'+grad('st',[[0,'#d9d9d6'],[1,'#fbfbf9']])+grad('sl',[[0,'#b9b9b6'],[1,'#77777a']],1)+grad('sr',[[0,'#6e6e70'],[1,'#38383a']],1)+grad('dt',[[0,'#4a4a4c'],[1,'#6a6a6c']])+grad('dl',[[0,'#3a3a3c'],[1,'#242425']],1)+grad('dr',[[0,'#2a2a2b'],[1,'#191919']],1)+grad('tin',[[0,'#5b5b5d'],[.22,'#f7f7f4'],[.42,'#a9a9a8'],[.7,'#e2e2df'],[1,'#444446']])+grad('lid',[[0,'#bcbcba'],[.5,'#ffffff'],[1,'#8c8c8c']])+'</defs>';
+const draw={
+ server:(x,y)=>box(x,y,34,62)+[0,1,2].map(i=>`<path class="d" d="M${x-28} ${y-49+i*17}L${x-6} ${y-38+i*17}" stroke="#2b2b2c" stroke-width="4" fill="none"/>`).join('')+`<path class="d" d="M${x+22} ${y-44}L${x+28} ${y-47}" stroke="#ffc93c" stroke-width="3.500" fill="none"/>`,
+ box:(x,y)=>box(x,y,30,30,'d')+`<path class="d" d="M${x-15} ${y-37.5}L${x+15} ${y-22.5}V${y-2}" stroke="#a9a9a8" stroke-width="3" fill="none"/>`,
+ slab:(x,y)=>box(x,y,42,12)+`<path class="d" d="M${x-14} ${y-5}L${x+12} ${y-18}M${x+1} ${y-19}L${x+12} ${y-18}L${x+9} ${y-11}" stroke="#2b2b2c" stroke-width="2.500" fill="none"/>`,
+ gate:(x,y)=>box(x,y,42,10)+box(x-21,y-10,7,36)+box(x+21,y-10,7,36)+`<path class="d" d="M${x-21} ${y-42}H${x+21}" stroke="#ffc93c" stroke-width="5" fill="none"/>`,
+ tower:(x,y)=>box(x,y,26,10,'d')+box(x,y-10,7,56)+`<circle cx="${x}" cy="${y-78}" r="13" fill="url(#lid)"/><path class="d" d="M${x-7} ${y-76}l4 -5 4 7 5 -8" stroke="#2b2b2c" stroke-width="2" fill="none"/>`,
+ db:(x,y)=>[0,1,2].map(i=>{const b=y-i*19;return `<path d="M${x-33} ${b-16}V${b}A33 15 0 0 0 ${x+33} ${b}V${b-16}Z" fill="url(#tin)"/><ellipse cx="${x}" cy="${b-16}" rx="33" ry="15" fill="${i==2?'url(#lid)':'#2f2f30'}"/>`}).join('')+`<path class="d" d="M${x-14} ${y-54}C${x-14} ${y-82} ${x+14} ${y-82} ${x+14} ${y-54}" stroke="#c9c9c6" stroke-width="3" fill="none"/>`,
+ people:(x,y)=>[[-26,-6],[0,-18],[26,-6],[-13,6],[13,6]].map(([a,b])=>`<path d="M${x+a-8} ${y+b}v-13a8 8 0 0 1 16 0v13z" fill="url(#sl)"/><circle cx="${x+a}" cy="${y+b-28}" r="6.500" fill="#f3f3f0"/>`).join('')};
+const elbow=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,k=(dx/2+dy)/2;return `M${a.x} ${a.y}L${a.x+2*k} ${a.y+k}L${b.x} ${b.y}`};
+const TOP=[105,12,86];
+function scene(){
+ const g=stages[st],by=Object.fromEntries(g.p.map(p=>[p.id,p]));sel=by[sel]?sel:(g.p.find(p=>p.win)||g.p.find(p=>!has(p))||g.p[1]).id;
+ $('scale').innerHTML=stages.map((s,i)=>`<button aria-pressed="${i==st}" data-i="${i}">${s.u} users</button>`).join('');
+ $('facts').innerHTML=[['Costs about',g.cost],['Who gets paged',g.call],['What you leave out',g.skip]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+ const roads=g.r.map(([a,b],i)=>{const d=elbow(by[a],by[b]),live=has(by[a])&&has(by[b]);
+  return `<path d="${d}" fill="none" stroke="${live?'#6a6a6a':'#4a4a4a'}" stroke-width="${live?2:1.5}" ${live?'':'stroke-dasharray="2 6"'} stroke-linejoin="round"/>`+(live&&!calm.matches?`<circle class="dot" r="3.500" fill="#ffc93c"><animateMotion dur="${2.6+i%3*.6}s" begin="${-i*.7}s" repeatCount="indefinite" path="${d}"/></circle>`:'')}).join('');
+ const things=[...g.p].sort((a,b)=>a.y-b.y).map(p=>{const h=has(p),art=draw[p.k](p.x,p.y),x=p.x,y=p.y;
+  return `<g class="p ${p.id==sel?'sel':''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${p.n}${h?'':', not learned yet'}"><path class="hit" d="M${x-58} ${y}L${x} ${y-29}L${x+58} ${y}L${x} ${y+29}Z"/>`+
+  (h?art:`<g stroke="#8a8a8a" stroke-width="1.200" stroke-linejoin="round">${art.replace(/fill="[^"]+"/g,'fill="#0d0d0d"').replace(/<path class="d"[^>]*>/g,'')}</g>`)+
+  `<text x="${x}" y="${y+48}">${p.n}</text></g>`}).join('');
+ $('scene').setAttribute('viewBox',`0 ${TOP[st]} 850 450`);$('scene').innerHTML=defs+roads+things;
+ $('chips').innerHTML=g.p.filter((p,i)=>g.p.findIndex(q=>q.n==p.n)==i).map(p=>`<button data-id="${p.id}" class="${has(p)?'':'ghost'}" aria-pressed="${p.n==by[sel].n}">${p.n}</button>`).join('');
+ const p=by[sel];$('cap').innerHTML=`<h2>${p.n}</h2><p class="quiet">${p.win&&won()?'Turns some requests away early so the rest succeed. You earned it by recovering checkout.':p.t}</p>${p.win&&!won()?'<p><a href="#incident">Take today\'s page</a></p>':has(p)?'':'<p class="small quiet">Not learned yet</p>'}`;
+}
+$('scale').onclick=e=>{const b=e.target.closest('button');if(b){st=+b.dataset.i;S.stage=st;save();scene();$('scale').children[st].focus()}};
+const pick=(e,root)=>{const t=e.target.closest('[data-id]');if(t){sel=t.dataset.id;scene();$(root).querySelector(`[data-id="${sel}"]`)?.focus({preventScroll:true})}};
+$('chips').onclick=e=>pick(e,'chips');$('scene').onclick=e=>pick(e,'scene');
+$('scene').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(e,'scene')}};
+
+/* ---------- Incident model: 5 simulated seconds per tick ---------- */
+const D=900,PER=12;
+const fresh=()=>({t:-6*PER,f:0,admit:1,bug:0,roll:null,down:0,cold:0,extra:0,h:[],burn:0,ok:0});
+function step(s){
+ s.t++;if(s.t==-4*PER)s.bug=1;if(s.roll!=null&&--s.roll<=0){s.bug=0;s.roll=null;s.fixed=1}
+ let c=1000;if(s.bug)c=600;if(s.down>0){s.down--;c=0;if(!s.down)s.cold=5*PER}else if(s.cold>0){s.cold--;c*=.65}if(s.extra)c*=.88;
+ const want=D*s.admit*(1+.02*Math.sin(s.t/5)),o=want*(1+3*s.f),p=c<=0?0:o<=c?1:(c/o)**2.2;
+ s.f+=((1-p)-s.f)*.3;const good=want*p*(1+0)+0,done=Math.min(want,good*(1+(1-p)*.6));
+ s.burn+=Math.max(0,1-done/(D*.98))*(5/60)/43.2;s.h.push([s.t,done,o,s.admit]);
+ s.ok=(s.fixed&&s.admit==1&&done>D*.95)?s.ok+1:0;return s}
+const warm=()=>{const s=fresh();while(s.t<0)step(s);return s};
+const best=(()=>{const s=warm();s.admit=.3;s.roll=PER;while(s.t<40*PER&&s.ok<PER*2){step(s);if(s.fixed&&s.f<.03&&s.admit<1)s.admit=s.admit==.3?.6:1}return s})();
+let s,phase,ans,conf,run,speed=1,log;
+const clock=t=>{const m=784+Math.floor(t/PER);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
+const note=x=>{log.unshift([s.t,x])};
+const causes=['The slow query in the new release','Retries are piling on more work than the database can finish','There are too few app servers','The database process is stuck'];
+function start(){clearInterval(run);run=null;s=warm();phase='guess';ans=conf=null;log=[[0,'You are paged: checkout errors above 50%.'],[-6*PER+2,'Release 418 goes out.']];log[1][0]=-6*PER;$('done').innerHTML='';side();paint()}
+function side(){
+ if(phase=='guess')$('side').innerHTML=`<div class="stack" style="gap:8px"><h2>What is keeping it down?</h2><p class="quiet">Commit before you touch anything. The answer comes at the end.</p></div><div class="opts" id="guess">${causes.map((c,i)=>`<button data-a="${i}" aria-pressed="${ans==i}">${c}</button>`).join('')}</div><div class="stack" style="gap:8px"><span class="quiet">How sure are you?</span><div class="seg" id="sure">${[50,70,90].map(c=>`<button data-c="${c}" aria-pressed="${conf==c}">${c}%</button>`).join('')}</div></div><div><button class="go pop" id="begin" ${ans==null||!conf?'disabled':''}>Start the clock</button></div>`;
+ else $('side').innerHTML=`<h2>${phase=='run'?'What do you do?':'What you did'}</h2>${phase=='run'?`<div class="opts" id="acts"><button data-x="roll" ${s.roll!=null||s.fixed?'disabled':''}>Roll back the release</button><button data-x="add" ${s.extra?'disabled':''}>Add app servers</button><button data-x="boot" ${s.down||s.cold?'disabled':''}>Restart the database</button></div><div class="stack" style="gap:8px"><span class="quiet" id="al">Traffic you let in</span><div class="seg" id="admit" role="group" aria-labelledby="al">${[.3,.6,1].map(a=>`<button data-m="${a}" aria-pressed="${s.admit==a}">${a*100}%</button>`).join('')}</div></div>`:''}<ul id="log"></ul>`;
+ logs()}
+const logs=()=>{const l=$('log');if(l)l.innerHTML=log.slice(0,9).map(([t,x])=>`<li><time>${clock(t)}</time><span>${x}</span></li>`).join('')};
+function paint(){
+ const [t,g,o]=s.h.at(-1),pc=Math.round(Math.min(1,g/(D*.98))*100);
+ $('gauges').innerHTML=[[clock(t),'Time',''],[pc+'%','Orders completing',pc<95?'bad':'good'],[(o/D).toFixed(1)+'<span style="display:inline;font:600 .6em Urbanist,sans-serif;color:inherit"> ×</span>','Database load',o>1000?'bad':''],[(s.burn*100).toFixed(1)+'%','Of the month\'s error budget','']].map(([a,b,c])=>`<div><b class="${c}">${a}</b><span>${b}</span></div>`).join('');
+ const el=$('chart'),w=el.clientWidth||600,h=280,l=34,r=10,b=28,tp=12,x0=-6*PER,x1=Math.max(14*PER,t+PER),X=v=>l+(v-x0)/(x1-x0)*(w-l-r),Y=v=>h-b-Math.min(v,4000)/4000*(h-b-tp);
+ const path=i=>s.h.map((q,j)=>(j?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[i]).toFixed(1)).join('');
+ const every=(x1-x0)/PER>26||w<480?8:4;let tk='';for(let m=x0;m<=x1-PER;m+=every*PER)tk+=`<text x="${X(m)}" y="${h-6}">${clock(m)}</text>`;
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ el.innerHTML=[0,1000,2000,3000,4000].map(v=>`<path d="M${l} ${Y(v)}H${w-r}" stroke="var(--line)"/><text x="${l-8}" y="${Y(v)+5}" text-anchor="end">${v/1000}k</text>`).join('')+tk+
+ `<path d="M${l} ${Y(D)}H${w-r}" stroke="var(--ink2)" stroke-width="1.500" stroke-dasharray="3 5"/><path d="${path(2)}" fill="none" stroke="var(--red)" stroke-width="2"/><path d="${path(1)}" fill="none" stroke="var(--ink)" stroke-width="3.500"/><circle cx="${X(t)}" cy="${Y(g)}" r="6" fill="var(--ink)"/>`;
+ $('pause').disabled=$('fast').disabled=phase!='run';$('pause').textContent=run||phase!='run'?'Pause':'Resume'}
+function tick(){
+ const wasBug=s.bug,wasDown=s.down;for(let i=0;i<speed;i++){step(s);if(s.ok>=PER*2||s.t>=30*PER)break}
+ if(wasBug&&!s.bug){note(s.f>.4?'Rollback done. Orders are still failing.':'Rollback done.');side()}
+ if(wasDown&&!s.down){note('Database is back, with an empty cache.');side()}
+ paint();if(s.ok>=PER*2)end(true);else if(s.t>=30*PER)end(false)}
+const play=()=>{clearInterval(run);run=setInterval(tick,190)};
+function spark(){const a=s.h.filter(q=>q[0]>=0),n=16,k='▁▂▃▄▅▆▇█';return Array.from({length:n},(_,i)=>k[Math.min(7,Math.floor((a[Math.floor(i*(a.length-1)/(n-1))][1])/(D*.98)*7.99))]).join('')}
+function end(w){
+ clearInterval(run);run=null;phase='done';const mins=Math.ceil(s.t/PER),r={won:w,mins,burn:+(s.burn*100).toFixed(1),right:ans==1,conf};const prev=S.runs.filter(q=>q.won).sort((a,b)=>a.burn-b.burn)[0];
+ S.runs.push(r);S.runs=S.runs.slice(-30);save();note(w?'Orders are flowing at full traffic.':'You hand over to the incident commander.');side();paint();
+ const txt=`DevOps in Depth, today's page\n${w?`Recovered in ${mins} min`:'Handed over at 30 min'}, ${r.burn}% of the month's budget\n${spark()}`;
+ $('done').innerHTML=`<div class="result stack" style="gap:clamp(26px,3.4vw,44px)" tabindex="-1" id="rep"><h2>${w?(prev&&r.burn>=prev.burn?'Recovered':prev?'Recovered, and your best run yet':'Recovered'):'It is still down after 30 minutes'}</h2>
+ <div class="report"><div><b>${mins} min</b><span>to ${w?'recover':'hand over'}</span></div><div><b>${r.burn}%</b><span>of the budget spent</span></div><div><b>${(best.burn*100).toFixed(1)}%</b><span>in an expert run</span></div></div>
+ <div class="two"><div class="stack"><h3>${r.right?`You called it, at ${conf}% sure`:`You said: ${causes[ans].toLowerCase()}`}</h3>
+ <p>The release started it. Retries kept it going. Each failed order came back up to three more times, so the database spent its time on requests that had already timed out. Rolling back removes the trigger but leaves the loop.</p>
+ <p>Letting in less traffic breaks the loop. Then you fix the cause and open the doors in steps. More app servers push harder on the part that is already full, and a restart empties the cache at the worst moment.</p>
+ <p>Next time, ask: if I remove the trigger, does it recover by itself?</p></div>
+ <div class="stack"><h3>Share it without spoilers</h3><pre id="share"></pre><div class="row"><button id="cp">Copy result</button><button class="go" id="re">${w?'Beat this run':'Try again'}</button></div>${w?'<p>You earned the load shedder. <a href="#home" >See it in production</a></p>':''}</div></div></div>`;
+ $('share').textContent=txt;$('cp').onclick=e=>copy(e.target,txt);$('re').onclick=()=>{start();scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})};
+ if(w){st=2;sel='shed';S.stage=2;save()}scene();record();$('rep').focus({preventScroll:true});$('rep').scrollIntoView({behavior:calm.matches?'auto':'smooth',block:'nearest'})}
+$('side').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a){ans=+d.a;side();$('guess').children[ans].focus()}else if(d.c){conf=+d.c;side();$('sure').querySelector(`[data-c="${conf}"]`).focus()}
+ else if(b.id=='begin'){phase='run';side();play();paint();$('acts').children[0].focus({preventScroll:true})}
+ else if(d.m){s.admit=+d.m;note(`You let in ${s.admit*100}% of traffic.`);side();$('admit').querySelector(`[data-m="${d.m}"]`).focus()}
+ else if(d.x){if(d.x=='roll'){s.roll=PER;note('Rolling back. It takes a minute.')}if(d.x=='add'){s.extra=1;note('More app servers open more database connections.')}if(d.x=='boot'){s.down=2*PER;note('Database restarting. Nothing works for two minutes.')}side()}};
+$('pause').onclick=()=>{if(run){clearInterval(run);run=null}else play();paint()};
+$('fast').onclick=e=>{speed=speed==1?3:1;e.target.setAttribute('aria-pressed',speed==3);e.target.textContent=speed==3?'Normal speed':'Speed up'};$('again').onclick=start;
+
+/* ---------- Rollout lab ---------- */
+const plans=[['All 20 at once',[20]],['2, then 18',[2,18]],['1, 3, 6, 10',[1,3,6,10]],['1, 1, 2, 4, 5, 7',[1,1,2,4,5,7]]];
+let plan=0,pts=[],shipT;const ARM=[15,16,17,18,19];
+const order=m=>{const x=[...Array(20).keys()];if(m){x.splice(15,1);x.splice(plan==0?0:Math.min(1,plans[plan][1][0]-1),0,15)}return x};
+function release(bug,bake,mixed){ // returns stages, hurt sites, damage in location-minutes, hours
+ const o=order(mixed),seen={fast:2,slow:20,arm:2}[bug],hit=i=>bug!='none'&&(bug!='arm'||ARM.includes(i));let t=0,at={},k=0,fr=[];
+ for(const n of plans[plan][1]){const now=o.slice(k,k+n);k+=n;now.forEach(i=>at[i]=t);fr.push([...Object.keys(at)].map(Number));
+  const last=k==20,wait=last?60:bake,sick=Object.keys(at).map(Number).filter(hit),first=Math.min(...sick.map(i=>Math.max(at[i]+seen,t)));
+  if(sick.length&&first<=t+wait)return{fr,hurt:sick,dmg:sick.reduce((a,i)=>a+first-at[i]+3,0),hrs:(first+3)/60,back:1};
+  t+=wait==60&&last?0:wait+5}
+ return{fr,hurt:[],dmg:0,hrs:t/60}}
+const roll=()=>{const r=Math.random();return r<.6?'none':['fast','slow','arm'][Math.floor((r-.6)/.4*3)]};
+const sites=(on=[],hurt=[])=>$('sites').innerHTML=[...Array(20).keys()].map(i=>`<i class="${ARM.includes(i)?'arm ':''}${hurt.includes(i)?'hurt':on.includes(i)?'new':''}">${hurt.includes(i)?'!':on.includes(i)?'2':'1'}</i>`).join('');
+function labUI(){$('waves').innerHTML=plans.map((p,i)=>`<button data-i="${i}" aria-pressed="${i==plan}">${p[0]}</button>`).join('');$('bakev').textContent=$('bake').value+' min'}
+$('waves').onclick=e=>{const b=e.target.closest('button');if(b){plan=+b.dataset.i;labUI();$('waves').children[plan].focus()}};
+$('bake').oninput=labUI;$('mixed').onclick=e=>e.currentTarget.setAttribute('aria-pressed',e.currentTarget.getAttribute('aria-pressed')!='true');
+const mix=()=>$('mixed').getAttribute('aria-pressed')=='true';
+$('ship').onclick=()=>{clearInterval(shipT);const bug=roll(),r=release(bug,+$('bake').value,mix());let i=0;$('shipmsg').textContent='Version 2 is going out.';
+ const f=()=>{sites(r.fr[i]);if(++i>=r.fr.length){clearInterval(shipT);setTimeout(()=>{sites(r.fr.at(-1),r.hurt);$('shipmsg').textContent=r.back?`${{fast:'The bug showed within two minutes.',slow:'The bug took 20 minutes to show.',arm:'Only ARM machines crashed.'}[bug]} You rolled back with ${r.hurt.length} location${r.hurt.length>1?'s':''} affected, for ${Math.round(r.dmg)} location-minutes of errors.`:`A clean release. The last wave went out after ${r.hrs<.1?'no wait at all':r.hrs.toFixed(1)+' hours'}.`},calm.matches?0:450)}};
+ f();if(r.fr.length>1)shipT=setInterval(f,calm.matches?50:600)};
+$('many').onclick=()=>{const b=+$('bake').value;let d=0,h=0,c=0;for(let i=0;i<200;i++){const r=release(i<120?'none':['fast','slow','arm'][i%3],b,mix());d+=r.dmg;if(!r.back){h+=r.hrs;c++}}
+ const q={n:plans[plan][0],b,m:mix(),d:d/200,h:h/c};pts=pts.filter(z=>!(z.n==q.n&&z.b==b&&z.m==q.m)).slice(-5);pts.push(q);plot();
+ $('shipmsg').textContent=`On average this plan does ${q.d.toFixed(0)} location-minutes of damage per release, and a clean release takes ${q.h.toFixed(1)} hours to reach everyone.`};
+function plot(){$('cmp').hidden=!pts.length;if(!pts.length)return;const el=$('scatter'),w=el.clientWidth||600,h=270,l=40,b=44,mx=Math.max(3,...pts.map(p=>p.h))*1.12,my=Math.max(60,...pts.map(p=>p.d))*1.12,X=v=>l+16+v/mx*(w-l-30),Y=v=>h-b-14-v/my*(h-b-46);
+ el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.innerHTML=`<path d="M${l} 26V${h-b}H${w}" fill="none" stroke="#5c5c5c"/><text x="0" y="14">Damage per release, in location-minutes</text><text x="${w}" y="${h-4}" text-anchor="end">Hours for a clean release to reach everyone</text>`+
+ [0,.5,1].map(f=>`<text x="${l-10}" y="${Y(my*f/1.12)+5}" text-anchor="end">${Math.round(my*f/1.12)}</text><text x="${X(mx*f/1.12)}" y="${h-b+18}" text-anchor="middle">${(mx*f/1.12).toFixed(1)}</text>`).join('')+
+ pts.map((p,i)=>{const x=X(p.h),y=Y(p.d),last=i==pts.length-1;return `<circle cx="${x}" cy="${y}" r="12" fill="${last?'#ffc93c':'#0d0d0d'}" stroke="${last?'#ffc93c':'#fff'}" stroke-width="1.500"/><text x="${x}" y="${y+5}" text-anchor="middle" style="fill:${last?'#0d0d0d':'#fff'};font-weight:700">${i+1}</text>`}).join('');
+ $('plans').innerHTML=pts.map(p=>`<li>${p.n}, ${p.b} min wait${p.m?', ARM in wave one':''}: ${p.d.toFixed(0)} damage, ${p.h.toFixed(1)} hours</li>`).join('')}
+
+/* ---------- Lesson calculator ---------- */
+let cu=1;const CU=[100,10000,1000000];
+function calc(){const sh=+$('cshare').value,u=CU[cu],m=10/(u*.0058*60*sh/100*.005);
+ $('cusers').innerHTML=CU.map((n,i)=>`<button data-i="${i}" aria-pressed="${i==cu}">${n.toLocaleString('en')}</button>`).join('');$('csharev').textContent=sh+'%';
+ $('cout').textContent=m<1?`${Math.max(1,Math.round(m*60))} seconds`:m<90?`${Math.round(m)} minutes`:m<2880?`${Math.round(m/60)} hours`:`${Math.round(m/1440)} days`;
+ $('cnote').textContent=m>1440?'Nobody waits this long. The canary is decoration.':m>30?'Longer than most teams watch. They promote it before it can fail.':m>5?'Workable, if something other than a person is watching.':'Fast enough to trust.'}
+$('cusers').onclick=e=>{const b=e.target.closest('button');if(b){cu=+b.dataset.i;calc();$('cusers').children[cu].focus()}};$('cshare').oninput=calc;calc();
+
+/* ---------- Record ---------- */
+const past=[4,2,3];
+function record(){
+ const T=S.target,now=Math.min(T,1+(S.runs.length?1:0)),miss=past.reduce((a,v)=>a+Math.max(0,T-v),0),allow=T,left=Math.max(0,allow-miss);
+ $('target').innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}" aria-pressed="${n==T}">${n}</button>`).join('');
+ $('budget').textContent=miss>allow?`Budget spent. This week is one short review instead of new lessons.`:left==allow?`Full budget: you can miss ${allow} session${allow>1?'s':''} this month and stay on target.`:`You can miss ${left} more session${left==1?'':'s'} this month and stay on target.`;
+ $('weeks').innerHTML=[...past.map((v,i)=>[['3 weeks ago','2 weeks ago','Last week'][i],v,1]),['This week',now,0]].map(([n,v,old])=>`<div role="img" aria-label="${n}: ${Math.min(v,T)} of ${T} sessions">${Array.from({length:T},(_,i)=>`<span class="${i<v?(old?'hit':'now'):old?'miss':'left'}"></span>`).join('')}${n}</div>`).join('');
+ $('weekline').textContent=now>=T?`Target met: ${now} of ${T} sessions. Anything more is a bonus.`:`${now} of ${T} sessions done. ${left?`You can still miss ${left} this month.`:'A short review counts.'}`;
+ const base={50:[6,11],70:[9,15],90:[7,10]};S.runs.forEach(r=>{base[r.conf][1]++;if(r.right)base[r.conf][0]++});
+ $('cal').innerHTML=Object.entries(base).map(([c,[a,b]])=>`<div><span>Said ${c}%</span><span class="track" role="img" aria-label="Right ${a} of ${b}"><i style="width:${a/b*100}%"></i><u style="left:${c}%"></u></span><span class="num">${a} of ${b}</span></div>`).join('');
+ const [a,b]=base[90],pc=Math.round(a/b*100);$('calnote').textContent=pc<85?`When you feel certain, you are right ${pc}% of the time. Check one more graph before you act.`:'When you feel certain, you usually are right.';
+ $('fade').innerHTML=[['Quorum with five nodes','24 days'],['Which releases cannot be rolled back','18 days'],['Little\'s law','15 days']].map(([x,y])=>`<li><span>${x}</span><span class="small quiet">${y}</span></li>`).join('');
+ $('parts').innerHTML=[['Judgement: scale, cost, complexity',100],['Safe delivery',28],['Linux and containers',0],['Kubernetes inside',0],['Running clusters',0],['Observability and SRE',0],['Databases',0],['MLOps',0],['Serving models',0],['Infrastructure as code',0],['Networks and own hardware',0],['Designing for failure',0],['Disaster recovery',0],['Cost and FinOps',0],['Security and supply chain',0],['Platforms and developer experience',0],['People and organisations',0]].map(([n,v])=>`<li><span class="${v?'':'quiet'}">${n}</span>${v?`<span class="small" style="color:var(--pop)">${v==100?'Done':v+'%'}</span>`:''}</li>`).join('');
+ const lines=[...S.runs.slice(-4).reverse().map(r=>`today  incident: ${r.won?`recover checkout in ${r.mins} min`:'hand over checkout outage'}, ${r.burn}% budget`),'Tue    lesson: canaries as experiments','Mon    drill: users to requests, 9 of 10','Sat    lab: rollout planner, damage 41 to 12','Fri    finish part: judgement'];$('gitlog').textContent=lines.join('\n')}
+$('target').onclick=e=>{const b=e.target.closest('button');if(b){S.target=+b.dataset.n;save();record();$('target').children[S.target-1].focus()}};
+$('copylog').onclick=e=>copy(e.target,$('gitlog').textContent);
+$('reset').onclick=()=>{S={runs:[],target:3};save();st=1;sel=null;pts=[];scene();start();record();plot()};
+
+/* ---------- Views ---------- */
+const views=['home','lesson','incident','lab','record'];
+function show(first){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'home';views.forEach(x=>$('v-'+x).hidden=x!=v);
+ document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')=='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v!='incident'&&run){clearInterval(run);run=null}if(v=='incident')paint();if(v=='lab')plot();if(!first)scrollTo(0,0)}
+addEventListener('hashchange',()=>show());
+start();scene();labUI();sites();record();show(true);
+const ro=new ResizeObserver(()=>{if(!$('v-incident').hidden)paint();if(!$('v-lab').hidden)plot()});ro.observe(document.body);
+}
+</script>
+</body>
+</html>
