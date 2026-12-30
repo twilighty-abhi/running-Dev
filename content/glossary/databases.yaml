@@ -1,0 +1,48 @@
+- term: Write-ahead log
+  def: The append-only record of changes that a database writes before changing its data files. Recovery, replication and point-in-time restore are built from it.
+- term: Checkpoint
+  def: The moment changed pages are written from memory to the data files, so that crash recovery need not replay older log.
+- term: Point-in-time recovery
+  def: Restoring a base backup and replaying the log up to a chosen moment, such as just before a bad statement.
+- term: Base backup
+  def: A physical copy of the whole database cluster, taken while it runs. It is the starting point for replaying the log.
+- term: Replication slot
+  def: A bookmark on the primary that makes it keep log until a particular consumer has received it.
+- term: Replication lag
+  def: How far a copy is behind the primary, measured in bytes of log or in time.
+- term: Logical replication
+  def: Sending row changes for chosen tables, not disk bytes. It works across major versions and does not copy schema changes.
+- term: Synchronous replication
+  def: A commit that waits for one or more standbys before the client hears yes.
+- term: Split brain
+  def: Two servers both acting as primary and accepting different writes.
+- term: Fencing
+  def: Making certain the old primary can no longer write before a new one starts.
+- term: Connection pooler
+  def: A process that shares a few database connections among many clients and queues the rest.
+- term: MVCC
+  def: Multiversion concurrency control. An update writes a new row version, so readers and writers do not block each other.
+- term: Bloat
+  def: Space in tables and indexes taken up by dead row versions or left empty after them.
+- term: HOT update
+  def: A PostgreSQL update that needs no new index entries because no indexed column changed and the page had room.
+- term: Transaction ID wraparound
+  def: The point where the 32 bit transaction counter would reuse old numbers. PostgreSQL stops accepting writes before that happens.
+- term: Lock queue
+  def: The line of sessions waiting for a lock. A waiting strong lock makes later requests wait behind it.
+- term: Expand and contract
+  def: Changing a schema by adding the new shape, moving over to it, and removing the old shape later.
+- term: Backfill
+  def: Filling a new column or table from existing data, usually in small batches.
+- term: Shard key
+  def: The column that decides which shard a row lives on.
+- term: Sharding
+  def: Splitting one set of data across several primary databases so that each holds and writes a part.
+- term: Partitioning
+  def: Splitting one table into smaller pieces inside one database server.
+- term: In-sync replicas
+  def: The Kafka replicas of a partition that are caught up with its leader. Acknowledged writes wait for all of them.
+- term: Consumer lag
+  def: How far a consumer is behind the newest message, in messages or in time.
+- term: Write skew
+  def: Two transactions read the same facts, change different rows, and together break a rule that each alone kept.
