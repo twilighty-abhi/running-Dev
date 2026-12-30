@@ -42,7 +42,7 @@ footer{padding-block:24px 40px;font-size:15px;color:var(--ink2);border-top:1px s
 .scene{width:100%;height:auto;display:block;overflow:visible;max-height:min(66vh,560px)}
 .scene text{font:600 14.5px var(--sans);fill:#c4c4c4;text-anchor:middle}.scene .sub{font-size:13px;font-weight:500;fill:#a8a8a8}.scene .sub.hot,.scene .sub.down{fill:#ff705c;font-weight:700}.scene .sub.slow{fill:#ffc93c}
 .thing{transition:transform .55s cubic-bezier(.3,.7,.2,1);animation:in .4s}@keyframes in{from{opacity:0}}
-.thing.off .art{opacity:.45}.thing.dim .art{opacity:.3}.thing .art{transition:opacity .6s}.thing .floor{fill:transparent;stroke:transparent;stroke-width:2}
+.thing.off .art{opacity:.45}.thing.dim .art{filter:brightness(.36)}.thing .floor{fill:transparent;stroke:transparent;stroke-width:2}
 .thing.hot .floor{stroke:#ff705c;fill:#ff705c22}.thing.down .floor{stroke:#ff705c;stroke-dasharray:4 5}.thing.slow .floor{stroke:#ffc93c;stroke-dasharray:2 5}
 .thing.ghost .art,.thing.down .art{stroke:#8a8a8a;stroke-width:1.2;stroke-linejoin:round}.thing.ghost text{fill:#a8a8a8}
 .thing.can{cursor:pointer;outline:none}.thing.can:hover text{fill:#fff}.thing.can:hover .floor{stroke:#5c5c5c}.thing.sel .floor,.thing.can:focus-visible .floor{stroke:var(--pop);stroke-dasharray:none}.thing.sel text{fill:#fff}
