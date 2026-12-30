@@ -1,0 +1,102 @@
+title: One request and its bill
+summary: Follow one request across zones, a NAT gateway, a database and out to the internet, and add up what each hop charges.
+part: cost
+minutes: 7
+level: diagnose
+note: Tiffin is fictional. Figures assume 10 million such requests a month at AWS us-east-1 list prices in December 2026, rounded, without free tiers or discounts.
+metrics: [{ id: run, label: "This path, per month" }, { id: hop, label: This hop adds }]
+scene:
+  nodes:
+    phone: { k: phone, at: [1, 7], n: Customer }
+    lb: { k: lb, at: [4, 7], n: Load balancer }
+    app: { k: server, at: [7, 7], n: Order service, sub: zone A }
+    menu: { k: server, at: [7, 1.5], n: Menu service, sub: zone B }
+    db: { k: db, at: [11, 1.5], n: Database, sub: with standby }
+    nat: { k: gate, at: [9.5, 7], n: NAT gateway }
+    store: { k: bucket, at: [13, 7], n: Object storage }
+    logs: { k: monitor, at: [10, 13], n: Log service }
+  links: [[phone, lb, idle]]
+steps:
+  - short: In
+    title: The request arrives
+    text: |
+      A customer opens their order history. The request comes in from the internet, and inbound data is free.
+
+      The load balancer is not. It charges about $16 a month for existing, plus a usage charge.
+    links: [[phone, lb], [lb, app]]
+    set: { lb: { tag: $16 + usage } }
+    metrics: { run: $16, hop: $16 }
+  - short: Zones
+    title: A call to the other zone
+    text: |
+      The order service asks the menu service for dish names. It happens to pick a copy in zone B. About 50 KB crosses the boundary, billed at $0.01 per GB on the way out and again on the way in.
+
+      500 GB a month costs about $10. Small here, and it grows with every chatty service you add.
+    links: [[lb, app], [app, menu]]
+    set: { menu: { tag: $10 } }
+    metrics: { run: $26, hop: $10 }
+  - short: Database
+    title: The database charges by the hour
+    text: |
+      The query is free in the sense that no meter counts it. A db.m8g.large with a standby costs about $245 a month whether it serves this request or none.
+
+      Fixed cost. It falls per order as you grow, until the day you need the next size.
+    links: [[app, db]]
+    set: { db: { tag: $245 fixed } }
+    metrics: { run: $271, hop: $245 }
+  - short: NAT
+    title: The long way to storage
+    ask:
+      q: The service reads a 500 KB receipt image from object storage in the same region, from a private subnet through the NAT gateway. What is the monthly processing charge for 10 million reads?
+      options: ["Nothing, it stays in the region", "About $22", "About $225"]
+      answer: 2
+      why: 10 million x 500 KB is 5,000 GB, and each GB through the NAT gateway costs $0.045.
+    text: |
+      The transfer to storage is free. The gateway in the path is not. It charges for every gigabyte it processes, plus its own hours.
+
+      This is now one of the largest lines in the walk, and nobody chose it.
+    links: [[app, nat, bad], [nat, store, bad]]
+    set: { nat: { s: hot, tag: $225 + hours } }
+    metrics: { run: $496, hop: $225 }
+  - short: Logs
+    title: Telling the story to the logs
+    text: |
+      The service writes 4 KB of logs for the request. That is 40 GB a month, ingested at $0.50 per GB.
+
+      Turn on debug logging and this line can grow ten times over without any new traffic.
+    links: [[app, logs]]
+    set: { logs: { tag: $20 } }
+    metrics: { run: $516, hop: $20 }
+  - short: Out
+    title: The answer leaves
+    text: |
+      The response is 200 KB of uncompressed data. 2 TB a month goes to the internet at $0.09 per GB, about $180.
+
+      The customer asked for a list of ten orders.
+    links: [[app, lb, back], [lb, phone, back]]
+    set: { phone: { tag: $180 } }
+    metrics: { run: $696, hop: $180 }
+  - short: Free route
+    title: One route removes the biggest surprise
+    text: |
+      A gateway endpoint for object storage has no charge. A route table now sends storage traffic around the NAT gateway.
+
+      The service did not change. Check bucket policies first, because requests now arrive from a different source.
+    links: [[app, store], [app, db]]
+    set: { nat: { s: off, tag: other traffic only }, store: { s: ok, tag: by endpoint } }
+    metrics: { run: $471, hop: "-$225" }
+  - short: Smaller
+    title: Send less
+    ask:
+      q: Compression and paging shrink the response from 200 KB to 40 KB. What happens to the internet line of $180?
+      options: ["It falls to about $36", "It stays, because requests are the same", "It falls to about $150"]
+      answer: 0
+      why: The meter counts bytes, and there is one fifth as many.
+    text: |
+      Compression and returning ten orders, not all of them, cut the response to a fifth. The customer's phone is faster too.
+
+      The path now costs about $327 a month, and most of that is the database that keeps the data safe.
+    links: [[app, db], [app, lb, back], [lb, phone, back]]
+    set: { phone: { s: ok, tag: $36 } }
+    metrics: { run: $327, hop: "-$144" }
+takeaway: Follow the bytes of one request. The charges you did not choose are usually the ones a route, a setting or a smaller response removes.
