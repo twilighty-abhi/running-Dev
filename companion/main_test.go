@@ -15,7 +15,7 @@ func TestExercisesAreComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) < 8 {
+	if len(all) < 9 {
 		t.Fatalf("only %d exercises", len(all))
 	}
 	course, err := os.ReadFile("../content/course.yaml")
