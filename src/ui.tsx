@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import type { Kind } from './look.ts'
+import { Glyph } from './scene/Scene.tsx'
 import { answer, useStore } from './store.ts'
 import type { Level, Question, Source } from './types.ts'
 
@@ -24,15 +26,24 @@ export const LEVEL: Record<Level, string> = { recap: 'Recap', operate: 'Operate'
 export function Head({ title, children, back }: { title: ReactNode; children?: ReactNode; back?: ReactNode }) {
   return <div className="stack">{back && <p className="small quiet">{back}</p>}<h1>{title}</h1>{children && <div className="quiet">{children}</div>}</div>
 }
+/** The coloured opening of an index page. */
+export function Open({ title, children, back, art, action }: { title: ReactNode; children?: ReactNode; back?: ReactNode; art: Kind; action?: ReactNode }) {
+  return <div className="open sun"><div className="in"><div className="stack g20"><Head title={title} back={back}>{children}</Head>{action}</div><Glyph k={art} size={280} /></div></div>
+}
+export const Tick = ({ on }: { on: boolean }) => <span className={`dot ${on ? 'on' : ''}`}>{on && <><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7.500 5.500 11 12 3.500" fill="none" stroke="currentColor" strokeWidth="2.500" strokeLinecap="round" strokeLinejoin="round" /></svg><span className="sr">Done</span></>}</span>
+export const Bar = ({ n, of, label }: { n: number; of: number; label: string }) => <div className="bar" role="img" aria-label={label}><i style={{ width: `${of ? (n / of) * 100 : 0}%` }} /></div>
+export interface CardRow { to: string; k: Kind; t: string; s: string; foot?: ReactNode }
+export const Cards = ({ rows, wide }: { rows: CardRow[]; wide?: boolean }) =>
+  <ul className={`cards ${wide ? 'wide' : ''}`}>{rows.map(r => <li key={r.to}><Link className="card" to={r.to}><Glyph k={r.k} size={wide ? 96 : 84} /><span><b>{r.t}</b><Html inline className="quiet" html={r.s} /></span>{r.foot && <span className="foot">{r.foot}</span>}</Link></li>)}</ul>
 
 /** One question: choose, say how sure you are, then see why. */
-export function Ask({ id, q, onDone, compact }: { id: string; q: Question; onDone?: (right: boolean) => void; compact?: boolean }) {
+export function Ask({ id, q, onDone }: { id: string; q: Question; onDone?: (right: boolean) => void }) {
   const [pick, setPick] = useState<number>(), [conf, setConf] = useState<number>()
   const shown = conf !== undefined, right = pick === q.answer
   const lock = (c: number) => { setConf(c); answer(id, c, right); onDone?.(right) }
   return (
     <div className="stack g20">
-      <Html inline html={q.q} className={compact ? 'verdict' : 'verdict'} />
+      <Html inline html={q.q} className="verdict" />
       <div className="opts">
         {q.options.map((o, i) => <button key={i} disabled={shown} aria-pressed={pick === i} className={shown ? (i === q.answer ? 'yes' : i === pick ? 'no' : 'dim') : ''} onClick={() => setPick(i)}>{o}</button>)}
       </div>
@@ -50,6 +61,10 @@ export function Sources({ list, verified, applies }: { list: Source[]; verified?
   </div>
 }
 
+/** What each colour in a chart stands for, shown as a swatch so that it holds in light and dark. */
+export const Legend = ({ items }: { items: [color: string, label: string][] }) =>
+  <ul className="legend">{items.map(([c, l]) => <li key={l}><i style={{ background: c }} />{l}</li>)}</ul>
+
 export const Gauges = ({ items }: { items: { v: ReactNode; label: string; tone?: 'bad' | 'good' | '' }[] }) =>
   <div className="gauges">{items.map(g => <div key={g.label}><b className={g.tone || undefined}>{g.v}</b><span>{g.label}</span></div>)}</div>
 
@@ -66,5 +81,5 @@ export function Slider({ id, label, value, min, max, step = 1, show, onChange }:
   return <div><label htmlFor={id}>{label}: <span className="num">{show ?? value}</span></label><input id={id} type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(+e.target.value)} /></div>
 }
 export function Choice<T extends string | number>({ label, value, options, onPick }: { label: string; value: T; options: [T, ReactNode][]; onPick: (v: T) => void }) {
-  return <div className="stack g8" role="group" aria-label={label}><h3>{label}</h3><div className="opts">{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>
+  return <div className="stack g8" role="group" aria-label={label}><p className="h3">{label}</p><div className="opts">{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>
 }
