@@ -5,6 +5,18 @@ Notable changes. The format follows [Keep a Changelog](https://keepachangelog.co
 
 ## Unreleased
 
+## 0.11.0 (2026-12-31)
+
+### Changed
+
+- A new front page. It says that this is an advanced DevOps course, who it is for, what you should know first and what is in
+  it, next to a live incident you can answer straight away.
+- Below that: who should look elsewhere, all 18 parts with their topics, one lesson taken apart, and plain answers about
+  price, time and who wrote it. The numbers are counted from the content.
+- People who come back see their next lesson and today's incident first.
+- Page title, description, link preview and README say the same thing, and search engines are told that it is a course.
+- Rush hour moved from the front page to the games.
+
 ## 0.10.0 (2026-12-31)
 
 ### Added
