@@ -6,18 +6,19 @@ import { parse } from 'yaml'
 import { drills } from '../src/drills/index.ts'
 import { games } from '../src/games/catalog.ts'
 import { sims } from '../src/sims/index.ts'
+import { HEADLINE, lead, NAME, NEEDS, REPO, TITLE } from '../src/site.ts'
 import { buildIndex, files, idOf, parseLesson, renderYaml, ROOT, type Segment } from './content-lib.ts'
 
 const DIST = join(ROOT, 'dist'), BASE = process.env.BASE ?? '/running-Dev/', SITE = 'https://twilighty-abhi.github.io' + BASE
 const shell = readFileSync(join(DIST, 'index.html'), 'utf8'), esc = (s: string) => s.replace(/&(?!\w+;|#)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), plain = (h = '') => String(h).replace(/<[^>]+>/g, '')
 const { index } = buildIndex(), urls: { path: string; date?: string }[] = []
 const link = (p: string, t: string) => `<li><a href="${BASE}${p}">${esc(t)}</a></li>`
-function page(path: string, title: string, about: string, body: string, date?: string) {
-  const full = path ? `${title} · Running Dev` : 'Running Dev: advanced DevOps, learned by running it', d = esc(plain(about)).slice(0, 300), url = SITE + path
+function page(path: string, title: string, about: string, body: string, date?: string, head = '') {
+  const full = path ? `${title} · Running Dev` : TITLE, d = esc(plain(about)).slice(0, 300), url = SITE + path
   const html = shell
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(full)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${d}`).replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${d}`).replace(/(<meta property="og:url" content=")[^"]*/, `$1${url}`)
-    .replace('</head>', `<link rel="canonical" href="${url}" />\n</head>`)
+    .replace('</head>', `<link rel="canonical" href="${url}" />\n${head}</head>`)
     .replace('<div id="root"></div>', `<div id="root"><main><div class="in band"><article class="prose"><p class="small"><a href="${BASE}">Running Dev</a></p><h1>${esc(title)}</h1>${body.replaceAll('href="/', `href="${BASE}`)}</article></div></main></div>`)
   const out = path ? join(DIST, path, 'index.html') : join(DIST, 'index.html')
   mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, html); urls.push({ path, date })
@@ -28,7 +29,11 @@ const sources = (l: any[] = []) => l.length ? `<h2>Sources</h2><ul>${l.map(s => 
 
 // The unprerendered shell is what unknown addresses get.
 writeFileSync(join(DIST, '404.html'), shell)
-page('', 'Running Dev', 'A free, open-source course on advanced DevOps. Run a product from 100 users to millions, ship safely, and recover from playable incidents.', `<p>Learn advanced DevOps by running it. Free and open source.</p><ul>${index.course.parts.map((p: any) => link(`course/${p.id}`, p.title)).join('')}</ul>`)
+// The front page says in plain HTML what the app says, and tells search engines that this is a course.
+const count = Object.keys(index.lessons).length, hours = Math.round(Object.values(index.lessons as Record<string, { minutes: number }>).reduce((a, l) => a + l.minutes, 0) / 60)
+const about = `A free, open-source advanced DevOps course for engineers who already ship software. ${count} lessons and ${sims.length} live incidents.`
+const course = { '@context': 'https://schema.org', '@type': 'Course', name: HEADLINE, description: lead(count, sims.length), url: SITE, provider: { '@type': 'Organization', name: NAME, url: SITE }, educationalLevel: 'Advanced', coursePrerequisites: NEEDS, isAccessibleForFree: true, inLanguage: 'en', license: `${REPO}/blob/main/LICENSE`, offers: { '@type': 'Offer', category: 'Free', price: 0, priceCurrency: 'USD' }, hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'Online', courseWorkload: `PT${hours}H` } }
+page('', HEADLINE, about, `<p>${lead(count, sims.length)}</p><p>Free and <a href="${REPO}">open source</a>. No sign-up. ${NEEDS}</p><p><a href="/course">See the whole course</a></p><h2>What you will learn</h2>${index.course.parts.map((p: any) => `<h3><a href="/course/${p.id}">${esc(p.title)}</a></h3><p>${esc(p.topics)}.</p>`).join('')}`, undefined, `<script type="application/ld+json">${JSON.stringify(course).replaceAll('<', '\\u003c')}</script>\n`)
 page('course', 'The course', 'Every part and lesson of Running Dev.', index.course.parts.map((p: any) => `<h2>${esc(p.title)}</h2><ul>${p.lessons.filter((l: string) => index.lessons[`${p.id}/${l}`]).map((l: string) => link(`learn/${p.id}/${l}`, index.lessons[`${p.id}/${l}`].title)).join('')}</ul>`).join(''))
 for (const p of index.course.parts) page(`course/${p.id}`, p.title, p.summary, `<p>${p.summary}</p><ul>${p.lessons.filter((l: string) => index.lessons[`${p.id}/${l}`]).map((l: string) => link(`learn/${p.id}/${l}`, index.lessons[`${p.id}/${l}`].title)).join('')}</ul>`)
 const KIND: Record<string, string> = { stories: 'Stories', incidents: 'Decisions', replays: 'Real outages', blueprints: 'Blueprints', companies: 'How others do it', capstones: 'Capstones' }
