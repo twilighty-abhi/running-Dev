@@ -35,7 +35,7 @@ export function FitThemIn() {
     <div className="machines">{l.nodes.map((c, n) => { const u = used(l, p, n); return <section key={n} className="machine" aria-label={`Machine ${n + 1}`}>
       <h2>Machine {n + 1}</h2>
       {([['CPU', u.cpu, c.cpu, ''], ['Memory', u.mem, c.mem, ' GB']] as const).map(([t, a, b, w]) => <div key={t} className="fill"><span>{t}</span><span className="num">{a} of {b}{w}</span><i style={{ '--f': a / b } as React.CSSProperties} className={a === b ? 'full' : ''} /></div>)}
-      <div className="held">{l.pods.filter(x => p[x.id] === n).map(x => <button key={x.id} disabled={done} aria-label={`${x.app} ${x.cpu}, ${x.mem} GB: take it out`} onClick={() => take(x.id)}>{x.app}<small>{x.cpu}, {x.mem} GB</small></button>)}</div>
+      <div className="held">{l.pods.filter(x => p[x.id] === n).map(x => <button key={x.id} disabled={done} aria-label={`${x.app} ${x.cpu}, ${x.mem} GB: take it out`} onClick={() => take(x.id)}>{x.app}{' '}<small>{x.cpu}, {x.mem} GB</small></button>)}</div>
       {!done && <button className="drop" onClick={() => put(n)}>Put {cur!.app} here</button>}
     </section> })}</div>
     {done ? <Why ok={!gave} last={marks.length === N - 1} next={() => { setMarks([...marks, !gave]); setP({}); setSel(undefined); setGave(false) }} text={(gave ? 'This is one way to do it. ' : '') + l.why} />
