@@ -11,9 +11,9 @@ const url = { lessons: '/learn/', companies: '/companies/', capstones: '/capston
 const byKind = new Map<string, string[]>()
 for (const f of files()) { const { kind, id } = idOf(f); if (url[kind]) byKind.set(kind, [...(byKind.get(kind) ?? []), url[kind] + id]) }
 const src = join(import.meta.dirname, '../src')
-const { sims } = await import('../src/sims/index.ts'), { drills } = await import('../src/drills/index.ts')
+const { sims } = await import('../src/sims/index.ts'), { drills } = await import('../src/drills/index.ts'), { games } = await import('../src/games/catalog.ts')
 const catalog = readFileSync(join(src, 'labs/catalog.ts'), 'utf8'), labs = [...catalog.matchAll(/\bid: '([^']+)'/g)].map(m => m[1])
-const fixed = ['/', '/course', '/course/safe-delivery', '/practice', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/capstones', '/nowhere', ...sims.map(s => `/incident/${s.id}`), ...drills.map(d => `/drills/${d.id}`), ...labs.map(l => `/labs/${l}`)]
+const fixed = ['/', '/course', '/course/safe-delivery', '/practice', '/record', '/review', '/about', '/toolkit', '/glossary', '/companies', '/capstones', '/nowhere', '/games', ...games.map(g => `/games/${g.id}`), ...sims.map(s => `/incident/${s.id}`), ...drills.map(d => `/drills/${d.id}`), ...labs.map(l => `/labs/${l}`)]
 const [part, of] = (args.find(a => a.startsWith('--shard='))?.slice(8) ?? '1/1').split('/').map(Number)
 const paths = (only.length ? only : [...fixed, ...[...byKind.values()].flatMap(a => (all ? a : a.slice(0, 3)))]).filter((_, i) => i % of === part - 1)
 

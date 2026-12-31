@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parse } from 'yaml'
 import { drills } from '../src/drills/index.ts'
+import { games } from '../src/games/catalog.ts'
 import { sims } from '../src/sims/index.ts'
 import { buildIndex, files, idOf, parseLesson, renderYaml, ROOT, type Segment } from './content-lib.ts'
 
@@ -17,7 +18,7 @@ function page(path: string, title: string, about: string, body: string, date?: s
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(full)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${d}`).replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(title)}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${d}`).replace(/(<meta property="og:url" content=")[^"]*/, `$1${url}`)
     .replace('</head>', `<link rel="canonical" href="${url}" />\n</head>`)
-    .replace('<div id="root"></div>', `<div id="root"><main class="paper"><div class="in band"><article class="prose"><p class="small"><a href="${BASE}">Running Dev</a></p><h1>${esc(title)}</h1>${body.replaceAll('href="/', `href="${BASE}`)}</article></div></main></div>`)
+    .replace('<div id="root"></div>', `<div id="root"><main><div class="in band"><article class="prose"><p class="small"><a href="${BASE}">Running Dev</a></p><h1>${esc(title)}</h1>${body.replaceAll('href="/', `href="${BASE}`)}</article></div></main></div>`)
   const out = path ? join(DIST, path, 'index.html') : join(DIST, 'index.html')
   mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, html); urls.push({ path, date })
 }
@@ -43,6 +44,8 @@ for (const f of files()) {
   } else if (kind === 'cheatsheets') { const y = parse(src); page(`cheatsheets/${id}`, y.title, `One-page summary: ${y.title}`, y.sections.map((s: any) => `<h2>${esc(s.title)}</h2>`).join('')) }
 }
 for (const s of sims) page(`incident/${s.id}`, s.title, s.summary, `<p>${esc(s.brief)}</p><p>This is a live simulation and needs JavaScript.</p>`)
+page('games', 'Games', 'Short games that train what you need on a bad day.', `<ul>${games.map(g => link(`games/${g.id}`, g.title)).join('')}</ul>`)
+for (const g of games) page(`games/${g.id}`, g.title, g.summary, `<p>${esc(g.summary)}</p><p>${esc(g.how)}</p><p>This game needs JavaScript.</p>`)
 for (const d of drills) page(`drills/${d.id}`, d.title, d.summary, `<p>${esc(d.summary)}</p>`)
 for (const m of readFileSync(join(ROOT, 'src/labs/catalog.ts'), 'utf8').matchAll(/id: '([^']+)', part: '[^']+', title: '((?:[^'\\]|\\.)*)', summary: '((?:[^'\\]|\\.)*)'/g)) page(`labs/${m[1]}`, m[2].replaceAll("\\'", "'"), m[3].replaceAll("\\'", "'"), `<p>${esc(m[3].replaceAll("\\'", "'"))}</p><p>This lab needs JavaScript.</p>`)
 const terms = files().filter(f => idOf(f).kind === 'glossary').flatMap(f => renderYaml(parse(readFileSync(f, 'utf8'))) as any[]).sort((a, b) => a.term.localeCompare(b.term))
