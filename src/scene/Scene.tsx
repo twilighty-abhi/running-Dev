@@ -1,11 +1,11 @@
 import { memo, useMemo } from 'react'
-import type { NodeState, Scene, SceneNode } from '../types.ts'
+import type { NodeKind, NodeState, Scene, SceneNode } from '../types.ts'
 import { useCalm } from '../hooks.ts'
 import { px, road } from './geometry.ts'
-import { glyph, tall } from './glyphs.ts'
+import { crop, glyph, shade, tall } from './glyphs.ts'
 
 const WORD: Partial<Record<NodeState, string>> = { hot: 'overloaded', down: 'down', slow: 'slow', off: 'standby' }
-const outline = (html: string) => html.replace(/<(path|circle|ellipse) class="d"[^>]*>/g, '').replace(/fill="[^"]+"/g, 'fill="#0d0d0d"')
+const outline = (html: string) => html.replace(/<(path|circle|ellipse) class="d"[^>]*>/g, '').replace(/fill="[^"]+"/g, 'fill="#ffd56a"')
 
 export interface SceneProps {
   scene: Scene
@@ -14,11 +14,13 @@ export interface SceneProps {
   selected?: string
   onSelect?: (id: string) => void
   label: string
-  /** Drawn unlit, e.g. parts not learned yet. */
-  dim?: (id: string, n: SceneNode) => boolean
+  /** Raises a flag, e.g. on parts already learned. */
+  /** Roads without a bend. */
+  straight?: boolean
+  done?: (id: string, n: SceneNode) => boolean
 }
 
-export const SceneView = memo(function SceneView({ scene, fit, selected, onSelect, label, dim }: SceneProps) {
+export const SceneView = memo(function SceneView({ scene, fit, selected, onSelect, label, done, straight }: SceneProps) {
   const calm = useCalm()
   const box = useMemo(() => {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
@@ -34,7 +36,7 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
   const areas = nodes.filter(([, n]) => n.k === 'area')
   const things = nodes.filter(([, n]) => n.k !== 'area').sort((a, b) => a[1].at[1] - b[1].at[1])
   return (
-    <svg className="scene" viewBox={box} role={onSelect ? 'group' : 'img'} aria-label={label}>
+    <div className="world sun"><svg className="scene" viewBox={box} role={onSelect ? 'group' : 'img'} aria-label={label}>
       {areas.map(([id, n]) => {
         const { x, y } = px(n.at), [w, h] = n.size ?? [4, 4]
         return <g key={id} className={`area ${n.s ?? ''}`}>
@@ -45,12 +47,13 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
       {(scene.links ?? []).map(([a, b, kind = 'flow'], i) => {
         const A = scene.nodes[a], B = scene.nodes[b]
         if (!A || !B) return null
+        const line = (p: { x: number; y: number }, q: { x: number; y: number }) => (straight ? `M${p.x} ${p.y}L${q.x} ${q.y}` : road(p, q))
         const planned = kind === 'dash' || isGhost(A) || isGhost(B)
-        const back = kind === 'back', d = back ? road(px(B.at), px(A.at)) : road(px(A.at), px(B.at))
+        const back = kind === 'back', d = back ? line(px(B.at), px(A.at)) : line(px(A.at), px(B.at))
         const moving = !planned && !calm && (kind === 'flow' || kind === 'bad' || back)
         return <g key={`${a}-${b}-${i}`} className={`link ${planned ? 'dash' : kind}`}>
           <path d={d} />
-          {moving && <circle r="3.5"><animateMotion dur={`${2.4 + (i % 3) * 0.5}s`} begin={`${-i * 0.7}s`} repeatCount="indefinite" path={d} /></circle>}
+          {moving && <circle r="4.5"><animateMotion dur={`${2.4 + (i % 3) * 0.5}s`} begin={`${-i * 0.7}s`} repeatCount="indefinite" path={d} /></circle>}
           {kind === 'cut' && (() => { const p = px(A.at), q = px(B.at), x = (p.x + q.x) / 2, y = (p.y + q.y) / 2; return <path className="x" d={`M${x - 8} ${y - 8}l16 16m0 -16l-16 16`} /> })()}
         </g>
       })}
@@ -59,15 +62,22 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
         if (n.k === 'text') return <g key={id} className="thing" style={{ transform: `translate(${x}px,${y}px)` }}><text>{n.n}</text></g>
         const art = glyph[n.k as keyof typeof glyph]
         const word = n.tag ?? (n.s ? WORD[n.s] : undefined)
-        return <g key={id} className={`thing ${n.s ?? ''} ${g ? 'ghost' : ''} ${dim?.(id, n) ? 'dim' : ''} ${selected === id ? 'sel' : ''} ${onSelect ? 'can' : ''}`} style={{ transform: `translate(${x}px,${y}px)` }}
-          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}${dim?.(id, n) ? ', not learned yet' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
+        return <g key={id} className={`thing ${n.s ?? ''} ${g ? 'ghost' : ''} ${selected === id ? 'sel' : ''} ${onSelect ? 'can' : ''}`} style={{ transform: `translate(${x}px,${y}px)` }}
+          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}${done?.(id, n) ? ', learned' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
           <path className="floor" d="M-58 0L0 -29L58 0L0 29Z" />
+          {!g && <path className="sh" d={shade(n.k)} />}
           <g className="art" dangerouslySetInnerHTML={{ __html: g || down ? outline(art) : art }} />
           {down && <path className="x" d="M-14 -36l28 28m0 -28l-28 28" />}
+          {done?.(id, n) && <g className="art"><path d="M40 -4V-52" stroke="#1b1714" strokeWidth="3.5" strokeLinecap="round" /><path d="M41 -52L68 -43L41 -33Z" fill="#2443e0" /></g>}
           <text y="48">{n.n}</text>
           {(word || n.sub) && <text y="66" className={`sub ${n.s ?? ''}`}>{word ?? n.sub}</text>}
         </g>
       })}
-    </svg>
+    </svg></div>
   )
+})
+
+/** One object on its own. */
+export const Glyph = memo(function Glyph({ k, size = 96 }: { k: Exclude<NodeKind, 'area' | 'text'>; size?: number }) {
+  return <svg className="glyph" width={size} height={size} viewBox={crop(k)} aria-hidden="true"><path className="sh" d={shade(k)} /><g dangerouslySetInnerHTML={{ __html: glyph[k] }} /></svg>
 })
