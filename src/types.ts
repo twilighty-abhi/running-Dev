@@ -42,7 +42,7 @@ export interface CheatFile { title: string; sections: { title: string; table?: {
 export interface Model { id: string; name: string; oneLine: Html; group: string; idea: Html; whenToUse: Html[]; howTo: Html[]; example: Html; pitfalls: Html[] }
 
 /* ---- Index ---- */
-export interface Part { id: string; title: string; summary: Html; lessons: string[] }
+export interface Part { id: string; title: string; summary: Html; /** What the lessons cover, as a plain list for the front page. */ topics: string; lessons: string[] }
 export interface Index {
   course: { parts: Part[] }
   lessons: Record<string, { title: string; summary: Html; level: Level; minutes: number; check: number }>
