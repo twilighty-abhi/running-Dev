@@ -41,7 +41,7 @@ export function Player({ sim }: { sim: Sim }) {
   useEffect(() => { if (phase === 'done') end.current?.focus() }, [phase])
   const again = () => { s.current = sim.start(); setPhase('guess'); setOn(false); setGuess(undefined); setConf(undefined); setLog(start()); setRes(undefined); scrollTo({ top: 0 }) }
   const act = (x: string) => { say(x); paint(n => n + 1) }
-  const clock = (t: number) => { const m = sim.clock + Math.floor(t / PER); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}` }
+  const clock = (t: number) => { const m = (sim.clock + Math.floor(t / PER) + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` }
   const share = () => {
     const a = s.current.h.filter(r => r[0] >= 0), top = Math.max(...s.current.h.map(r => r[1]), 1)
     const bars = Array.from({ length: 16 }, (_, i) => '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor((a[Math.floor((i * (a.length - 1)) / 15)][1] / top) * 7.99))]).join('')

@@ -9,12 +9,8 @@ import { puzzles } from './groups.ts'
 import { badLines } from './lines.ts'
 import { pair, waits } from './longer.ts'
 import { orders } from './order.ts'
-import { blocks, Lives, Over, shuffle, Steps } from './Shell.tsx'
+import { blocks, fresh, good, Lives, Over, shuffle, Steps, Why } from './Shell.tsx'
 import { answerOf, weak } from './weak.ts'
-
-const fresh = () => Math.floor(Math.random() * 1e9)
-const good = (n: number, of: number) => (n === of ? 'A perfect round' : n >= of * 0.7 ? 'Good eye' : n >= of * 0.4 ? 'Getting there' : 'That one was rough')
-const Why = ({ ok, text, next, last }: { ok: boolean; text: string; next: () => void; last: boolean }) => <div className={`why ${ok ? 'ok' : 'miss'}`} role="status"><div className="stack g8"><h2>{ok ? 'Yes' : 'Not that one'}</h2><p>{text}</p></div><button autoFocus className="go" onClick={next}>{last ? 'See the score' : 'Next'}</button></div>
 
 export function BadLine() {
   const game = gameById('bad-line')!, N = 6, [seed, setSeed] = useState(fresh), set = useMemo(() => shuffle(badLines, rng(seed)).slice(0, N), [seed]), [marks, setMarks] = useState<boolean[]>([]), [pick, setPick] = useState<number>()
