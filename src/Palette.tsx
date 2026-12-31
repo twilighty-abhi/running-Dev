@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { drills } from './drills/index.ts'
+import { games } from './games/catalog.ts'
 import { labs } from './labs/catalog.ts'
 import { sims } from './sims/index.ts'
 
@@ -8,6 +9,7 @@ interface Hit { u: string; k: string; t: string; s: string }
 const extra: Hit[] = [
   ...sims.map(s => ({ u: `/incident/${s.id}`, k: 'Live incident', t: s.title, s: s.summary })), ...drills.map(d => ({ u: `/drills/${d.id}`, k: 'Drill', t: d.title, s: d.summary })),
   ...labs.map(l => ({ u: `/labs/${l.id}`, k: 'Lab', t: l.title, s: l.summary })),
+  ...games.map(g => ({ u: `/games/${g.id}`, k: 'Game', t: g.title, s: g.summary })),
   { u: '/toolkit', k: 'Page', t: 'Thinking toolkit', s: 'Mental models' }, { u: '/glossary', k: 'Page', t: 'Glossary', s: 'Terms' }, { u: '/companies', k: 'Page', t: 'How others do it', s: 'Google Amazon Netflix Meta companies' }, { u: '/review', k: 'Page', t: 'Review', s: 'Questions that are due' }, { u: '/about', k: 'Page', t: 'About', s: 'How this course is made' },
 ]
 /** Every word must appear. Titles beat body text, and earlier matches beat later ones. */

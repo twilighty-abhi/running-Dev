@@ -1,7 +1,7 @@
 import { useTitle } from '../hooks.ts'
 export function About() {
   useTitle('About')
-  return <div className="paper"><div className="in band"><div className="prose">
+  return <div><div className="in band"><div className="prose">
     <h1>About Running Dev</h1>
     <p>Running Dev is a free, open-source course on advanced DevOps, for engineers who already ship software. It is about judgement: what to build at your size, what to leave out, and what to do when it breaks.</p>
     <h2>What is real and what is a model</h2>
@@ -14,8 +14,8 @@ export function About() {
     <h2>Your data</h2>
     <p>There is no account and no tracking. Your progress stays in this browser.</p>
     <h2>Keyboard</h2>
-    <p>Press / to search. Use G, C, P and R for Production, Course, Practice and Record, the square brackets for the previous and next lesson, and the arrow keys inside a story.</p>
+    <p>Press / to search. Use H, C, G, P and R for home, Course, Games, Practice and Record, the square brackets for the previous and next lesson, and the arrow keys inside a story.</p>
     <h2>Thanks</h2>
-    <p>The visual style is inspired by the craft of CRED's products. Running Dev is not affiliated with CRED or with any company it describes. Made by <a href="https://abhiramnj.com">Abhiram N J</a> and released under the MIT licence.</p>
+    <p>The typeface is Anek Latin by Ek Type. Running Dev is not affiliated with any company it describes. Made by <a href="https://abhiramnj.com">Abhiram N J</a> and released under the MIT licence.</p>
   </div></div></div>
 }
