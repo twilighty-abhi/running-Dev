@@ -11,12 +11,14 @@ export interface State {
   /** Question id to its place in the review schedule. */
   cards: Record<string, { box: number; due: number }>
   runs: Run[]
+  /** Best score, number of plays and last play for each game. */
+  games: Record<string, { best: number; plays: number; last: number }>
   /** Local dates with some learning in them. */
   days: string[]
   log: { t: number; x: string }[]
 }
 const KEY = 'running-dev-v1', DAY = 864e5
-const empty = (): State => ({ v: 1, stage: 1, target: 3, done: {}, answers: [], cards: {}, runs: [], days: [], log: [] })
+const empty = (): State => ({ v: 1, stage: 1, target: 3, done: {}, answers: [], cards: {}, runs: [], games: {}, days: [], log: [] })
 const read = (): State => { try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return empty() } }
 let S = typeof localStorage === 'undefined' ? empty() : read()
 const subs = new Set<() => void>()
@@ -53,6 +55,13 @@ export function saveRun(r: Omit<Run, 't'>, title: string) {
   set({ runs: [...S.runs, { ...r, t: Date.now() }].slice(-300), answers: [...S.answers, { id: `sim/${r.sim}`, conf: r.conf, right: r.right, t: Date.now() }],
     ...touch(`incident: ${title}, ${r.won ? `recovered in ${r.mins} min` : 'handed over'}, ${r.burn}% of budget`) })
 }
+/** Saves a game. Returns true when it beats every earlier play. */
+export function saveGame(id: string, score: number, title: string) {
+  const g = S.games[id], better = !g || score > g.best
+  set({ games: { ...S.games, [id]: { best: better ? score : g.best, plays: (g?.plays ?? 0) + 1, last: Date.now() } }, ...touch(`game: ${title}, ${score}`) })
+  return !!g && better
+}
+export const playedToday = (t?: number) => !!t && dayKey(t) === dayKey()
 export const due = (s: State, now = Date.now()) => Object.entries(s.cards).filter(([, c]) => c.due <= now).sort((a, b) => a[1].due - b[1].due).map(([id]) => id)
 
 /** Monday-based weeks: how many days had learning in them, this week and the three before. */

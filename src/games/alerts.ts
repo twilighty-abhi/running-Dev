@@ -1,0 +1,28 @@
+/** Page or sleep: does this wake someone, wait until morning, or get deleted? */
+export type Call = 'page' | 'ticket' | 'drop'
+export const alerts: { t: string; more: string; a: Call; why: string }[] = [
+  { t: 'Orders failing: 14% of customers get an error', more: 'For the last 5 minutes', a: 'page', why: 'Customers are hurt now, and a person can do something.' },
+  { t: 'CPU on api-3 at 91%', more: 'Response times are normal', a: 'drop', why: 'Busy is not broken. Customers do not feel a CPU graph.' },
+  { t: 'Certificate for api.tiffin.example expires in 12 days', more: 'Automatic renewal failed twice', a: 'ticket', why: 'It needs a person, in daylight. There are 12 days left.' },
+  { t: 'Certificate for api.tiffin.example expires in 3 hours', more: 'Automatic renewal has failed for weeks', a: 'page', why: 'In three hours every customer is locked out.' },
+  { t: 'Database disk 81% full', more: 'At this rate, full in 19 days', a: 'ticket', why: 'Real, and slow. Plan it this week.' },
+  { t: 'Database disk 88% full', more: 'At this rate, full in 2 hours', a: 'page', why: 'The time left matters, not the percentage. A full disk stops the database.' },
+  { t: 'One pod restarted', more: 'The other five kept serving', a: 'drop', why: 'Kubernetes already handled it. If it keeps happening, look at the trend.' },
+  { t: 'The nightly backup failed', more: 'First time. Yesterday\'s is fine', a: 'ticket', why: 'Fix it today. Nobody is worse off tonight.' },
+  { t: 'No backup has worked for 9 days', more: 'Nobody noticed until this alert', a: 'ticket', why: 'Serious, and first thing in the morning. Customers are not affected at 3 a.m., and a sleepy fix is risky.' },
+  { t: 'Error budget burning 14 times too fast', more: 'Over the last hour, and still now', a: 'page', why: 'At that speed a month of budget is gone in about two days.' },
+  { t: 'Error budget burning slightly too fast', more: 'Over the last three days', a: 'ticket', why: 'A slow leak. It deserves work, not a phone call.' },
+  { t: 'Memory on cache-2 at 95%', more: 'The cache is set to use 95%', a: 'drop', why: 'A full cache is a cache doing its job.' },
+  { t: 'Checkout takes 9 seconds for half of all customers', more: 'Usually under one second', a: 'page', why: 'Slow enough is the same as down.' },
+  { t: 'The staging site is down', more: 'It is 02:40', a: 'ticket', why: 'No customers there. It can wait for the people who use it.' },
+  { t: 'A standby database is 40 seconds behind', more: 'It caught up a minute later', a: 'drop', why: 'It fixed itself. Alert only when it stays behind.' },
+  { t: 'No copy of the database has worked since 23:00', more: 'The main one is healthy', a: 'page', why: 'One more failure and orders stop, with nothing to switch to. Most teams would want to restore the spare tonight.' },
+  { t: 'Someone logged in to production as root', more: 'Nobody on the team did', a: 'page', why: 'This may be an intruder. Minutes count.' },
+  { t: 'New version of the web framework available', more: 'No security fix in it', a: 'drop', why: 'That is news, not an alert. Let a bot open a pull request.' },
+  { t: 'Payment provider reports trouble', more: 'Your payments: 60% failing', a: 'page', why: 'You cannot fix them, but you can switch provider, or tell customers.' },
+  { t: 'Queue length above 1,000', more: 'It empties within a minute', a: 'drop', why: 'A queue exists to have things in it. Watch the age of the oldest message.' },
+  { t: 'Oldest order email has waited 6 hours', more: 'It is 10:30 in the evening', a: 'ticket', why: 'Late receipts annoy people, but the orders are fine. Many teams would wait for the morning.' },
+  { t: 'Cloud spend today is 9 times normal', more: '40 new GPU machines, unknown owner', a: 'page', why: 'Either a very expensive mistake or a stolen key. Both grow by the minute.' },
+  { t: 'Cloud spend this month is 12% over plan', more: 'Growth looks steady', a: 'ticket', why: 'Worth a look in working hours.' },
+  { t: 'CPU on batch-1 at 100%', more: 'It is running tonight\'s report', a: 'drop', why: 'You paid for the whole machine. A batch job should use it.' },
+]
