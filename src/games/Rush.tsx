@@ -13,7 +13,7 @@ const clock = (t: number) => { const m = 12 * 60 + Math.floor((t / LEN) * 120); 
 const base: Scene = { nodes: { u: { k: 'people', at: [1, 8], n: 'Hungry people' }, lb: { k: 'lb', at: [3.3, 8], n: 'Load balancer' }, kit: { k: 'area', at: [9.2, 8], size: [9, 14.4], n: 'Your servers' }, db: { k: 'db', at: [15.1, 8], n: 'Orders' } }, links: [] }
 const all: Scene = { nodes: { ...base.nodes, ...Object.fromEntries(Array.from({ length: MAX }, (_, i) => [`s${i}`, { k: 'server', at: spot(i) } as SceneNode])) }, links: [] }
 
-export function Rush({ intro }: { intro?: React.ReactNode }) {
+export function Rush() {
   const game = gameById('rush-hour')!, s = useRef(start(7)), [, paint] = useState(0), [phase, setPhase] = useState<'ready' | 'run' | 'over'>('ready'), slots = useRef(new Map<number, number>()), best = useStore().games['rush-hour']?.best
   const go = () => { s.current = start(1 + Math.floor(Math.random() * 1e6)); slots.current.clear(); setPhase('run') }
   useEffect(() => {
@@ -41,7 +41,7 @@ export function Rush({ intro }: { intro?: React.ReactNode }) {
       <SceneView straight scene={phase === 'ready' ? idle : scene} fit={[all]} label={`${n} servers running, ${booting} starting. ${busy > 1 ? 'Too busy, orders are failing.' : 'Coping.'}`} />
     </div>
     <div className="desk white">
-      {phase === 'ready' && <div className="stack g20">{intro ?? <><h2>Lunch is coming</h2><p className="quiet">You start with two servers. Add more as the crowd grows, and let them go when it leaves. {game.how}</p></>}<button className="go" onClick={go}>Start lunch</button><p className="small quiet">One minute. {best !== undefined ? `Your best is ${best}%.` : 'No sign-up, nothing to install.'}</p></div>}
+      {phase === 'ready' && <div className="stack g20"><><h2>Lunch is coming</h2><p className="quiet">You start with two servers. Add more as the crowd grows, and let them go when it leaves. {game.how}</p></><button className="go" onClick={go}>Start lunch</button><p className="small quiet">One minute. {best !== undefined ? `Your best is ${best}%.` : 'No sign-up, nothing to install.'}</p></div>}
       {phase !== 'ready' && <>
         <div className="row apart"><span className="time">{clock(r.t)}</span><span className={busy > 1 ? 'bad num' : 'num'}>{busy > 1 ? `${Math.round((1 - r.served / r.demand) * 100)}% of orders failing` : `${Math.round(busy * 100)}% busy`}</span></div>
         <Graph h={r.h} />

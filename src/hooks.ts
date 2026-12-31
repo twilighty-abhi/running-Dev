@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { TITLE } from './site.ts'
 import { get } from './store.ts'
 
 const mq = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)')
@@ -6,7 +7,7 @@ const mq = typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduc
 export const useCalm = () => useSyncExternalStore(f => { mq?.addEventListener('change', f); return () => mq?.removeEventListener('change', f) }, () => !!mq?.matches || !!get().calm)
 
 export function useTitle(t?: string) {
-  useEffect(() => { document.title = t ? `${t} · Running Dev` : 'Running Dev: advanced DevOps, learned by running it' }, [t])
+  useEffect(() => { document.title = t ? `${t} · Running Dev` : TITLE }, [t])
 }
 /** Loads a content module on demand. undefined while loading, null when it does not exist. */
 export function useLoad<T>(load: (() => Promise<unknown>) | undefined, key: string): T | null | undefined {
