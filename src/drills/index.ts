@@ -36,5 +36,11 @@ export const drills: Drill[] = [
       const rps = pick(r, [5, 40, 100, 600, 3000]), share = pick(r, [1, 5, 10, 25, 50]), one = pick(r, [100, 200, 500]), a = 10 / (rps * 60 * (share / 100) * (1 / one))
       return { q: `The service takes ${rps.toLocaleString('en')} requests a second. The canary gets ${share}%, and the bug fails 1 request in ${one}. How many minutes until you have seen 10 failures?`, answer: a, unit: 'minutes', within: 2, work: [`Canary traffic: ${fmt((rps * share) / 100)} a second, or ${fmt((rps * share * 60) / 100)} a minute`, `Failures: ${fmt((rps * share * 60) / 100 / one)} a minute`, `10 / ${fmt((rps * share * 60) / 100 / one)} = ${fmt(a)}`] }
     }) },
+  { id: 'restore-time', part: 'recovery', title: 'How long does a restore take?', summary: 'Work out how long you are down before the day you find out.', rule: loose,
+    handy: ['1 TB is 1,000 GB.', 'A copy moves at the speed of its slowest step.', 'After the copy, the log since the last backup still has to be replayed.'],
+    round: r => [0, 1, 2, 3].map(() => {
+      const gb = pick(r, [50, 200, 800, 2000, 6000]), net = pick(r, [100, 250, 500, 1000]), disk = pick(r, [150, 300, 600]), log = pick(r, [6, 12, 24]), rate = pick(r, [4, 6, 12]), slow = Math.min(net, disk), copy = (gb * 1000) / slow / 3600, replay = log / rate, a = copy + replay
+      return { q: `The backup is ${gb.toLocaleString('en')} GB. The network gives ${net} MB a second and the new disk writes ${disk} MB a second. Then ${log} hours of log must be replayed, at ${rate} times normal speed. How many hours until the database is back?`, answer: a, unit: 'hours', within: 2, work: [`The slowest step decides: ${slow} MB a second`, `${(gb * 1000).toLocaleString('en')} MB / ${slow} = ${fmt(copy)} hours of copying`, `${log} / ${rate} = ${fmt(replay)} hours of replay`, `Together ${fmt(a)} hours, before anyone checks the data`] }
+    }) },
 ]
 export const drillById = (id: string) => drills.find(d => d.id === id)
