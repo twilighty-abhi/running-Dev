@@ -4,6 +4,7 @@ parts:
   - id: judgement
     title: "Judgement: scale, cost and complexity"
     summary: Build for the users you have, know what comes next, and leave out the rest.
+    topics: Capacity arithmetic, one server and one Postgres, when to split a service, rewrites
     plan:
       smallest-thing-that-works: Right-sizing as a skill; the cheapest system that meets the need; complexity as a running cost.
       users-are-not-requests: Estimating load from users; averages, peaks and headroom.
@@ -22,6 +23,7 @@ parts:
   - id: safe-delivery
     title: Safe delivery
     summary: Ship small changes often, find the bad ones early, and always have a way back.
+    topics: Canaries, feature flags, GitOps, flaky tests, merge queues, rollbacks that work
     plan:
       small-changes: Batch size, trunk-based development, short branches, why small changes fail smaller.
       pipeline-as-a-graph: Stages, fail fast, critical path, fan-out; making the pipeline fast enough to use.
@@ -39,6 +41,7 @@ parts:
   - id: linux
     title: Linux and containers underneath
     summary: What a container really is, and the kernel limits that turn into outages.
+    topics: Cgroups, CPU throttling, exit code 137, fsync, DNS inside a pod, profiling
     plan:
       a-container-is-a-process: Namespaces, cgroups and a filesystem; proving it by hand.
       cgroups-v2: The files that run your cluster; memory and CPU accounting; pressure (PSI).
@@ -57,6 +60,7 @@ parts:
   - id: observability
     title: Observability and SRE
     summary: Know that it is broken before customers do, and respond like you have done it before.
+    topics: SLOs and burn-rate alerts, Prometheus cardinality, OpenTelemetry, on call, postmortems
     plan:
       symptoms-not-causes: What to page on; golden signals, RED and USE; alert fatigue.
       choosing-slis: Indicators users would recognise; where to measure; specification and implementation.
@@ -77,6 +81,7 @@ parts:
   - id: infrastructure
     title: Infrastructure as code and project structure
     summary: Describe it, review it, rebuild it, and keep one mistake from reaching everything.
+    topics: Terraform and OpenTofu state, modules, drift, policy as code, repository layout
     plan:
       desired-state: Declarative tools, idempotency, drift, immutable and mutable machines.
       what-plan-really-does: Refresh, the graph, unknowns, what a plan cannot tell you.
@@ -96,6 +101,7 @@ parts:
   - id: kubernetes
     title: Kubernetes inside
     summary: The loops behind the API, so that you can debug a cluster and not only use one.
+    topics: Controllers, etcd, the scheduler, probes, requests and limits, admission webhooks
     plan:
       the-api-is-the-system: Objects, loops, and why apply succeeding means little.
       from-yaml-to-packets: One Deployment followed end to end through every component.
@@ -117,6 +123,7 @@ parts:
   - id: clusters
     title: Running clusters
     summary: Build one that survives a dead machine, upgrade it without fear, and know when not to have one.
+    topics: High availability, etcd restores, upgrades, K3s, multi-tenancy, managed or your own
     plan:
       which-kubernetes: Managed, K3s, Talos, kubeadm, OpenShift; who owns what; when none.
       local-clusters: kind, k3d, Minikube and what they cannot teach.
@@ -136,6 +143,7 @@ parts:
   - id: databases
     title: Databases and stateful systems
     summary: Keep the data, change it while it runs, and scale it without regret.
+    topics: Postgres locks and vacuum, failover, isolation levels, sharding, Kafka, Redis
     plan:
       what-saved-means: WAL, fsync, commit; where data is when the client hears yes.
       backups-you-have-restored: Base backups, WAL, PITR, drills.
@@ -156,6 +164,7 @@ parts:
   - id: networks
     title: Networks and your own hardware
     summary: Addresses, routes, certificates and machines that you run yourself, and whether you should.
+    topics: BGP, DNS, certificates, VPNs, load balancers, bare metal, when to leave the cloud
     plan:
       addresses-you-wont-regret: Subnets, overlap, VLANs, planning.
       nat-and-cgnat: Why the port forward fails; hairpin; IPv6 as the way out.
@@ -174,6 +183,7 @@ parts:
   - id: designing-for-failure
     title: Designing for failure
     summary: Decide in advance how it breaks, so that a small fault stays small.
+    topics: Timeouts, retry budgets, load shedding, cells, idempotency, metastable failures
     plan:
       failure-domains: Availability arithmetic, dependencies, blast radius.
       timeouts-and-deadlines: Picking numbers from percentiles; propagation.
@@ -192,6 +202,7 @@ parts:
   - id: recovery
     title: Disaster recovery and continuity
     summary: Get everything back after the worst day, and prove that you can before it comes.
+    topics: Restore times, backups an attacker cannot delete, ransomware, failover drills
     plan:
       replication-is-not-backup: HA, backup, DR and continuity; what survives each threat.
       what-the-business-can-lose: Impact analysis, RTO, RPO, tiers; cost of downtime.
@@ -208,6 +219,7 @@ parts:
   - id: security
     title: Security and the supply chain
     summary: Assume one thing is already compromised, and make that survivable.
+    topics: Pipeline attacks, short-lived credentials, signing, admission control, secret rotation
     plan:
       breaches-are-chains: How small failures link; threat modelling a pipeline.
       scanners-with-signal: Where each scanner belongs; gates people do not bypass.
@@ -226,6 +238,7 @@ parts:
   - id: cost
     title: Cost and FinOps
     summary: Know what each request costs, cut waste safely, and know when it is not worth your time.
+    topics: Unit cost, commitments, spot machines, rightsizing, data transfer, when not to save
     plan:
       the-bill-is-a-design-document: Usage times rate; reading an export.
       compute-pricing: On-demand, commitments, spot, ARM, burstable traps.
@@ -245,6 +258,7 @@ parts:
   - id: platforms
     title: Platforms and developer experience
     summary: Give other teams a good default, and earn their use of it.
+    topics: Golden paths, portals, self-service, migrations, build times, developer experience
     plan:
       what-five-people-need-instead: Platform sizing from 5 to 5,000 engineers.
       thinnest-viable-platform: A README, a template and a shared pipeline.
@@ -263,6 +277,7 @@ parts:
   - id: mlops
     title: MLOps
     summary: Run systems whose behaviour comes from data as well as code.
+    topics: Drift, feature stores, training pipelines, shadow tests, model rollbacks, Kubeflow
     plan:
       why-ci-is-not-enough: Code, data, model; hidden technical debt.
       batch-first: Batch, online, streaming; pick the boring one; maturity levels.
@@ -282,6 +297,7 @@ parts:
   - id: model-serving
     title: Serving models and LLMOps
     summary: Host models people depend on, at a cost you can explain.
+    topics: vLLM, GPU memory and sharing, autoscaling, quantisation, AI gateways, prompt tests
     plan:
       anatomy-of-a-prediction: Stages, formats, batching, latency against throughput.
       will-it-fit: VRAM sizing; weights, KV cache, concurrency.
@@ -304,6 +320,7 @@ parts:
   - id: people
     title: People and organisations
     summary: Most delivery problems are not in the pipeline.
+    topics: Team shape, blameless reviews, change boards, SRE engagement, what DORA does and does not show
     plan:
       why-devops-happened: The conflict it answered; Three Ways; what the word means now.
       flow: Constraints, work in progress, batch size, value stream mapping.
@@ -319,6 +336,7 @@ parts:
   - id: home-lab
     title: Your home lab
     summary: Real machines to practise on, at any budget, starting with the laptop you have.
+    topics: A laptop cluster, a used mini PC, three nodes, a rack, renting a GPU, rebuilding it all
     plan:
       start-with-your-laptop: Tier 0; multi-node kind or k3d; what fits in 8, 16 and 32 GB; breaking it on purpose.
       free-cloud: What is still free at the end of 2026, and how to avoid a bill.
