@@ -1,0 +1,127 @@
+# A practice certificate authority. Its key is public on purpose: it protects nothing.
+apiVersion: v1
+kind: Secret
+metadata: { name: shop-ca }
+type: kubernetes.io/tls
+stringData:
+  tls.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBrTCCAVSgAwIBAgIUNB6ommr3G3N1HEv06UlHVa1w11kwCgYIKoZIzj0EAwIw
+    NDEyMDAGA1UEAwwpUnVubmluZyBEZXYgcHJhY3RpY2UgQ0EsIG5vdCBmb3IgcmVh
+    bCB1c2UwIBcNMjYxMjMxMDcwNzIzWhgPMjEyNjEyMDcwNzA3MjNaMDQxMjAwBgNV
+    BAMMKVJ1bm5pbmcgRGV2IHByYWN0aWNlIENBLCBub3QgZm9yIHJlYWwgdXNlMFkw
+    EwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/lAknKDzAgeoTxvgwNTsSXFjGb3c0TmZ
+    yPtalD5jO5ebY0vZyDTLr+2L1dUG7gM6q9sqvem1wxrZ1jJuuEUBDaNCMEAwHQYD
+    VR0OBBYEFBwyE5Hsqn0okVLv0/nU99z++eKsMA8GA1UdEwEB/wQFMAMBAf8wDgYD
+    VR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0cAMEQCIA02p4ixOUk+kIE3CqgBa3tM
+    pLcUy9sjs1nPy/z2Ht8yAiAnkcH41Vbw53lmsBLoeh48cH6tpXxuHMfwijgIvNPc
+    hg==
+    -----END CERTIFICATE-----
+  tls.key: |
+    -----BEGIN PRIVATE KEY-----
+    MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgmTZ+Vn9Ik3sHks10
+    FDdGS8LCfILfB+kTlHmlb4OkESOhRANCAAT+UCScoPMCB6hPG+DA1OxJcWMZvdzR
+    OZnI+1qUPmM7l5tjS9nINMuv7YvV1QbuAzqr2yq96bXDGtnWMm64RQEN
+    -----END PRIVATE KEY-----
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: shop-ca-public }
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBrTCCAVSgAwIBAgIUNB6ommr3G3N1HEv06UlHVa1w11kwCgYIKoZIzj0EAwIw
+    NDEyMDAGA1UEAwwpUnVubmluZyBEZXYgcHJhY3RpY2UgQ0EsIG5vdCBmb3IgcmVh
+    bCB1c2UwIBcNMjYxMjMxMDcwNzIzWhgPMjEyNjEyMDcwNzA3MjNaMDQxMjAwBgNV
+    BAMMKVJ1bm5pbmcgRGV2IHByYWN0aWNlIENBLCBub3QgZm9yIHJlYWwgdXNlMFkw
+    EwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/lAknKDzAgeoTxvgwNTsSXFjGb3c0TmZ
+    yPtalD5jO5ebY0vZyDTLr+2L1dUG7gM6q9sqvem1wxrZ1jJuuEUBDaNCMEAwHQYD
+    VR0OBBYEFBwyE5Hsqn0okVLv0/nU99z++eKsMA8GA1UdEwEB/wQFMAMBAf8wDgYD
+    VR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0cAMEQCIA02p4ixOUk+kIE3CqgBa3tM
+    pLcUy9sjs1nPy/z2Ht8yAiAnkcH41Vbw53lmsBLoeh48cH6tpXxuHMfwijgIvNPc
+    hg==
+    -----END CERTIFICATE-----
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: orders-tls }
+type: kubernetes.io/tls
+stringData:
+  tls.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBXTCCAQKgAwIBAgIUZB1vmSAvFGqiTAcvhku18GJV1hgwCgYIKoZIzj0EAwIw
+    NDEyMDAGA1UEAwwpUnVubmluZyBEZXYgcHJhY3RpY2UgQ0EsIG5vdCBmb3IgcmVh
+    bCB1c2UwHhcNMjUwMTAxMDAwMDAwWhcNMjUwNDAxMDAwMDAwWjARMQ8wDQYDVQQD
+    DAZvcmRlcnMwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATHOGp0qB1ndFC4qbKd
+    vgT8IBZPGKaBcpQ39mqVr4l71dgk1CE0yJIo/dKAuSFp7v/QJkwdC/WdTd3QjF/8
+    4f8boxUwEzARBgNVHREECjAIggZvcmRlcnMwCgYIKoZIzj0EAwIDSQAwRgIhAM4p
+    slXdr8BcOirBnaYnHdXSFOXlMa/4uxkksCr9WK+PAiEAvXibi/2oBcnzEBKBKRN/
+    OhwnE0nnKJXFY0yDjZK1C28=
+    -----END CERTIFICATE-----
+  tls.key: |
+    -----BEGIN PRIVATE KEY-----
+    MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgUvoEBai6+uT9tE1k
+    r+kHwHmMA5cFAJM960cvBjQMRRWhRANCAATHOGp0qB1ndFC4qbKdvgT8IBZPGKaB
+    cpQ39mqVr4l71dgk1CE0yJIo/dKAuSFp7v/QJkwdC/WdTd3QjF/84f8b
+    -----END PRIVATE KEY-----
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: orders-nginx }
+data:
+  default.conf: |
+    server {
+      listen 443 ssl;
+      ssl_certificate /tls/tls.crt;
+      ssl_certificate_key /tls/tls.key;
+      root /usr/share/nginx/html;
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: orders }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: orders } }
+  template:
+    metadata: { labels: { app: orders } }
+    spec:
+      terminationGracePeriodSeconds: 2
+      containers:
+        - name: web
+          image: nginx:1.29-alpine
+          ports: [{ containerPort: 443 }]
+          readinessProbe: { httpGet: { path: /, port: 443, scheme: HTTPS }, periodSeconds: 2 }
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 64Mi } }
+          volumeMounts:
+            - { name: tls, mountPath: /tls, readOnly: true }
+            - { name: conf, mountPath: /etc/nginx/conf.d, readOnly: true }
+      volumes:
+        - { name: tls, secret: { secretName: orders-tls } }
+        - { name: conf, configMap: { name: orders-nginx } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: orders }
+spec:
+  selector: { app: orders }
+  ports: [{ port: 443, targetPort: 443 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: client }
+spec:
+  selector: { matchLabels: { app: client } }
+  template:
+    metadata: { labels: { app: client } }
+    spec:
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: client
+          image: nginx:1.29-alpine # for its curl
+          command: [sleep, infinity]
+          env: [{ name: CURL_CA_BUNDLE, value: /ca/ca.crt }]
+          resources: { requests: { cpu: 10m, memory: 16Mi }, limits: { memory: 32Mi } }
+          volumeMounts: [{ name: ca, mountPath: /ca, readOnly: true }]
+      volumes:
+        - { name: ca, configMap: { name: shop-ca-public } }

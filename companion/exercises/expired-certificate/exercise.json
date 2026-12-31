@@ -1,0 +1,30 @@
+{
+  "order": 9,
+  "title": "Green everywhere, trusted nowhere",
+  "lesson": "clusters/certificates-before-they-bite",
+  "brief": "Every orders pod is ready, and the client refuses to talk to https://orders. Make the client trust it again. Turning off the check is not a repair. The company's own certificate authority is in the secret shop-ca.",
+  "hints": [
+    "Let the client tell you why: kubectl exec deploy/client -- curl -sv https://orders. Then read the dates: kubectl get secret orders-tls -o jsonpath='{.data.tls\\.crt}' | base64 -d | openssl x509 -noout -dates",
+    "Save tls.crt and tls.key from shop-ca as ca.crt and ca.key. Make a new key and request with openssl req -newkey rsa:2048 -nodes -keyout orders.key -subj /CN=orders -out orders.csr. Sign it with openssl x509 -req -sha256 -in orders.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 90 -extfile san.txt -out orders.crt, where san.txt holds subjectAltName=DNS:orders",
+    "Replace the secret: kubectl create secret tls orders-tls --cert=orders.crt --key=orders.key --dry-run=client -o yaml | kubectl apply -f -. If the client still sees the old dates, ask when nginx last read the file."
+  ],
+  "explain": "The certificate had expired. The pods stayed ready because the kubelet does not verify certificates when it probes over HTTPS, so nothing inside the cluster noticed. Only a client that checks could see it.\n\nReplacing the secret is half of the repair. Kubernetes updates the mounted file within a minute or two, but nginx reads it only when it starts or reloads. Many outages come from exactly this: the certificate was renewed in time, and the process went on serving the old one.\n\nSo automate the renewal and the reload, and watch the expiry date from outside, on the certificate that is really served.",
+  "checks": [
+    {
+      "kubectl": "exec deploy/client -- curl -sS -m 5 https://orders",
+      "has": "Welcome to nginx",
+      "says": "The client trusts https://orders and gets an answer",
+      "within": 30
+    },
+    {
+      "kubectl": "exec deploy/client -- curl -sS -m 5 https://kubernetes.default.svc",
+      "fails": true,
+      "says": "The client still refuses a certificate from an authority it does not know"
+    }
+  ],
+  "solution": [
+    { "kubectl": "apply -f solutions/expired-certificate.yaml" },
+    { "kubectl": "rollout restart deployment/orders" },
+    { "kubectl": "rollout status deployment/orders --timeout=90s" }
+  ]
+}

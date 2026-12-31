@@ -1,0 +1,23 @@
+# Signed by the practice authority for a hundred years, so that the test keeps working. Never do that for real.
+apiVersion: v1
+kind: Secret
+metadata: { name: orders-tls, namespace: shop }
+type: kubernetes.io/tls
+stringData:
+  tls.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBXjCCAQSgAwIBAgIUXeVD3kD5OfDFoiTCBLX3DuJGCLIwCgYIKoZIzj0EAwIw
+    NDEyMDAGA1UEAwwpUnVubmluZyBEZXYgcHJhY3RpY2UgQ0EsIG5vdCBmb3IgcmVh
+    bCB1c2UwIBcNMjYxMjMxMDcwNzIzWhgPMjEyNjEyMDcwNzA3MjNaMBExDzANBgNV
+    BAMMBm9yZGVyczBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABK6lbjlJKlH3QKiv
+    rPy5QHnCk5r9TaayGL3QrlFp+nM19nQwyVvO4uO8VTL2eso2oiqyvZBTxQGIoUST
+    AK/rP3WjFTATMBEGA1UdEQQKMAiCBm9yZGVyczAKBggqhkjOPQQDAgNIADBFAiEA
+    s0NSpIQ3X0LCWoAkrrmqwzkNDNT51MyG+oXOVEDuZzACIBjhdiGdeD5oz03diAyF
+    ykf1YPlzLjCUsL1dP3QmpZwr
+    -----END CERTIFICATE-----
+  tls.key: |
+    -----BEGIN PRIVATE KEY-----
+    MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg2QAOkGqFd44EjhjA
+    Ix3g0GIcFkSrP1rrifTw1kByePGhRANCAASupW45SSpR90Cor6z8uUB5wpOa/U2m
+    shi90K5RafpzNfZ0MMlbzuLjvFUy9nrKNqIqsr2QU8UBiKFEkwCv6z91
+    -----END PRIVATE KEY-----
