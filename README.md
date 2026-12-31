@@ -2,9 +2,10 @@
 
 # Running Dev
 
-**Learn advanced DevOps by running it.**
+**The advanced DevOps course for working engineers.**
 
-Run a product from 100 users to millions. Ship safely, size things honestly, and recover from incidents you can play.
+Learn to size systems, ship safely, and fix production when it breaks. Free and open source, with no sign-up.
+You should already know Git, containers and basic CI.
 
 [**Open the course**](https://twilighty-abhi.github.io/running-Dev/)
 
@@ -12,7 +13,7 @@ Run a product from 100 users to millions. Ship safely, size things honestly, and
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-ffc42e.svg)](LICENSE)
 [![Contributions welcome](https://img.shields.io/badge/contributions-welcome-ffc42e.svg)](CONTRIBUTING.md)
 
-![The front page: a playable lunch rush at Tiffin, a fictional delivery app, with today's shift below it](docs/images/home.png)
+![The front page: what the course covers, next to a live incident with its graph and four possible causes](docs/images/home.png)
 
 </div>
 
