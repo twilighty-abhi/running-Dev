@@ -21,3 +21,7 @@ export const Lives = ({ n, of }: { n: number; of: number }) => <span className="
 export const Steps = ({ marks, of }: { marks: (boolean | undefined)[]; of: number }) => <span className="marks" role="img" aria-label={`${marks.filter(m => m !== undefined).length} of ${of} played, ${marks.filter(Boolean).length} right`}>{Array.from({ length: of }, (_, i) => <i key={i} className={marks[i] === undefined ? '' : marks[i] ? 'yes' : 'no'} />)}</span>
 export const blocks = (m: (boolean | undefined)[]) => m.map(x => (x ? '🟩' : '🟥')).join('')
 export function shuffle<T>(a: T[], r: () => number) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+export const fresh = () => Math.floor(Math.random() * 1e9)
+export const good = (n: number, of: number) => (n === of ? 'A perfect round' : n >= of * 0.7 ? 'Good eye' : n >= of * 0.4 ? 'Getting there' : 'That one was rough')
+/** What was right, and why. Moves on when the reader is ready. */
+export const Why = ({ ok, text, next, last }: { ok: boolean; text: string; next: () => void; last: boolean }) => <div className={`why ${ok ? 'ok' : 'miss'}`} role="status"><div className="stack g8"><h2>{ok ? 'Yes' : 'Not that one'}</h2><p>{text}</p></div><button autoFocus className="go" onClick={next}>{last ? 'See the score' : 'Next'}</button></div>

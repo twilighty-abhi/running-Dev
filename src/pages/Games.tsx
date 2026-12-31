@@ -1,6 +1,9 @@
 import { Link, useParams } from 'react-router-dom'
 import { partOf } from '../data.ts'
-import { gameById, games, gameToday } from '../games/catalog.ts'
+import { BigEnough, TwelveWeeks } from '../games/Calls.tsx'
+import { gameById, games, gameToday, sets } from '../games/catalog.ts'
+import { SameNetwork, ShipOrStop } from '../games/Clock.tsx'
+import { ColdCase, FindTheChange, FitThemIn } from '../games/Puzzles.tsx'
 import { BadLine, FourByFour, InWhatOrder, Longer, PageOrSleep, WeakLink } from '../games/Rounds.tsx'
 import { Rush } from '../games/Rush.tsx'
 import { useTitle } from '../hooks.ts'
@@ -10,14 +13,16 @@ import { useStore } from '../store.ts'
 import { Head, Open } from '../ui.tsx'
 import { NotFound } from '../App.tsx'
 
-const views: Record<string, () => React.ReactNode> = { 'rush-hour': () => <Rush />, 'bad-line': BadLine, 'four-by-four': FourByFour, 'page-or-sleep': PageOrSleep, 'weak-link': WeakLink, 'in-what-order': InWhatOrder, 'longer-or-shorter': Longer }
+const views: Record<string, () => React.ReactNode> = { 'rush-hour': () => <Rush />, 'bad-line': BadLine, 'four-by-four': FourByFour, 'page-or-sleep': PageOrSleep, 'weak-link': WeakLink, 'in-what-order': InWhatOrder, 'longer-or-shorter': Longer,
+  'ship-or-stop': ShipOrStop, 'cold-case': ColdCase, 'twelve-weeks': TwelveWeeks, 'fit-them-in': FitThemIn, 'same-network': SameNetwork, 'find-the-change': FindTheChange, 'big-enough': BigEnough }
 export function Games() {
   useTitle('Games')
   const s = useStore(), t = gameToday(), sim = today()
   return <>
-    <Open title="Games" art="gate" action={<div className="row"><Link className="btn go" to={`/games/${t.id}`}>Play {t.title}</Link><span>{Object.keys(s.games).length} of {games.length} tried</span></div>}><p>A minute or three each. They look like fun and they are, but each one trains something you will need on a bad day.</p></Open>
-    <div className="in band"><ul className="arcade">{games.map((g, i) => <li key={g.id} className={i ? '' : 'first'}><Link className={`door g${i}`} to={`/games/${g.id}`}><span><h2>{g.title}</h2><span>{g.summary}</span><span className="num">{s.games[g.id] ? `Best: ${s.games[g.id].best} ${g.unit}` : `${g.mins} min`}</span></span><Glyph k={g.k} size={i ? 130 : 210} /></Link></li>)}
-      <li className="last"><Link className="door night" to="/practice"><span><h2>Live incidents</h2><span>{sims.length} outages that run in real time. Today: {sim.title.charAt(0).toLowerCase() + sim.title.slice(1)}.</span><span className="num popc">About three minutes each</span></span><Glyph k="monitor" size={130} /></Link></li></ul></div>
+    <Open title="Games" art="gate" action={<div className="row"><Link className="btn go" to={`/games/${t.id}`}>Play {t.title}</Link><span>{Object.keys(s.games).length} of {games.length} tried</span></div>}><p>One to four minutes each. They look like fun and they are, but each one trains something you will need on a bad day.</p></Open>
+    <div className="in band stack gx">{sets.map(([id, t, about], k) => <section key={id} className="stack g20"><div className="stack g8"><h2>{t}</h2><p className="quiet">{about}</p></div>
+      <ul className="arcade">{games.filter(g => g.set === id).map((g, i) => <li key={g.id}><Link className={`door g${(i + [0, 3, 1][k]) % 7}`} to={`/games/${g.id}`}><span><h3>{g.title}</h3><span>{g.summary}</span><span className="num">{s.games[g.id] ? `Best: ${s.games[g.id].best} ${g.unit}` : `${g.mins} min`}</span></span><Glyph k={g.k} size={130} /></Link></li>)}
+        {id === 'call' && <li><Link className="door night" to="/practice"><span><h3>Live incidents</h3><span>{sims.length} outages that run in real time. Today: {sim.title.charAt(0).toLowerCase() + sim.title.slice(1)}.</span><span className="num popc">About three minutes each</span></span><Glyph k="monitor" size={130} /></Link></li>}</ul></section>)}</div>
   </>
 }
 export function GamePage() {
