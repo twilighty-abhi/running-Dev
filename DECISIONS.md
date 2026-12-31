@@ -51,3 +51,9 @@ Reading pages stay calm, because long text needs it.
 This relaxes D-005. Short games give people a reason to open the site on a day when a lesson is too much. Levels and badges
 name what someone has finished. They are computed from progress, so nothing is taken away for missing a day, and there is
 still no leaderboard and nothing is locked. Each wrong answer explains itself, because a game that only scores teaches little.
+
+## D-013 The front page says what this is before it plays (2026-12-31)
+D-011 put a game at the top of the front page. People who arrived for the first time could not tell that it was a DevOps
+course, or for whom. The first screen now states the subject, the level, the audience, the contents and the price. The
+picture beside it is an incident from the course, because a graph and a question need no instructions. The games are still
+one click away. The page also says who should look elsewhere: "advanced" means little unless someone is turned away.
