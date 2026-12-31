@@ -17,12 +17,12 @@ export default function SizeLab() {
     <div><span className="quiet">People using it each day</span><Seg label="People using it each day" value={u} options={USERS.map(n => [n, n.toLocaleString('en')])} onPick={n => change(n, d)} /></div>
     <div className="lab">
       <div className="stack g28">
-        <div className="stack g8"><h3 id="ap">What runs the app</h3><div className="opts" role="group" aria-labelledby="ap">{Object.entries(APP).map(([k, v]) => <button key={k} aria-pressed={d.app === k} onClick={() => change(u, { ...d, app: k as Design['app'] })}>{v.name}</button>)}</div></div>
-        <div className="stack g8"><h3 id="dt">Where the data lives</h3><div className="opts" role="group" aria-labelledby="dt">{Object.entries(DB).map(([k, v]) => <button key={k} aria-pressed={d.db === k} onClick={() => change(u, { ...d, db: k as Design['db'] })}>{v.name}</button>)}</div></div>
-        <div className="stack g8"><h3 id="ex">What else you add</h3><div className="opts" role="group" aria-labelledby="ex">{Object.entries(EXTRA).map(([k, v]) => <button key={k} aria-pressed={d.extras.includes(k)} onClick={() => flip(k)}>{v.name}</button>)}</div></div>
+        <div className="stack g8"><p className="h3" id="ap">What runs the app</p><div className="opts" role="group" aria-labelledby="ap">{Object.entries(APP).map(([k, v]) => <button key={k} aria-pressed={d.app === k} onClick={() => change(u, { ...d, app: k as Design['app'] })}>{v.name}</button>)}</div></div>
+        <div className="stack g8"><p className="h3" id="dt">Where the data lives</p><div className="opts" role="group" aria-labelledby="dt">{Object.entries(DB).map(([k, v]) => <button key={k} aria-pressed={d.db === k} onClick={() => change(u, { ...d, db: k as Design['db'] })}>{v.name}</button>)}</div></div>
+        <div className="stack g8"><p className="h3" id="ex">What else you add</p><div className="opts" role="group" aria-labelledby="ex">{Object.entries(EXTRA).map(([k, v]) => <button key={k} aria-pressed={d.extras.includes(k)} onClick={() => flip(k)}>{v.name}</button>)}</div></div>
       </div>
       <div className="stack g28">
-        <h2 role="status" className={j.fits ? 'good' : j.over.length ? 'bad' : ''}>{j.verdict}</h2>
+        <div role="status"><h2 className={j.fits ? 'good' : j.over.length ? 'bad' : ''}>{j.verdict}</h2></div>
         <Gauges items={[{ v: fmt(j.rps), label: 'Requests a second at peak' }, { v: pct(j.appUse), label: 'App busy at peak', tone: j.appUse > 0.6 ? 'bad' : '' }, { v: pct(j.dbUse), label: 'Database busy at peak', tone: j.dbUse > 0.6 ? 'bad' : '' }, { v: '$' + j.cost.toLocaleString('en'), label: 'A month, roughly' }]} />
         <p><b>To run it:</b> {j.people.toLowerCase()}.</p>
         {([['Falls over', j.over], ['At risk', j.risk], ['Could be simpler or cheaper', j.waste]] as const).filter(([, l]) => l.length).map(([t, l]) => <div key={t} className="stack g8"><h3>{t}</h3><ul className="stack g8" style={{ paddingLeft: 20 }}>{l.map(x => <li key={x}>{x}</li>)}</ul></div>)}

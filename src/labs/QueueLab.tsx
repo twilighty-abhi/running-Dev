@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useWidth } from '../hooks.ts'
-import { Choice, Gauges, Slider } from '../ui.tsx'
+import { Choice, Gauges, Legend, Slider } from '../ui.tsx'
 import { simulate, type Q } from './queue.ts'
 
 const STEPS = [10, 20, 30, 40, 50, 60, 70, 75, 80, 85, 90, 93, 95, 97, 99, 105, 115, 130]
@@ -26,7 +26,8 @@ export default function QueueLab() {
         <circle cx={X(now.busy)} cy={Y(Math.max(50, now.p99))} r="6" fill="var(--red)" /><circle cx={X(now.busy)} cy={Y(Math.max(50, now.p50))} r="6" fill="var(--ink)" />
       </svg>
       <p role="status">{now.busy > 100 ? (limit > 100 ? 'More arrives than you can finish. The line only grows, and everyone in it waits longer than the last.' : `More arrives than you can finish, so ${Math.round(now.turned * 100)}% are told no at once. The rest still get a quick answer.`) : now.busy >= 90 ? 'Little changed in the load, and a lot changed in the waiting. This is the steep part.' : now.busy >= 70 ? 'Still comfortable for most, but the slowest requests are already telling you something.' : 'Plenty of room. A lost worker or a small spike would not be noticed.'}</p>
-      <p className="small quiet">White is the typical request, red the slowest 1 in 100. The time scale is compressed: each line up is about twice the one below.</p>
+      <Legend items={[['var(--ink)', 'The typical request'], ['var(--red)', 'The slowest 1 in 100']]} />
+      <p className="small quiet">The time scale is compressed: each line up is about twice the one below.</p>
     </div>
   </div>
 }

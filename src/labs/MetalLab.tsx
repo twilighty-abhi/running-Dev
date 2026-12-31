@@ -3,7 +3,7 @@ import { Slider } from '../ui.tsx'
 import { compare, P, type Load } from './metal.ts'
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en'), STEP = { cores: [8, 16, 32, 64, 128, 256, 512, 1024], tb: [1, 5, 20, 50, 100, 300, 1000], egress: [0.5, 2, 10, 50, 200, 500] }
-const COL = { machines: ['Machines', '#fff'], storage: ['Storage', '#a8a8a8'], traffic: ['Traffic out', '#5c5c5c'], people: ['Your people', 'var(--pop)'] } as const
+const COL = { machines: ['Machines', 'var(--c1)'], storage: ['Storage', 'var(--c2)'], traffic: ['Traffic out', 'var(--c3)'], people: ['Your people', 'var(--c4)'] } as const
 export default function MetalLab() {
   const [i, setI] = useState({ cores: 3, tb: 2, egress: 2 }), [busy, setBusy] = useState(50), [hours, setHours] = useState(30), [rate, setRate] = useState(60)
   const l: Load = { cores: STEP.cores[i.cores], tb: STEP.tb[i.tb], egress: STEP.egress[i.egress], busy, hours, rate }, r = compare(l), all = [['The cloud', r.cloud], ['Rented servers', r.rent], ['Your own, in a data centre', r.own]] as const, max = Math.max(...all.map(a => a[1].total)), win = [...all].sort((a, b) => a[1].total - b[1].total)
@@ -18,7 +18,7 @@ export default function MetalLab() {
       <Slider id="ra" label="Cost of one of those hours" value={rate} min={10} max={150} step={10} show={usd(rate)} onChange={setRate} />
     </div>
     <div className="stack g28">
-      <h2 role="status">{gap < 0.15 ? 'Too close to call on money' : `${win[0][0]} ${win[0][0].endsWith('s') ? 'are' : 'is'} cheapest here`}</h2>
+      <div role="status"><h2>{gap < 0.15 ? 'Too close to call on money' : `${win[0][0]} ${win[0][0].endsWith('s') ? 'are' : 'is'} cheapest here`}</h2></div>
       {all.map(([n, x]) => <div key={n} className="stack g8"><div className="row apart"><b>{n}</b><span className="num">{usd(x.total)} a year</span></div><div style={{ display: 'flex', height: 30, width: `${(x.total / max) * 100}%`, minWidth: 6 }} role="img" aria-label={Object.entries(COL).map(([k, c]) => `${c[0]} ${usd(x[k as keyof typeof COL])}`).join(', ')}>{Object.entries(COL).map(([k, c]) => <div key={k} title={c[0]} style={{ width: `${(x[k as keyof typeof COL] / x.total) * 100}%`, background: c[1], borderRight: '1px solid var(--bg)' }} />)}</div></div>)}
       <div className="row small quiet" style={{ gap: '4px 20px' }}>{Object.values(COL).map(c => <span key={c[0]}><i style={{ display: 'inline-block', width: 12, height: 12, background: c[1], marginRight: 6 }} />{c[0]}</span>)}</div>
       <p>{busy < 25 ? 'Your load is spiky. The cloud can shrink between spikes, and machines you own cannot.' : hours * rate * 12 > r.cloud.total * 0.5 ? 'The people cost more than the machines save. At this size, that is the usual answer.' : gap < 0.15 ? 'When the money is even, choose the one your team can run at 3 a.m.' : win[0][0] === 'The cloud' ? 'Small and steady is still cheap to rent by the hour.' : 'Steady load, a lot of data or traffic, and people who can run it. This is the case where leaving the cloud pays.'}</p>

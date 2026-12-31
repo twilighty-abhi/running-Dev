@@ -16,7 +16,7 @@ export default function BurnLab() {
       <p className="quiet">Try 5% for 3 minutes, then 0.2% for two days. Which one deserves to wake someone?</p>
     </div>
     <div className="stack g28">
-      <h2 role="status" className={r.page ? 'bad' : ''}>{r.page ? `Someone is paged after ${dur(r.page)}` : fired.length ? `A ticket is opened after ${dur(fired[0].at!)}` : 'Nobody is disturbed'}</h2>
+      <div role="status"><h2 className={r.page ? 'bad' : ''}>{r.page ? `Someone is paged after ${dur(r.page)}` : fired.length ? `A ticket is opened after ${dur(fired[0].at!)}` : 'Nobody is disturbed'}</h2></div>
       <Gauges items={[{ v: `${fmt(r.burn)}x`, label: 'Burn rate' }, { v: r.spent > 9.99 ? '>999%' : `${fmt(r.spent * 100)}%`, label: "Of the month's budget, in total", tone: r.spent > 1 ? 'bad' : '' }, { v: r.spentAtPage === undefined ? '-' : `${fmt(r.spentAtPage * 100)}%`, label: 'Already gone when the page arrives' }]} />
       <dl className="rows">{r.rules.map(x => <div key={x.name} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><dt style={{ fontWeight: 600 }}>{x.name}</dt><dd className={x.at ? 'popc' : 'quiet'}>{x.at ? `${x.act === 'page' ? 'Pages' : 'Ticket'} after ${dur(x.at)}` : 'Stays quiet'}</dd></div>)}
         <div style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}><dt style={{ fontWeight: 600 }}>For comparison: errors above 1% for 5 min</dt><dd className={r.naive ? 'popc' : 'quiet'}>{r.naive ? `Pages after ${dur(r.naive)}` : 'Stays quiet'}</dd></div></dl>

@@ -5,7 +5,7 @@ export default function CanaryTime() {
   const m = 10 / (u * 0.0058 * 60 * (share / 100) * 0.005)
   const out = m < 1 ? `${Math.max(1, Math.round(m * 60))} seconds` : m < 90 ? `${Math.round(m)} minutes` : m < 2880 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`
   return <>
-    <h3>How long until a bad release shows itself?</h3>
+    <h2>How long until a bad release shows itself?</h2>
     <div className="two" style={{ gap: '20px 48px' }}>
       <div><span className="quiet">People using the app each day</span><Seg label="People using the app each day" value={u} options={[[100, '100'], [10000, '10,000'], [1000000, '1,000,000']]} onPick={setU} /></div>
       <div><label htmlFor="cshare">Canary gets <span className="num">{share}%</span> of traffic</label><input id="cshare" type="range" min="1" max="50" value={share} onChange={e => setShare(+e.target.value)} /></div>

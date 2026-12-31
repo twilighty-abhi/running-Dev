@@ -12,7 +12,7 @@ export default function RecoverLab() {
       <div className="opts"><button aria-pressed={sep || p === 'restore'} disabled={p === 'restore'} onClick={() => setSep(!sep)}>Copy backups to another provider's account</button><button aria-pressed={pitr} onClick={() => setPitr(!pitr)}>Keep a log, to restore to any minute</button></div>
     </div>
     <div className="stack g28">
-      <h2 role="status" className={dead ? 'bad' : ''}>{dead ? `${dead === 1 ? 'One disaster ends' : 'Two disasters end'} the company` : p === 'active' ? 'Covered, and expensive' : 'You come back from all of them'}</h2>
+      <div role="status"><h2 className={dead ? 'bad' : ''}>{dead ? `${dead === 1 ? 'One disaster ends' : 'Two disasters end'} the company` : p === 'active' ? 'Covered, and expensive' : 'You come back from all of them'}</h2></div>
       <Gauges items={[{ v: `${price(p, sep, pitr)}%`, label: 'Added to the hosting bill' }, { v: t(Math.max(...rows.filter(x => x.k !== 'thief' && x.k !== 'provider').map(x => x.r[0]))), label: 'Longest wait after an ordinary failure' }]} />
       <p><b>To keep it real:</b> {PLANS[p].work[0].toLowerCase() + PLANS[p].work.slice(1)}.</p>
       <div className="scroll"><table><thead><tr><th scope="col">Disaster</th><th scope="col">Back after</th><th scope="col">Data lost</th></tr></thead><tbody>{rows.map(({ k, r }) => <tr key={k}><th scope="row">{THREATS[k]}</th><td data-l="Back after" className={r[0] === Infinity ? 'bad' : ''}>{t(r[0])}</td><td data-l="Data lost" className={r[1] === Infinity ? 'bad' : ''}>{r[1] === Infinity ? 'all of it' : t(r[1])}</td></tr>)}</tbody></table></div>
