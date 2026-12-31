@@ -2,7 +2,7 @@
 
 ## Where it stands
 
-Version 0.9 has everything that was planned: 259 lessons in 18 parts, ten live incidents, fifteen real outages, seven games,
+Version 0.9 has everything that was planned: 259 lessons in 18 parts, twenty live incidents, fifteen real outages, fourteen games,
 16 labs, stories, decisions, blueprints, capstones, a home lab guide and the `rundev` practice tool. `npm run check` prints the
 current numbers.
 
@@ -20,7 +20,6 @@ current numbers.
 
 ## After that
 
-- More live incidents, so that the daily page repeats less often.
 - Exercises for `rundev`: storage, upgrades, a lost control plane machine.
 - Refreshing what went out of date. Every page carries the day it was checked, and `npm run check` warns when that is
   more than 300 days ago.

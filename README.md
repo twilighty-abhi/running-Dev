@@ -23,10 +23,10 @@ what to do when it breaks. It is for engineers who already ship software.
 
 - **259 lessons in 18 parts,** about 40 hours of reading, that open with a decision, show the arithmetic, and say what to do at 100, 10,000 and 1,000,000 users.
   Each one also says when to ignore it.
-- **Ten live incidents.** The clock runs and the graphs move while you act. Everyone gets the same one each day.
+- **Twenty live incidents.** The clock runs and the graphs move while you act. Everyone gets the same one each day.
 - **Fifteen real outages,** retold step by step from the companies' own reports. You decide before you see what they did.
-- **Seven quick games** that take one to four minutes: scale through a lunch rush, find the bad line in a config, decide
-  what deserves a page. One of them is picked for everyone each day.
+- **Fourteen quick games** that take one to four minutes: scale through a lunch rush, judge a canary, solve a cold case,
+  pack a cluster, lead a team for twelve weeks. One of them is picked for everyone each day.
 - **16 labs and five number drills** for the parts that only make sense when you push on them.
 - **Stories, decisions, blueprints, capstones, cheatsheets and a thinking toolkit.**
 - **A home lab guide** for any budget, and [`rundev`](companion), a small tool that creates a real Kubernetes cluster on
@@ -36,7 +36,7 @@ what to do when it breaks. It is for engineers who already ship software.
 
 | A lesson | A live incident | The games |
 |---|---|---|
-| ![A lesson with a live calculator](docs/images/lesson.png) | ![An incident with moving graphs](docs/images/incident.png) | ![Seven quick games](docs/images/games.png) |
+| ![A lesson with a live calculator](docs/images/lesson.png) | ![An incident with moving graphs](docs/images/incident.png) | ![Fourteen quick games](docs/images/games.png) |
 
 ## Status
 

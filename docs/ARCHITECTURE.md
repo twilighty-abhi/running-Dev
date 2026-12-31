@@ -51,9 +51,10 @@ the same isometric style. The tokens are at the top of `src/styles.css`.
 ## Adding a game
 
 1. Write the rules or the questions as plain TypeScript in `src/games/<name>.ts`, with an explanation for each answer.
-2. Write a view. Question games share `Rounds.tsx`, and `Shell.tsx` shows the score at the end.
-3. Add it to `src/games/catalog.ts`. It joins the daily rotation, search and the smoke test.
-4. Test what the text claims in `src/games/games.test.ts`.
+2. Write a view, in `Clock.tsx`, `Puzzles.tsx`, `Calls.tsx` or `Rounds.tsx`, and list it in `src/pages/Games.tsx`. `Shell.tsx`
+   has what they share: progress marks, the explanation after an answer, and the score at the end.
+3. Add it to `src/games/catalog.ts`, in one of the three sets. It joins the daily rotation, search and the smoke test.
+4. Test what the text claims in `src/games/games.test.ts`: that it can be won, and that the lazy way does not win.
 
 ## Adding a live incident
 
