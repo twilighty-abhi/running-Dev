@@ -16,7 +16,7 @@ export default function FailoverLab() {
       <div className="opts"><button aria-pressed={s.fence} onClick={() => up({ fence: !s.fence })}>Cut off the old primary before promoting a copy</button></div>
     </div>
     <div className="stack g28">
-      <h2 role="status" className={split ? 'bad' : ''}>{split ? 'You can end up with two truths' : worst ? 'You can lose confirmed orders' : down >= 600 ? 'Safe, and easy to stop' : 'Nothing confirmed is ever lost'}</h2>
+      <div role="status"><h2 className={split ? 'bad' : ''}>{split ? 'You can end up with two truths' : worst ? 'You can lose confirmed orders' : down >= 600 ? 'Safe, and easy to stop' : 'Nothing confirmed is ever lost'}</h2></div>
       <Gauges items={[{ v: `${fmt(all[0].r.commit)} ms`, label: 'Added to every order, always' }, { v: worst, label: 'Confirmed orders lost, at worst', tone: worst ? 'bad' : '' }, { v: time(down), label: 'Longest outage below', tone: down >= 600 ? 'bad' : '' }]} />
       <dl className="rows">{all.map(({ e, n, r }) => <div key={e}><dt>{n}</dt><dd><b>{r.down ? `${time(r.down)} without orders` : 'Orders continue'}{r.lost ? `, ${r.lost} lost` : ''}{r.conflict ? `, about ${r.conflict.toLocaleString('en')} in conflict` : ''}.</b> {r.notes.join(' ')}</dd></div>)}</dl>
     </div>

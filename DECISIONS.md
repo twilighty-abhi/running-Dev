@@ -41,3 +41,13 @@ route fixes links, previews and search, and lets people read lessons without Jav
 ## D-010 0.9 until people have reviewed it (2026-12-31)
 Everything planned is written and every check passes. The checks cannot tell whether an experienced operator would agree
 with the advice. Version 1.0 waits for that review.
+
+## D-011 A bright look instead of a quiet dark one (2026-12-31)
+The first look was dark, thin and restrained. It was tidy, and it did not make anyone want to start. The new one takes its
+colours and drawings from the lunch app the course is about, and puts something to play at the top of the front page.
+Reading pages stay calm, because long text needs it.
+
+## D-012 Games, levels and badges (2026-12-31)
+This relaxes D-005. Short games give people a reason to open the site on a day when a lesson is too much. Levels and badges
+name what someone has finished. They are computed from progress, so nothing is taken away for missing a day, and there is
+still no leaderboard and nothing is locked. Each wrong answer explains itself, because a game that only scores teaches little.

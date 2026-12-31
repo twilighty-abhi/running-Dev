@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fmt } from '../drills/index.ts'
-import { Choice, Gauges, Slider } from '../ui.tsx'
+import { Choice, Gauges, Legend, Slider } from '../ui.tsx'
 import { fit, GPUS, MODELS, perMillion } from './fit.ts'
 
 const CTX = [500, 1000, 2000, 4000, 8000, 16000, 32000, 128000], g1 = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)} GB`
@@ -18,10 +18,10 @@ export default function FitLab() {
         <Slider id="ctx" label="Tokens in each conversation" value={c} min={0} max={CTX.length - 1} show={CTX[c].toLocaleString('en')} onChange={setC} />
       </div>
       <div className="stack g28">
-        <h2 role="status" className={r.fits ? 'good' : 'bad'}>{r.left <= 0 ? 'The model does not fit' : !r.fits ? 'The model fits, but not one conversation' : `Room for ${r.chats.toLocaleString('en')} conversation${r.chats === 1 ? '' : 's'} at once`}</h2>
+        <div role="status"><h2 className={r.fits ? 'good' : 'bad'}>{r.left <= 0 ? 'The model does not fit' : !r.fits ? 'The model fits, but not one conversation' : `Room for ${r.chats.toLocaleString('en')} conversation${r.chats === 1 ? '' : 's'} at once`}</h2></div>
         <Gauges items={[{ v: g1(r.weights), label: 'The model itself', tone: r.left <= 0 ? 'bad' : '' }, { v: r.chat < 1 ? `${Math.round(r.chat * 1000)} MB` : g1(r.chat), label: 'Memory of each conversation' }, { v: g1(Math.max(0, r.left)), label: 'Left for conversations' }]} />
-        <div role="img" aria-label={`Model ${g1(r.weights)}, free ${g1(Math.max(0, r.left))} of ${total} GB`} style={{ height: 60, border: '1px solid #5c5c5c', display: 'flex' }}><div style={{ width: bar(r.weights), background: r.left <= 0 ? 'var(--red)' : '#fff' }} /><div style={{ width: bar(Math.min(Math.max(0, r.left), r.chats * r.chat)), background: 'repeating-linear-gradient(90deg, var(--pop) 0 5px, var(--bg) 5px 7px)' }} /></div>
-        <p className="small quiet">White is the model, marigold is conversations, and the rest is kept free for working space.</p>
+        <div role="img" aria-label={`Model ${g1(r.weights)}, free ${g1(Math.max(0, r.left))} of ${total} GB`} style={{ height: 60, border: '1px solid var(--edge)', display: 'flex' }}><div style={{ width: bar(r.weights), background: r.left <= 0 ? 'var(--red)' : 'var(--c1)' }} /><div style={{ width: bar(Math.min(Math.max(0, r.left), r.chats * r.chat)), background: 'repeating-linear-gradient(90deg, var(--c2) 0 5px, var(--bg) 5px 7px)' }} /></div>
+        <Legend items={[['var(--c1)', 'The model'], ['var(--c2)', 'Conversations'], ['var(--bg)', 'Kept free for working space']]} />
         <p>{r.left <= 0 ? 'Use fewer bits, a bigger GPU, or several together.' : CTX[c] >= 16000 ? 'Long conversations are what fills the memory here, not the model.' : bits === 16 && r.chats < 20 ? 'Try 8 bits. Halving the model frees far more room for conversations than it looks.' : 'Now make the conversations longer and watch the room disappear.'}</p>
       </div>
     </div>

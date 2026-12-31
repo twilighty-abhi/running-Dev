@@ -9,10 +9,10 @@ Run a product from 100 users to millions. Ship safely, size things honestly, and
 [**Open the course**](https://twilighty-abhi.github.io/running-Dev/)
 
 [![CI](https://github.com/twilighty-abhi/running-Dev/actions/workflows/ci.yml/badge.svg)](https://github.com/twilighty-abhi/running-Dev/actions/workflows/ci.yml)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-ffc93c.svg)](LICENSE)
-[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-ffc93c.svg)](CONTRIBUTING.md)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-ffc42e.svg)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-ffc42e.svg)](CONTRIBUTING.md)
 
-![The front page: Tiffin, a fictional lunch delivery app drawn in steel, with today's incident below it](docs/images/home.png)
+![The front page: a playable lunch rush at Tiffin, a fictional delivery app, with today's shift below it](docs/images/home.png)
 
 </div>
 
@@ -25,16 +25,18 @@ what to do when it breaks. It is for engineers who already ship software.
   Each one also says when to ignore it.
 - **Ten live incidents.** The clock runs and the graphs move while you act. Everyone gets the same one each day.
 - **Fifteen real outages,** retold step by step from the companies' own reports. You decide before you see what they did.
-- **16 labs and four number drills** for the parts that only make sense when you push on them.
+- **Seven quick games** that take one to four minutes: scale through a lunch rush, find the bad line in a config, decide
+  what deserves a page. One of them is picked for everyone each day.
+- **16 labs and five number drills** for the parts that only make sense when you push on them.
 - **Stories, decisions, blueprints, capstones, cheatsheets and a thinking toolkit.**
 - **A home lab guide** for any budget, and [`rundev`](companion), a small tool that creates a real Kubernetes cluster on
   your laptop, breaks it and checks your repair.
 - **Honest progress.** A weekly target with an error budget, a check on how often you are right when you feel sure, and
-  spaced review. No accounts, no tracking, no streaks that reset.
+  spaced review. Levels and badges come from what you finished and are never taken away. No accounts, no tracking.
 
-| A lesson | A live incident |
-|---|---|
-| ![A lesson with a live calculator](docs/images/lesson.png) | ![An incident with moving graphs](docs/images/incident.png) |
+| A lesson | A live incident | The games |
+|---|---|---|
+| ![A lesson with a live calculator](docs/images/lesson.png) | ![An incident with moving graphs](docs/images/incident.png) | ![Seven quick games](docs/images/games.png) |
 
 ## Status
 
@@ -74,5 +76,4 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [the authoring guide](docs/AUT
 
 ## Licence
 
-[MIT](LICENSE). Tiffin is fictional. The visual style is inspired by the craft of CRED's products. Running Dev is not
-affiliated with CRED or with any company it describes.
+[MIT](LICENSE). Tiffin is fictional. Running Dev is not affiliated with any company it describes.

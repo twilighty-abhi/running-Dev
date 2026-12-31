@@ -13,9 +13,9 @@ export default function QuorumLab() {
       <div><button onClick={() => build(n, zones)}>Bring everything back</button></div>
     </div>
     <div className="stack g28">
-      <h2 role="status" className={s.writes ? (s.spare ? 'good' : '') : 'bad'}>{!s.writes ? 'No quorum: nothing can change' : s.spare ? 'Healthy, with room to lose more' : 'Working, but the next loss stops it'}</h2>
+      <div role="status"><h2 className={s.writes ? (s.spare ? 'good' : '') : 'bad'}>{!s.writes ? 'No quorum: nothing can change' : s.spare ? 'Healthy, with room to lose more' : 'Working, but the next loss stops it'}</h2></div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${z}, minmax(0,1fr))`, gap: 16 }}>{Array.from({ length: z }, (_, i) => { const here = m.filter(x => x.zone === i), dead = here.every(x => !x.up); return <div key={i} className="stack" style={{ border: '1px solid var(--line)', padding: 14 }}>
-        <span className="quiet">Zone {'ABC'[i]}</span>{here.map(x => <button key={x.id} onClick={() => flip(y => y.id === x.id, !x.up)} style={x.up ? { background: '#fff', color: '#0d0d0d', borderColor: '#fff' } : { borderStyle: 'dashed', color: 'var(--red)' }}>{x.id + 1}: {x.up ? 'up' : 'down'}</button>)}
+        <span className="quiet">Zone {'ABC'[i]}</span>{here.map(x => <button key={x.id} onClick={() => flip(y => y.id === x.id, !x.up)} style={x.up ? { background: 'var(--c1)', color: 'var(--bg)', borderColor: 'var(--c1)' } : { borderStyle: 'dashed', color: 'var(--red)' }}>{x.id + 1}: {x.up ? 'up' : 'down'}</button>)}
         <button onClick={() => flip(y => y.zone === i, dead)} style={{ border: 0, padding: 0, color: 'var(--ink2)', textDecoration: 'underline' }}>{dead ? 'Restore zone' : 'Cut the power'}</button></div> })}</div>
       <Gauges items={[{ v: `${s.up} of ${n}`, label: 'Alive' }, { v: s.need, label: 'Needed to agree' }, { v: s.tolerates, label: 'Losses this size survives' }]} />
       <div className="two" style={{ gap: 28 }}><div className="stack g8"><h3>Still works</h3><ul className="stack g8" style={{ paddingLeft: 20 }}><li>Containers that are already running</li><li>Traffic between them, for as long as nothing moves</li>{s.writes && <><li>Deploys, scaling and self-healing</li><li>Every kubectl command</li></>}</ul></div>

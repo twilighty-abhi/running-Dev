@@ -12,11 +12,11 @@ export default function TierLab() {
     <div className="stack g28">
       <div><span className="quiet">Currency</span><Seg label="Currency" value={inr ? 'inr' : 'usd'} options={[['usd', 'US dollars'], ['inr', 'Indian rupees']]} onPick={v => { setInr(v === 'inr'); setRate(v === 'inr' ? 8 : 17) }} /></div>
       <Slider id="bg" label="You can spend, once" value={b} min={0} max={USD.length - 1} show={cur(money[b])} onChange={setB} />
-      <div className="stack g8" role="group" aria-label="What you want to practise"><h3>What you want to practise</h3><div className="opts">{(Object.keys(GOALS) as Goal[]).map(g => <button key={g} aria-pressed={goals.includes(g)} onClick={() => setGoals(goals.includes(g) ? goals.filter(x => x !== g) : [...goals, g])}>{GOALS[g]}</button>)}</div></div>
+      <div className="stack g8" role="group" aria-label="What you want to practise"><p className="h3">What you want to practise</p><div className="opts">{(Object.keys(GOALS) as Goal[]).map(g => <button key={g} aria-pressed={goals.includes(g)} onClick={() => setGoals(goals.includes(g) ? goals.filter(x => x !== g) : [...goals, g])}>{GOALS[g]}</button>)}</div></div>
       <Slider id="kw" label="Electricity, for each kWh" value={rate} min={inr ? 3 : 5} max={inr ? 15 : 60} show={inr ? `₹${rate}` : `${rate} cents`} onChange={setRate} />
     </div>
     <div className="stack g28">
-      <div className="stack g8"><p className="quiet">Tier {t.id}</p><h2 role="status">{t.name}</h2><p>{t.buy}.</p></div>
+      <div className="stack g8"><p className="quiet">Tier {t.id}</p><div role="status"><h2>{t.name}</h2></div><p>{t.buy}.</p></div>
       <Gauges items={[{ v: `about ${cur(inr ? t.inr : t.usd)}`, label: 'Once' }, { v: t.watts ? (inr ? '₹' + Math.round(month).toLocaleString('en-IN') : '$' + month.toFixed(month < 10 ? 1 : 0)) : 'none', label: 'Power, a month, always on' }, { v: t.noise, label: 'Noise' }]} />
       <div className="stack g8"><h3>You can practise</h3><ul className="stack g8" style={{ paddingLeft: 20 }}>{t.teaches.map(g => <li key={g}>{GOALS[g]}</li>)}</ul></div>
       <p><b>What it cannot show you:</b> {t.gap[0].toLowerCase() + t.gap.slice(1)}.</p>

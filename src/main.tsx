@@ -1,5 +1,4 @@
-import '@fontsource/gloock/latin-400.css'
-import '@fontsource-variable/urbanist/wght.css'
+import '@fontsource-variable/anek-latin/wdth.css'
 import '@fontsource-variable/jetbrains-mono/wght.css'
 import './styles.css'
 import { StrictMode } from 'react'

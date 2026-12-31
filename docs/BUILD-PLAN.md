@@ -22,7 +22,7 @@ Each has my recommendation. Phase 0 starts once these are settled.
 | # | Decision | Recommendation |
 |---|---|---|
 | 1 | Repo | **Settled:** github.com/twilighty-abhi/running-Dev, public, MIT. Reuse the engine and page logic from the Go course, with a new look |
-| 2 | Name and look | Look: the direction in `design/prototype.html`, described below. Name: "DevOps in Depth" is still a working title; the repo is called running-Dev, so confirm which one is the public name. No mascot |
+| 2 | Name and look | **Settled:** the public name is Running Dev. The look is described in [ARCHITECTURE.md](ARCHITECTURE.md#look). No mascot |
 | 3 | Structure | One fictional product that grows from 100 users to 10 million+, with every item also tagged by layer and scale stage |
 | 4 | First release content | Part 1 (judgement and right-sizing) and Part 3 (safe delivery), plus home lab tier 0, as described in Phase 1 |
 | 5 | Order after that | Kubernetes and the home lab next, then MLOps, model serving and data, since those are your priorities |
@@ -65,23 +65,10 @@ The course should read as if a DevOps engineer with 20 years of production behin
 An experienced operator should review each part before release. Agents can write in this voice but cannot replace
 that review.
 
-## Look: quiet, dark, precise
+## Look
 
-Inspired by the restraint and craft of CRED's products. The buttons follow the idea in its open-source NeoPOP
-system. We copy no CRED code, fonts, logos or artwork. The working reference is `design/prototype.html`.
-
-- **Near-black and white, one accent.** Marigold marks only the live, selected or most important thing. Red and
-  green mean broken and healthy, nothing else, and always come with words.
-- **Square corners and hairlines.** No cards inside cards, no shadows, no gradients except on steel objects.
-- **One pressable plank per decision.** It has solid edges and sinks when pressed. Every other action is flat.
-- **Type:** Gloock for headlines and big figures, Urbanist for text, JetBrains Mono for code and times. All three
-  are open fonts.
-- **Lessons are read on white,** because long text is easier there. Labs and incidents are dark.
-- **The system is brushed steel,** like a stacked tiffin carrier. Parts the learner has not earned are outlines.
-- **Four places to go, one thing to do next.** Search and shortcuts for the rest.
-- **Motion only shows change,** and stops when the reader asks for reduced motion.
-- **Works on a phone.** Known gap: in the prototype's incident, the graph and the controls do not fit on one phone
-  screen. Solve this in Phase 0.
+Replaced in version 0.9.1. The current rules are in [ARCHITECTURE.md](ARCHITECTURE.md#look), and the reasons are in
+[D-011](../DECISIONS.md).
 
 ## What brings people back
 
@@ -133,7 +120,7 @@ Each phase ends with a working, deployable site and a short review with you.
 - Write `AGENTS.md`, `DECISIONS.md`, `CLAUDE.md`, the content guides and `docs/STATUS.md`.
 - Settle the schemas (lesson, story, practice, blueprint, cheatsheet, thinking, incident replay, lab) with the
   new fields. Update the validators.
-- Turn `design/prototype.html` into design tokens and components, and redraw the scene engine's glyphs in steel.
+- Turn the prototype into design tokens and components, and redraw the scene engine's glyphs.
 - Watch 5 developers use the prototype before building on it (see "Is it working?").
 - Define the fictional product (Tiffin, a lunch delivery app, in the prototype), its cast and its scale stages.
 - Merge the 600 proposed lessons into one de-duplicated curriculum file with ids, parts, levels and scale tags.

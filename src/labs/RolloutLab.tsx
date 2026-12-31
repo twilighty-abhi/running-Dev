@@ -25,7 +25,7 @@ export default function RolloutLab() {
   }
   return <div className="lab">
     <div className="stack g28">
-      <div className="stack g8"><h3 id="wv">Locations in each wave</h3><div className="opts" role="group" aria-labelledby="wv">{PLANS.map((p, i) => <button key={p.name} aria-pressed={i === plan} onClick={() => setPlan(i)}>{p.name}</button>)}</div></div>
+      <div className="stack g8"><p className="h3" id="wv">Locations in each wave</p><div className="opts" role="group" aria-labelledby="wv">{PLANS.map((p, i) => <button key={p.name} aria-pressed={i === plan} onClick={() => setPlan(i)}>{p.name}</button>)}</div></div>
       <div><label htmlFor="wait">Wait after each wave: <span className="num">{wait} min</span></label><input id="wait" type="range" min="0" max="60" step="5" value={wait} onChange={e => setWait(+e.target.value)} /></div>
       <div className="opts"><button aria-pressed={arm} onClick={() => setArm(!arm)}>Put an ARM location in wave one</button></div>
       <div className="row"><button className="go pop" onClick={ship}>Ship it</button><button onClick={many}>Average 200 releases</button></div>
@@ -41,8 +41,8 @@ function Scatter({ pts }: { pts: Pt[] }) {
   const [ref, w] = useWidth<SVGSVGElement>(), h = 270, l = 40, b = 44, mx = Math.max(3, ...pts.map(p => p.hours)) * 1.12, my = Math.max(60, ...pts.map(p => p.damage)) * 1.12
   const X = (v: number) => l + 16 + (v / mx) * (w - l - 30), Y = (v: number) => h - b - 14 - (v / my) * (h - b - 46)
   return <svg ref={ref} className="chart" viewBox={`0 0 ${w} ${h}`} style={{ height: h }} role="img" aria-label="Hours to ship against damage per release. The same numbers are listed below.">
-    <path d={`M${l} 26V${h - b}H${w}`} fill="none" stroke="#5c5c5c" /><text x="0" y="14">Damage per release, in location-minutes</text><text x={w} y={h - 4} textAnchor="end">Hours for a clean release to reach everyone</text>
+    <path d={`M${l} 26V${h - b}H${w}`} fill="none" stroke="var(--edge)" /><text x="0" y="14">Damage per release, in location-minutes</text><text x={w} y={h - 4} textAnchor="end">Hours for a clean release to reach everyone</text>
     {[0, 0.5, 1].map(f => <g key={f}><text x={l - 10} y={Y((my * f) / 1.12) + 5} textAnchor="end">{Math.round((my * f) / 1.12)}</text><text x={X((mx * f) / 1.12)} y={h - b + 18} textAnchor="middle">{((mx * f) / 1.12).toFixed(1)}</text></g>)}
-    {pts.map((p, i) => { const last = i === pts.length - 1; return <g key={i}><circle cx={X(p.hours)} cy={Y(p.damage)} r="12" fill={last ? 'var(--pop)' : 'var(--bg)'} stroke={last ? 'var(--pop)' : 'var(--ink)'} strokeWidth="1.5" /><text x={X(p.hours)} y={Y(p.damage) + 5} textAnchor="middle" style={{ fill: last ? '#0d0d0d' : 'var(--ink)', fontWeight: 700 }}>{i + 1}</text></g> })}
+    {pts.map((p, i) => { const last = i === pts.length - 1; return <g key={i}><circle cx={X(p.hours)} cy={Y(p.damage)} r="12" fill={last ? 'var(--pop)' : 'var(--bg)'} stroke={last ? 'var(--pop)' : 'var(--ink)'} strokeWidth="1.5" /><text x={X(p.hours)} y={Y(p.damage) + 5} textAnchor="middle" style={{ fill: last ? 'var(--bg)' : 'var(--ink)', fontWeight: 700 }}>{i + 1}</text></g> })}
   </svg>
 }
