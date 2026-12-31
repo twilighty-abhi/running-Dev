@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { byPart, idx } from '../data.ts'
 import { drills } from '../drills/index.ts'
 import { useTitle } from '../hooks.ts'
@@ -37,8 +37,8 @@ export function Practice() {
   </>
 }
 export function Live() {
-  const { id } = useParams(), sim = id ? simById(id) : today()
+  const { id } = useParams(), sim = id ? simById(id) : today(), picked = (useLocation().state as { picked?: number } | null)?.picked
   useTitle(sim?.title)
   if (!sim) return <NotFound />
-  return <div className="night"><div className="in band stack gl" style={{ paddingTop: 'clamp(16px,2vw,28px)' }}><Head title={sim.title} back={id ? <Link to="/practice">Live incidents</Link> : "Today's page"}><p>{sim.brief}</p></Head><Player key={sim.id} sim={sim} /></div></div>
+  return <div className="night"><div className="in band stack gl" style={{ paddingTop: 'clamp(16px,2vw,28px)' }}><Head title={sim.title} back={id ? <Link to="/practice">Live incidents</Link> : "Today's page"}><p>{sim.brief}</p></Head><Player key={sim.id} sim={sim} picked={picked} /></div></div>
 }

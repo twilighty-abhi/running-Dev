@@ -9,11 +9,12 @@ import { clone, needed, PER, play, type Base, type Sim } from './types.ts'
 const KIND = { main: ['var(--ink)', 3.5, ''], bad: ['var(--red)', 2, ''], want: ['var(--ink2)', 1.5, '3 5'] } as const
 type Phase = 'guess' | 'run' | 'done'
 
-export function Player({ sim }: { sim: Sim }) {
+/** `picked` is the cause someone already chose on the front page. */
+export function Player({ sim, picked }: { sim: Sim; picked?: number }) {
   const s = useRef<Base>(null as never), before = useRef<Base>(null as never)
   if (!s.current) s.current = sim.start()
   const [, paint] = useState(0), [phase, setPhase] = useState<Phase>('guess'), [on, setOn] = useState(false), [fast, setFast] = useState(false)
-  const [guess, setGuess] = useState<number>(), [conf, setConf] = useState<number>()
+  const [guess, setGuess] = useState<number | undefined>(picked), [conf, setConf] = useState<number>()
   const start = (): [number, string][] => sim.before.map(([m, x]) => [m * PER, x])
   const [log, setLog] = useState<[number, string][]>(start)
   const [res, setRes] = useState<{ won: boolean; mins: number; burn: number; first?: number }>()
