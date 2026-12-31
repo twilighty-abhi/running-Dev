@@ -63,14 +63,14 @@ export const SceneView = memo(function SceneView({ scene, fit, selected, onSelec
         const art = glyph[n.k as keyof typeof glyph]
         const word = n.tag ?? (n.s ? WORD[n.s] : undefined)
         return <g key={id} className={`thing ${n.s ?? ''} ${g ? 'ghost' : ''} ${selected === id ? 'sel' : ''} ${onSelect ? 'can' : ''}`} style={{ transform: `translate(${x}px,${y}px)` }}
-          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}${done?.(id, n) ? ', learned' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
+          {...(onSelect ? { tabIndex: 0, role: 'button', 'aria-pressed': selected === id, 'aria-label': `${n.n ?? id}${n.sub ? ` ${n.sub}` : ''}${word ? `, ${word}` : ''}${g ? ', not here yet' : ''}${done?.(id, n) ? ', learned' : ''}`, onClick: () => onSelect(id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id) } } } : {})}>
           <path className="floor" d="M-58 0L0 -29L58 0L0 29Z" />
           {!g && <path className="sh" d={shade(n.k)} />}
           <g className="art" dangerouslySetInnerHTML={{ __html: g || down ? outline(art) : art }} />
           {down && <path className="x" d="M-14 -36l28 28m0 -28l-28 28" />}
           {done?.(id, n) && <g className="art"><path d="M40 -4V-52" stroke="#1b1714" strokeWidth="3.5" strokeLinecap="round" /><path d="M41 -52L68 -43L41 -33Z" fill="#2443e0" /></g>}
           <text y="48">{n.n}</text>
-          {(word || n.sub) && <text y="66" className={`sub ${n.s ?? ''}`}>{word ?? n.sub}</text>}
+          {(word || n.sub) && <text y="66" className={`sub ${n.s ?? ''}`}>{` ${word ?? n.sub}`}</text>}
         </g>
       })}
     </svg></div>
