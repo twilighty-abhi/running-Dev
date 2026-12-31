@@ -5,6 +5,23 @@ Notable changes. The format follows [Keep a Changelog](https://keepachangelog.co
 
 ## Unreleased
 
+## 0.10.0 (2026-12-31)
+
+### Added
+
+- Ten live incidents, which makes twenty: a message that crashes every worker, rows that vanish, a check that kills healthy
+  pods, a push campaign, a migration nobody can get past, a removed firewall rule, ports that run out, a certificate nobody
+  read again, monitoring that dies, and an address that moved.
+- Seven games, which makes fourteen: Ship or stop, Same network, Find the change, Fit them in, Cold case, Twelve weeks and
+  Big enough.
+- Six more puzzles for Four by four, so that the daily one repeats after two weeks.
+- Six badges.
+
+### Changed
+
+- The games page has three groups: against the clock, puzzles and judgement calls.
+- The badge "Seen it all" asks for ten different incidents, as before. A new one asks for twenty.
+
 ## 0.9.1 (2026-12-31)
 
 ### Added
