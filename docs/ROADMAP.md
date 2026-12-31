@@ -2,8 +2,8 @@
 
 ## Where it stands
 
-Version 0.9 has everything that was planned: 259 lessons in 18 parts, ten live incidents, fifteen real outages, 16 labs,
-stories, decisions, blueprints, capstones, a home lab guide and the `rundev` practice tool. `npm run check` prints the
+Version 0.9 has everything that was planned: 259 lessons in 18 parts, ten live incidents, fifteen real outages, seven games,
+16 labs, stories, decisions, blueprints, capstones, a home lab guide and the `rundev` practice tool. `npm run check` prints the
 current numbers.
 
 ## Before 1.0
@@ -15,12 +15,13 @@ current numbers.
    were not run on physical hardware.
 3. **Watching people learn with it.** Five to eight developers over two weeks. Do they come back without a reminder? Can
    they explain an idea a week later? The site has no tracking, so this has to be done by asking.
-4. **Accessibility testing** with screen readers.
+4. **Accessibility testing** with screen readers. An automated audit of 26 pages in light and dark finds nothing, and that
+   catches only part of what people run into.
 
 ## After that
 
 - More live incidents, so that the daily page repeats less often.
-- Exercises for `rundev`: certificates, storage, upgrades, a lost control plane machine.
+- Exercises for `rundev`: storage, upgrades, a lost control plane machine.
 - Refreshing what went out of date. Every page carries the day it was checked, and `npm run check` warns when that is
   more than 300 days ago.
 
